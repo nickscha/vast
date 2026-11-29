@@ -68,6 +68,7 @@ typedef struct vast_frustum
 } vast_frustum;
 
 static vast_vec3 vast_vec3_zero = {0.0f, 0.0f, 0.0f};
+static vast_vec3 vast_vec3_up = {0.0f, 1.0f, 0.0f};
 static vast_mat4x4 vast_mat4x4_zero = {{0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}};
 
 /* #############################################################################

@@ -193,7 +193,7 @@ VAST_API void vast_svg_footer(vast_sb *sb)
     vast_sb_s8(sb, "</svg>\n\0");
 }
 
-VAST_API void vast_svg_emit_line(
+VAST_API void vast_svg_line(
     vast_sb *sb,
     vast_vec2 a,
     vast_vec2 b,
@@ -220,7 +220,7 @@ VAST_API void vast_svg_emit_line(
     vast_sb_s8(sb, "\"/>\n");
 }
 
-VAST_API void vast_svg_emit_path_segment(
+VAST_API void vast_svg_path(
     vast_sb *sb,
     vast_vec2 a,
     vast_vec2 b,
@@ -302,7 +302,7 @@ VAST_API void vast_svg_export_tile_overview_wireframe(
     eye = vast_vec3_init(cx - dist * 0.95f, mid_h + dist * 0.22f, cz + dist * 0.95f);
     target = vast_vec3_init(cx, mid_h, cz);
 
-    view = vast_mat4x4_look_at(eye, target, vast_vec3_init(0.0f, 1.0f, 0.0f));
+    view = vast_mat4x4_look_at(eye, target, vast_vec3_up);
     proj = vast_mat4x4_perspective(VAST_DEG_TO_RAD(45.0f), (f32)dim.width / (f32)dim.height, 0.1f, dist * 8.0f);
     vp = vast_mat4x4_mul(proj, view);
 
@@ -376,17 +376,17 @@ VAST_API void vast_svg_export_tile_overview_wireframe(
 
             if (has_x && valid_x)
             {
-                vast_svg_emit_path_segment(sb, p0, px, (s8 *)"#00ff88", (s8 *)"0.4");
+                vast_svg_path(sb, p0, px, (s8 *)"#00ff88", (s8 *)"0.4");
             }
 
             if (has_z && valid_z)
             {
-                vast_svg_emit_path_segment(sb, p0, pz, (s8 *)"#00aaff", (s8 *)"0.4");
+                vast_svg_path(sb, p0, pz, (s8 *)"#00aaff", (s8 *)"0.4");
             }
         }
     }
 
-    (void)vast_svg_emit_line;
+    (void)vast_svg_line;
 }
 
 #endif /* VAST_SVG_H */
