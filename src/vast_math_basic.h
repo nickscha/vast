@@ -246,4 +246,36 @@ VAST_API VAST_INLINE f32 vast_remapf(f32 v, f32 in_min, f32 in_max, f32 out_min,
     return out_min + t * (out_max - out_min);
 }
 
+VAST_API VAST_INLINE f32 vast_signf(f32 x)
+{
+    if (x > 0.0f)
+    {
+        return 1.0f;
+    }
+
+    if (x < 0.0f)
+    {
+        return -1.0f;
+    }
+
+    return 0.0f;
+}
+
+VAST_API VAST_INLINE f32 vast_fractf(f32 x)
+{
+    return x - vast_floorf(x);
+}
+
+VAST_API VAST_INLINE f32 vast_smoothstepf(f32 edge0, f32 edge1, f32 x)
+{
+    f32 t = vast_clampf((x - edge0) / (edge1 - edge0), 0.0f, 1.0f);
+
+    return t * t * (3.0f - 2.0f * t);
+}
+
+VAST_API VAST_INLINE u8 vast_approx_eqf(f32 a, f32 b, f32 eps)
+{
+    return vast_absf(a - b) <= eps ? 1u : 0u;
+}
+
 #endif /* VAST_MATH_BASIC_H */

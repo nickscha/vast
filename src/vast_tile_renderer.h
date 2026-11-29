@@ -9,6 +9,7 @@
 #include "vast_tiles.h"               /* Platform State                */
 #include "vast_state.h"               /* Vast state struct             */
 #include "vast_string_builder.h"      /* String printing               */
+#include "vast_svg.h"                 /* SVG Generation                */
 #include "vast_profiler.h"            /* Profiler metrics              */
 #include "vast_tiles.h"               /* Toriodal Tiling Grid logic    */
 #include "vast_camera.h"              /* Camera                        */
@@ -411,8 +412,10 @@ VAST_API void vast_write_ppm_p6(
     total_bytes = sb.length + rgb_bytes;
 
     file_buf = (u8 *)vast_memory_allocate(&state->memory_region_transient, total_bytes);
+
     if (!file_buf)
     {
+        platform_state->api.io_print("[vast][error] cannot allocate memory file_buf!\n");
         return;
     }
 
@@ -459,8 +462,10 @@ VAST_API void vast_export_heightmap_ppm(
     }
 
     rgb_buf = (u8 *)vast_memory_allocate(&state->memory_region_transient, pixel_count * 3u);
+
     if (!rgb_buf)
     {
+        platform_state->api.io_print("[vast][error] cannot allocate memory rgb_buf!\n");
         return;
     }
 
@@ -526,7 +531,7 @@ VAST_API void vast_render_textures(
 
     static u32 dummy_vao = 0;
 
-    f32 tile_world_size = state->tiles.world_size;
+    f32 tile_world_size = 2048.0f;
     i32 camera_tile_x = vast_tile_calculate_camera_tile(&state->tiles, state->camera.position.x);
     i32 camera_tile_z = vast_tile_calculate_camera_tile(&state->tiles, state->camera.position.z);
     u32 tile_index = vast_tile_index(camera_tile_x, camera_tile_z);
@@ -601,6 +606,16 @@ VAST_API void vast_render_textures(
         f32 *heightmap_data = (f32 *)vast_memory_allocate(&state->memory_region_transient, heightmap_data_size);
         u8 *normalmap_data = (u8 *)vast_memory_allocate(&state->memory_region_transient, normalmap_data_size);
 
+        if (!heightmap_data)
+        {
+            platform_state->api.io_print("[vast][error] cannot allocate memory for heightmap_data!\n");
+        }
+
+        if (!normalmap_data)
+        {
+            platform_state->api.io_print("[vast][error] cannot allocate memory for normalmap_data!\n");
+        }
+
         gl->glBindTexture(GL_TEXTURE_2D, heightmap_texture_id);
         gl->glGetTexImage(GL_TEXTURE_2D, 0, GL_RED, GL_FLOAT, heightmap_data);
         gl->glBindTexture(GL_TEXTURE_2D, 0);
@@ -611,6 +626,39 @@ VAST_API void vast_render_textures(
 
         vast_export_heightmap_ppm(platform_state, state, "tile_heightmap.ppm", heightmap_data, heightmap_resolution, heightmap_resolution);
         vast_write_ppm_p6(platform_state, state, "tile_normalmap.ppm", normalmap_data, normalmap_resolution, normalmap_resolution);
+
+        /* SVG Export */
+        {
+            u32 sb_buffer_size = 1024u * 1024u * 4u; /* 4 MB */
+            vast_sb sb;
+            vast_svg_dimensions svg_dim;
+
+            sb.size = sb_buffer_size;
+            sb.length = 0;
+            sb.buffer = (s8 *)vast_memory_allocate(&state->memory_region_transient, sb_buffer_size);
+
+            if (sb.buffer)
+            {
+                sb.buffer[0] = 0;
+            }
+
+            svg_dim = vast_svg_dimensions_a3_landscape;
+
+            vast_svg_header(&sb, svg_dim);
+            vast_svg_export_tile_overview_wireframe(
+                &sb,
+                svg_dim,
+                heightmap_data,
+                heightmap_resolution,
+                heightmap_resolution,
+                16u,
+                tile_offset_x,
+                tile_offset_z,
+                tile_world_size);
+            vast_svg_footer(&sb);
+
+            platform_state->api.io_file_write("tile.svg", (u8 *)sb.buffer, sb.length);
+        }
     }
 
     /* Reset Window state */

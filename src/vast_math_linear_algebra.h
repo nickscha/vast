@@ -89,6 +89,21 @@ VAST_API VAST_INLINE f32 vast_vec2_dot(vast_vec2 a, vast_vec2 b)
     return a.x * b.x + a.y * b.y;
 }
 
+VAST_API VAST_INLINE f32 vast_vec2_cross(vast_vec2 a, vast_vec2 b)
+{
+    return a.x * b.y - a.y * b.x;
+}
+
+VAST_API VAST_INLINE vast_vec2 vast_vec2_sub(vast_vec2 a, vast_vec2 b)
+{
+    vast_vec2 result;
+
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+
+    return result;
+}
+
 /* #############################################################################
  * # [SECTION] Linear Algebra Math (Vector 3)
  * #############################################################################
@@ -271,6 +286,17 @@ VAST_API VAST_INLINE vast_vec3 vast_vec3_normalize(vast_vec3 a)
     return result;
 }
 
+VAST_API VAST_INLINE vast_vec3 vast_vec3_lerp(vast_vec3 a, vast_vec3 b, f32 t)
+{
+    vast_vec3 result;
+
+    result.x = vast_lerpf(a.x, b.x, t);
+    result.y = vast_lerpf(a.y, b.y, t);
+    result.z = vast_lerpf(a.z, b.z, t);
+
+    return result;
+}
+
 /* #############################################################################
  * # [SECTION] Linear Algebra Math (Vector 4)
  * #############################################################################
@@ -291,6 +317,18 @@ VAST_API VAST_INLINE vast_vec4 vast_vec4_init(f32 x, f32 y, f32 z, f32 w)
  * # [SECTION] Linear Algebra Math (Matrix 4x4)
  * #############################################################################
  */
+VAST_API VAST_INLINE vast_mat4x4 vast_mat4x4_identity(void)
+{
+    vast_mat4x4 result = vast_mat4x4_zero;
+
+    result.e[VAST_MAT4X4_AT(0, 0)] = 1.0f;
+    result.e[VAST_MAT4X4_AT(1, 1)] = 1.0f;
+    result.e[VAST_MAT4X4_AT(2, 2)] = 1.0f;
+    result.e[VAST_MAT4X4_AT(3, 3)] = 1.0f;
+
+    return result;
+}
+
 VAST_API VAST_INLINE vast_mat4x4 vast_mat4x4_mul(vast_mat4x4 a, vast_mat4x4 b)
 {
     vast_mat4x4 result;
@@ -404,6 +442,23 @@ VAST_API VAST_INLINE vast_mat4x4 vast_mat4x4_look_at(vast_vec3 eye, vast_vec3 ta
     result.e[VAST_MAT4X4_AT(3, 3)] = 1.0f;
 
     return result;
+}
+
+/* Transforms world pos. (x, y, z, 1) to NDC (x/w, y/w, z/w). */
+VAST_API VAST_INLINE u8 vast_mat4x4_project_to_ndc(vast_mat4x4 mvp, vast_vec3 world_pos, f32 min_w, vast_vec3 *out_ndc)
+{
+    vast_vec4 clip = vast_mat4x4_mul_vec4(mvp, vast_vec4_init(world_pos.x, world_pos.y, world_pos.z, 1.0f));
+
+    if (!out_ndc || clip.w <= min_w)
+    {
+        return 0u;
+    }
+
+    out_ndc->x = clip.x / clip.w;
+    out_ndc->y = clip.y / clip.w;
+    out_ndc->z = clip.z / clip.w;
+
+    return 1u;
 }
 
 /* #############################################################################
