@@ -238,13 +238,7 @@ VAST_API u8 win32_file_write(s8 *filename, u8 *buffer, u32 buffer_size)
   {
     u32 bytesWritten = 0;
 
-    if (!WriteFile(hFile, buffer + totalWritten, buffer_size - totalWritten, &bytesWritten, 0))
-    {
-      CloseHandle(hFile);
-      return 0;
-    }
-
-    if (bytesWritten == 0)
+    if (!WriteFile(hFile, buffer + totalWritten, buffer_size - totalWritten, &bytesWritten, 0) || bytesWritten == 0)
     {
       CloseHandle(hFile);
       return 0;
