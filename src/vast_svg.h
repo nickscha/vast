@@ -725,11 +725,6 @@ VAST_API void vast_svg_path_quad_to(
     vast_sb_i32(sb, (i32)vast_roundf(end.y));
 }
 
-static vast_vec2 vast_svg_midpoint2(vast_vec2 a, vast_vec2 b)
-{
-    return vast_vec2_init((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
-}
-
 VAST_API void vast_svg_export_tile_flow_lines_smooth(
     vast_sb *sb,
     vast_svg_dimensions dim,
@@ -824,7 +819,7 @@ VAST_API void vast_svg_export_tile_flow_lines_smooth(
             }
             else if (point_count == 1u)
             {
-                vast_vec2 mid = vast_svg_midpoint2(prev_pt, pt);
+                vast_vec2 mid = vast_vec2_midpoint(prev_pt, pt);
                 vast_svg_path_line_to(sb, mid);
                 ctrl_pt = pt;
                 prev_pt = pt;
@@ -832,7 +827,7 @@ VAST_API void vast_svg_export_tile_flow_lines_smooth(
             }
             else
             {
-                vast_vec2 mid = vast_svg_midpoint2(ctrl_pt, pt);
+                vast_vec2 mid = vast_vec2_midpoint(ctrl_pt, pt);
                 vast_svg_path_quad_to(sb, ctrl_pt, mid);
                 ctrl_pt = pt;
                 prev_pt = pt;

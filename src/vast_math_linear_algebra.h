@@ -105,6 +105,16 @@ VAST_API VAST_INLINE vast_vec2 vast_vec2_sub(vast_vec2 a, vast_vec2 b)
     return result;
 }
 
+VAST_API VAST_INLINE vast_vec2 vast_vec2_midpoint(vast_vec2 a, vast_vec2 b)
+{
+    vast_vec2 result;
+
+    result.x = (a.x + b.x) * 0.5f;
+    result.y = (a.y + b.y) * 0.5f;
+
+    return result;
+}
+
 /* #############################################################################
  * # [SECTION] Linear Algebra Math (Vector 3)
  * #############################################################################
