@@ -464,7 +464,7 @@ VAST_API void vast_render_textures(
 
     static u32 dummy_vao = 0;
 
-    f32 tile_world_size = 2048.0f;
+    f32 tile_world_size = 2800.0f;
     i32 camera_tile_x = vast_tile_calculate_camera_tile(&state->tiles, state->camera.position.x);
     i32 camera_tile_z = vast_tile_calculate_camera_tile(&state->tiles, state->camera.position.z);
     u32 tile_index = vast_tile_index(camera_tile_x, camera_tile_z);
@@ -591,6 +591,66 @@ VAST_API void vast_render_textures(
             vast_svg_footer(&sb);
 
             platform_state->api.io_file_write("tile.svg", (u8 *)sb.buffer, sb.length);
+
+            sb.length = 0;
+
+            vast_svg_header(&sb, svg_dim);
+            vast_svg_export_tile_overview(
+                &sb,
+                svg_dim,
+                heightmap_data,
+                normalmap_data,
+                normalmap_resolution,
+                normalmap_resolution,
+                heightmap_resolution,
+                heightmap_resolution,
+                16u,
+                tile_offset_x,
+                tile_offset_z,
+                tile_world_size);
+            vast_svg_footer(&sb);
+
+            platform_state->api.io_file_write("tile_filled.svg", (u8 *)sb.buffer, sb.length);
+
+            sb.length = 0;
+
+            vast_svg_header(&sb, svg_dim);
+            vast_svg_export_tile_flow_lines(
+                &sb,
+                svg_dim,
+                heightmap_data,
+                heightmap_resolution,
+                heightmap_resolution,
+                4u,
+                16u,
+                tile_offset_x,
+                tile_offset_z,
+                tile_world_size,
+                (s8 *)"#00ff88",
+                (s8 *)"0.2");
+            vast_svg_footer(&sb);
+
+            platform_state->api.io_file_write("tile_flow.svg", (u8 *)sb.buffer, sb.length);
+
+            sb.length = 0;
+
+            vast_svg_header(&sb, svg_dim);
+            vast_svg_export_tile_flow_lines_smooth(
+                &sb,
+                svg_dim,
+                heightmap_data,
+                heightmap_resolution,
+                heightmap_resolution,
+                4u,
+                16u,
+                tile_offset_x,
+                tile_offset_z,
+                tile_world_size,
+                (s8 *)"#00ff88",
+                (s8 *)"0.2");
+            vast_svg_footer(&sb);
+
+            platform_state->api.io_file_write("tile_flow_smooth.svg", (u8 *)sb.buffer, sb.length);
         }
     }
 
