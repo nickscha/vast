@@ -82,7 +82,7 @@ VAST_API void vast_ui_window_tile(vast_platform_state *platform_state, vast_stat
     vast_vec4 tile_bounds = vast_tile_calculate_bounds(&state->tiles, state->camera.position.x, state->camera.position.z);
 
     f32 win_w = 220.0f;
-    f32 win_h = 320.0f;
+    f32 win_h = 340.0f;
     f32 win_x = (f32)platform_state->window.width - win_w;
     f32 win_y = 180.0f;
 
@@ -117,13 +117,18 @@ VAST_API void vast_ui_window_tile(vast_platform_state *platform_state, vast_stat
     vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
     sb.length = 0;
 
-    vast_sb_s8_pad(&sb, "camera_x", 12, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8_pad(&sb, "cam_x", 12, ' ', VAST_SB_PAD_RIGHT);
     vast_sb_i32_pad(&sb, state->tiles.camera_x, 10, ' ', VAST_SB_PAD_LEFT);
     vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
     sb.length = 0;
 
-    vast_sb_s8_pad(&sb, "camera_z", 12, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8_pad(&sb, "cam_z", 12, ' ', VAST_SB_PAD_RIGHT);
     vast_sb_i32_pad(&sb, state->tiles.camera_z, 10, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
+    sb.length = 0;
+
+    vast_sb_s8_pad(&sb, "cam_index", 12, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_i32_pad(&sb, (i32)vast_tile_index(state->tiles.camera_x, state->tiles.camera_z), 10, ' ', VAST_SB_PAD_LEFT);
     vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
     sb.length = 0;
 
