@@ -46,7 +46,7 @@ VAST_API VAST_INLINE f32 vast_svg_cross2d(vast_vec2 a, vast_vec2 b, vast_vec2 c)
     return vast_vec2_cross(vast_vec2_sub(b, a), vast_vec2_sub(c, a));
 }
 
-VAST_API u8 vast_svg_project_raw(
+VAST_API u8 vast_svg_project(
     vast_mat4x4 vp,
     f32 wx,
     f32 wy,
@@ -119,7 +119,7 @@ VAST_API vast_svg_bounds vast_svg_compute_bounds(
             f32 wz = origin_z + (f32)gz * cell_z;
             vast_vec2 p;
 
-            if (!vast_svg_project_raw(vp, wx, heightmap_data[idx], wz, &p))
+            if (!vast_svg_project(vp, wx, heightmap_data[idx], wz, &p))
             {
                 continue;
             }
@@ -261,15 +261,15 @@ VAST_API void vast_svg_export_tile_overview_wireframe(
     u32 gz;
     u32 gx;
     u32 i;
-    u32 sample_count;
-    f32 cell_x;
-    f32 cell_z;
-    f32 min_h;
-    f32 max_h;
-    f32 mid_h;
-    f32 cx;
-    f32 cz;
-    f32 dist;
+    u32 sample_count = grid_width * grid_height;
+    f32 cell_x = tile_world_size / (f32)(grid_width - 1u);
+    f32 cell_z = tile_world_size / (f32)(grid_height - 1u);
+    f32 min_h = 0.0f;
+    f32 max_h = 0.0f;
+    f32 mid_h = 0.0f;
+    f32 cx = origin_x + tile_world_size * 0.5f;
+    f32 cz = origin_z + tile_world_size * 0.5f;
+    f32 dist = tile_world_size * 1.15f;
     vast_vec3 eye;
     vast_vec3 target;
     vast_mat4x4 view;
@@ -277,17 +277,12 @@ VAST_API void vast_svg_export_tile_overview_wireframe(
     vast_mat4x4 vp;
     vast_svg_bounds bounds;
 
-    if (!sb || !sb->buffer || !heightmap_data || grid_width < 2u || grid_height < 2u)
+    if (!sb || !sb->buffer || !heightmap_data || grid_width < 2u || grid_height < 2u || step < 1)
     {
         return;
     }
 
-    step = (step == 0u) ? 1u : step;
-    sample_count = grid_width * grid_height;
-    min_h = heightmap_data[0];
-    max_h = heightmap_data[0];
-
-    for (i = 1u; i < sample_count; ++i)
+    for (i = 0; i < sample_count; ++i)
     {
         f32 h = heightmap_data[i];
         min_h = vast_minf(min_h, h);
@@ -295,19 +290,13 @@ VAST_API void vast_svg_export_tile_overview_wireframe(
     }
 
     mid_h = vast_lerpf(min_h, max_h, 0.5f);
-    cx = origin_x + tile_world_size * 0.5f;
-    cz = origin_z + tile_world_size * 0.5f;
 
-    dist = tile_world_size * 1.15f;
-    eye = vast_vec3_init(cx - dist * 0.95f, mid_h + dist * 0.22f, cz + dist * 0.95f);
+    eye = vast_vec3_init(cx - dist * 0.45f, mid_h + dist * 0.22f, cz + dist * 0.95f);
     target = vast_vec3_init(cx, mid_h, cz);
 
     view = vast_mat4x4_look_at(eye, target, vast_vec3_up);
     proj = vast_mat4x4_perspective(VAST_DEG_TO_RAD(45.0f), (f32)dim.width / (f32)dim.height, 0.1f, dist * 8.0f);
     vp = vast_mat4x4_mul(proj, view);
-
-    cell_x = tile_world_size / (f32)(grid_width - 1u);
-    cell_z = tile_world_size / (f32)(grid_height - 1u);
 
     bounds = vast_svg_compute_bounds(vp, dim, heightmap_data, grid_width, grid_height, step, origin_x, origin_z, cell_x, cell_z, 16.0f);
 
@@ -335,7 +324,7 @@ VAST_API void vast_svg_export_tile_overview_wireframe(
             u8 valid_x = 0u;
             u8 valid_z = 0u;
 
-            if (!vast_svg_project_raw(vp, wx, wy, wz, &raw0))
+            if (!vast_svg_project(vp, wx, wy, wz, &raw0))
             {
                 continue;
             }
@@ -346,7 +335,9 @@ VAST_API void vast_svg_export_tile_overview_wireframe(
             {
                 u32 idx_x = gz * grid_width + (gx + step);
                 f32 wx_next = origin_x + (f32)(gx + step) * cell_x;
-                valid_x = vast_svg_project_raw(vp, wx_next, heightmap_data[idx_x], wz, &rawx);
+
+                valid_x = vast_svg_project(vp, wx_next, heightmap_data[idx_x], wz, &rawx);
+
                 if (valid_x)
                 {
                     px = vast_svg_apply_bounds(rawx, &bounds);
@@ -357,7 +348,9 @@ VAST_API void vast_svg_export_tile_overview_wireframe(
             {
                 u32 idx_z = (gz + step) * grid_width + gx;
                 f32 wz_next = origin_z + (f32)(gz + step) * cell_z;
-                valid_z = vast_svg_project_raw(vp, wx, heightmap_data[idx_z], wz_next, &rawz);
+
+                valid_z = vast_svg_project(vp, wx, heightmap_data[idx_z], wz_next, &rawz);
+
                 if (valid_z)
                 {
                     pz = vast_svg_apply_bounds(rawz, &bounds);
