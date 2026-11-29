@@ -9,6 +9,7 @@
 #include "vast_tiles.h"               /* Platform State                */
 #include "vast_state.h"               /* Vast state struct             */
 #include "vast_string_builder.h"      /* String printing               */
+#include "vast_ppm.h"                 /* PPM P6 writer for textures    */
 #include "vast_svg.h"                 /* SVG Generation                */
 #include "vast_profiler.h"            /* Profiler metrics              */
 #include "vast_tiles.h"               /* Toriodal Tiling Grid logic    */
@@ -373,74 +374,6 @@ VAST_API i32 vast_tile_aquire_texture_array_layer(
     return texture_layer_assigned;
 }
 
-VAST_API void vast_write_ppm_p6(
-    vast_platform_state *platform_state,
-    vast_state *state,
-    s8 *filename,
-    u8 *rgb_data,
-    u32 width,
-    u32 height)
-{
-    s8 header_buf[64];
-    vast_sb sb;
-    u32 row_bytes;
-    u32 rgb_bytes;
-    u32 total_bytes;
-    u8 *file_buf;
-    u8 *dst_pixels;
-    u32 y;
-    u32 i;
-
-    if (!platform_state || !platform_state->api.io_file_write || !rgb_data || width == 0 || height == 0)
-    {
-        return;
-    }
-
-    sb.buffer = header_buf;
-    sb.size = sizeof(header_buf);
-    sb.length = 0;
-    sb.buffer[0] = 0;
-
-    vast_sb_s8(&sb, "P6\n");
-    vast_sb_i32(&sb, (i32)width);
-    vast_sb_s8(&sb, " ");
-    vast_sb_i32(&sb, (i32)height);
-    vast_sb_s8(&sb, "\n255\n");
-
-    row_bytes = width * 3u;
-    rgb_bytes = row_bytes * height;
-    total_bytes = sb.length + rgb_bytes;
-
-    file_buf = (u8 *)vast_memory_allocate(&state->memory_region_transient, total_bytes);
-
-    if (!file_buf)
-    {
-        platform_state->api.io_print("[vast][error] cannot allocate memory file_buf!\n");
-        return;
-    }
-
-    for (i = 0; i < sb.length; ++i)
-    {
-        file_buf[i] = (u8)sb.buffer[i];
-    }
-
-    dst_pixels = file_buf + sb.length;
-
-    for (y = 0; y < height; ++y)
-    {
-        u32 src_y = y;
-        u8 *src_row = rgb_data + (src_y * row_bytes);
-        u8 *dst_row = dst_pixels + (y * row_bytes);
-
-        for (i = 0; i < row_bytes; ++i)
-        {
-            dst_row[i] = src_row[i];
-        }
-    }
-
-    platform_state->api.io_file_write((s8 *)filename, file_buf, total_bytes);
-}
-
 VAST_API void vast_export_heightmap_ppm(
     vast_platform_state *platform_state,
     vast_state *state,
@@ -507,7 +440,7 @@ VAST_API void vast_export_heightmap_ppm(
         rgb_buf[i * 3u + 2u] = v;
     }
 
-    vast_write_ppm_p6(platform_state, state, filename, rgb_buf, width, height);
+    vast_ppm_p6_write(platform_state, &state->memory_region_transient, filename, rgb_buf, width, height);
 }
 
 VAST_API void vast_render_textures(
@@ -625,7 +558,7 @@ VAST_API void vast_render_textures(
         gl->glBindTexture(GL_TEXTURE_2D, 0);
 
         vast_export_heightmap_ppm(platform_state, state, "tile_heightmap.ppm", heightmap_data, heightmap_resolution, heightmap_resolution);
-        vast_write_ppm_p6(platform_state, state, "tile_normalmap.ppm", normalmap_data, normalmap_resolution, normalmap_resolution);
+        vast_ppm_p6_write(platform_state, &state->memory_region_transient, "tile_normalmap.ppm", normalmap_data, normalmap_resolution, normalmap_resolution);
 
         /* SVG Export */
         {
