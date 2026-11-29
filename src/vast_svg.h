@@ -69,7 +69,7 @@ VAST_API u8 vast_svg_project_raw(
 
     /* Flip Y for SVG screen coordinates (top-down) */
     *out = vast_vec2_init(ndc.x, -ndc.y);
-    
+
     return 1u;
 }
 
@@ -220,6 +220,33 @@ VAST_API void vast_svg_emit_line(
     vast_sb_s8(sb, "\"/>\n");
 }
 
+VAST_API void vast_svg_emit_path_segment(
+    vast_sb *sb,
+    vast_vec2 a,
+    vast_vec2 b,
+    s8 *stroke,
+    s8 *stroke_width)
+{
+    if (!sb || !sb->buffer || sb->length + 128 >= sb->size)
+    {
+        return;
+    }
+
+    vast_sb_s8(sb, "     <path d=\"M");
+    vast_sb_i32(sb, (i32)vast_roundf(a.x));
+    vast_sb_s8(sb, " ");
+    vast_sb_i32(sb, (i32)vast_roundf(a.y));
+    vast_sb_s8(sb, " L");
+    vast_sb_i32(sb, (i32)vast_roundf(b.x));
+    vast_sb_s8(sb, " ");
+    vast_sb_i32(sb, (i32)vast_roundf(b.y));
+    vast_sb_s8(sb, "\" fill=\"none\" stroke=\"");
+    vast_sb_s8(sb, (s8 *)stroke);
+    vast_sb_s8(sb, "\" stroke-width=\"");
+    vast_sb_s8(sb, (s8 *)stroke_width);
+    vast_sb_s8(sb, "\"/>\n");
+}
+
 VAST_API void vast_svg_export_tile_overview_wireframe(
     vast_sb *sb,
     vast_svg_dimensions dim,
@@ -349,15 +376,17 @@ VAST_API void vast_svg_export_tile_overview_wireframe(
 
             if (has_x && valid_x)
             {
-                vast_svg_emit_line(sb, p0, px, (s8 *)"#00ff88", (s8 *)"0.4");
+                vast_svg_emit_path_segment(sb, p0, px, (s8 *)"#00ff88", (s8 *)"0.4");
             }
 
             if (has_z && valid_z)
             {
-                vast_svg_emit_line(sb, p0, pz, (s8 *)"#00aaff", (s8 *)"0.4");
+                vast_svg_emit_path_segment(sb, p0, pz, (s8 *)"#00aaff", (s8 *)"0.4");
             }
         }
     }
+
+    (void)vast_svg_emit_line;
 }
 
 #endif /* VAST_SVG_H */
