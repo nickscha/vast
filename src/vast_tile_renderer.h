@@ -627,7 +627,7 @@ VAST_API void vast_render_textures(
                 tile_offset_z,
                 tile_world_size,
                 (s8 *)"#00ff88",
-                (s8 *)"0.2");
+                (s8 *)"0.3");
             vast_svg_footer(&sb);
 
             platform_state->api.io_file_write("tile_flow.svg", (u8 *)sb.buffer, sb.length);
@@ -647,7 +647,7 @@ VAST_API void vast_render_textures(
                 tile_offset_z,
                 tile_world_size,
                 (s8 *)"#00ff88",
-                (s8 *)"0.2");
+                (s8 *)"0.3");
             vast_svg_footer(&sb);
 
             platform_state->api.io_file_write("tile_flow_smooth.svg", (u8 *)sb.buffer, sb.length);

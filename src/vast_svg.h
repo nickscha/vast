@@ -251,10 +251,10 @@ VAST_API void vast_svg_header(vast_sb *sb, vast_svg_dimensions dimension)
     vast_sb_s8(sb, "<svg xmlns=\"http://www.w3.org/2000/svg\"\n");
     vast_sb_s8(sb, "     width=\"");
     vast_sb_i32(sb, (i32)dimension.width);
-    vast_sb_s8(sb, "\"\n");
+    vast_sb_s8(sb, "mm\"\n");
     vast_sb_s8(sb, "     height=\"");
     vast_sb_i32(sb, (i32)dimension.height);
-    vast_sb_s8(sb, "\"\n");
+    vast_sb_s8(sb, "mm\"\n");
     vast_sb_s8(sb, "     viewBox=\"0 0 ");
     vast_sb_i32(sb, (i32)dimension.width);
     vast_sb_s8(sb, " ");
@@ -293,7 +293,7 @@ VAST_API void vast_svg_path_open(
     vast_sb_s8(sb, "\" stroke=\"");
     vast_sb_s8(sb, stroke ? stroke : (s8 *)"none");
     vast_sb_s8(sb, "\" stroke-width=\"");
-    vast_sb_s8(sb, stroke_width ? stroke_width : (s8 *)"0.4");
+    vast_sb_s8(sb, stroke_width);
     vast_sb_s8(sb, "\" d=\"M");
     vast_sb_i32(sb, (i32)vast_roundf(start.x));
     vast_sb_s8(sb, " ");
