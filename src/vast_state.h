@@ -69,6 +69,7 @@ typedef struct vast_state
 
     /* Tile data */
     vast_tiles tiles;
+    u32 tile_visualization_mode;
 
 } vast_state;
 

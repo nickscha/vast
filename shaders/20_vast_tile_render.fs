@@ -6,7 +6,7 @@ in vec3       v_worldPos;
 in float      v_transition_factor;
 flat in float v_texture_array_layer;
 
-uniform float          u_visualization_mode;
+uniform int            u_visualization_mode;
 uniform sampler2DArray u_normalmap;
 uniform float          u_grid_res;
 
@@ -316,15 +316,15 @@ void main()
     col = col / (col + vec3(1.0));
     col = pow(col, vec3(0.4545));
 
-    if (u_visualization_mode < 0.5f) {
+    if (u_visualization_mode == 0) {
         FragColor = vec4(col, 1.0);
-    } else if (u_visualization_mode < 1.5f) {
+    } else if (u_visualization_mode  == 1) {
         FragColor = vec4(normal * 0.5 + 0.5, 1.0); /* map normal to 0 - 1 range */
-    }  else if (u_visualization_mode < 2.5f) {
+    }  else if (u_visualization_mode == 2) {
         FragColor = v_is_dirty_pass > 0.5 ? vec4(1.0, 0.1, 0.1, 1.0) : vec4(col, 1.0);
-    }  else if (u_visualization_mode < 3.5f) {
+    }  else if (u_visualization_mode == 3) {
         FragColor = vec4(cloudShadow, cloudShadow, cloudShadow, 1.0);
-    } else if (u_visualization_mode < 4.5f) {
+    } else if (u_visualization_mode == 4) {
         float hue = hash(gl_PrimitiveID + 42);
         vec3 hsv = vec3(hue, 0.70, 0.85);
         vec3 color = hsv2rgb(hsv);

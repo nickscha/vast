@@ -510,6 +510,8 @@ VAST_API void vast_render_textures(
         initialized = 1;
     }
 
+    VAST_PROFILER_BEGIN(texture_export);
+
     gl->glBindVertexArray(dummy_vao);
 
     /* Heightmap Render */
@@ -517,8 +519,8 @@ VAST_API void vast_render_textures(
     gl->glViewport(0, 0, (i32)heightmap_resolution, (i32)heightmap_resolution);
     gl->glUseProgram(tiles_hm_shader->header.program);
     gl->glUniform2f(tiles_hm_shader->loc_tile_offset, tile_offset_x, tile_offset_z);
-    gl->glUniform1f(tiles_hm_shader->loc_tile_size, tile_world_size);
     gl->glUniform1f(tiles_hm_shader->loc_texture_size, (f32)heightmap_resolution);
+    gl->glUniform1f(tiles_hm_shader->loc_tile_size, tile_world_size);
     gl->glDrawArrays(GL_TRIANGLES, 0, 3);
     gl->glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
@@ -527,8 +529,8 @@ VAST_API void vast_render_textures(
     gl->glViewport(0, 0, (i32)normalmap_resolution, (i32)normalmap_resolution);
     gl->glUseProgram(tiles_nm_shader->header.program);
     gl->glUniform2f(tiles_nm_shader->loc_tile_offset, tile_offset_x, tile_offset_z);
-    gl->glUniform1f(tiles_nm_shader->loc_tile_size, tile_world_size);
     gl->glUniform1f(tiles_nm_shader->loc_texture_size, (f32)normalmap_resolution);
+    gl->glUniform1f(tiles_nm_shader->loc_tile_size, tile_world_size);
     gl->glDrawArrays(GL_TRIANGLES, 0, 3);
     gl->glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
@@ -569,11 +571,6 @@ VAST_API void vast_render_textures(
             sb.size = sb_buffer_size;
             sb.length = 0;
             sb.buffer = (s8 *)vast_memory_allocate(&state->memory_region_transient, sb_buffer_size);
-
-            if (sb.buffer)
-            {
-                sb.buffer[0] = 0;
-            }
 
             svg_dim = vast_svg_dimensions_a3_landscape;
 
@@ -653,6 +650,8 @@ VAST_API void vast_render_textures(
             platform_state->api.io_file_write("tile_flow_smooth.svg", (u8 *)sb.buffer, sb.length);
         }
     }
+
+    VAST_PROFILER_END(texture_export);
 
     /* Reset Window state */
     gl->glViewport(0, 0, (i32)platform_state->window.width, (i32)platform_state->window.height);
@@ -939,8 +938,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 gl->glUseProgram(tiles_hm_shader.header.program);
                 gl->glUniform2f(tiles_hm_shader.loc_tile_offset, (f32)state->tiles.tile_x[tile_index], (f32)state->tiles.tile_z[tile_index]);
                 gl->glUniform1f(tiles_hm_shader.loc_texture_size, (f32)height_tex_size);
-
-                /* TODO(nickscha): only need to be set once and not every frame! */
                 gl->glUniform1f(tiles_hm_shader.loc_tile_size, state->tiles.world_size);
 
                 gl->glDrawArrays(GL_TRIANGLES, 0, 3);
@@ -956,8 +953,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 gl->glUseProgram(tiles_nm_shader.header.program);
                 gl->glUniform2f(tiles_nm_shader.loc_tile_offset, (f32)state->tiles.tile_x[tile_index], (f32)state->tiles.tile_z[tile_index]);
                 gl->glUniform1f(tiles_nm_shader.loc_texture_size, (f32)normal_tex_size);
-
-                /* TODO(nickscha): only need to be set once and not every frame! */
                 gl->glUniform1f(tiles_nm_shader.loc_tile_size, state->tiles.world_size);
 
                 gl->glDrawArrays(GL_TRIANGLES, 0, 3);
@@ -986,7 +981,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     VAST_PROFILER_BEGIN(tile_render);
     {
         static u8 wireframe_enabled = 0;
-        static u32 visualization_mode = 0;
         static vast_tile_instance_data instance_buffer[VAST_TILES_TOTAL];
 
         u32 lod;
@@ -998,11 +992,11 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
         if (platform_state->input.keyboard.keys_is_down[VAST_KEYBOARD_KEY_V] && !platform_state->input.keyboard.keys_was_down[VAST_KEYBOARD_KEY_V])
         {
-            visualization_mode++;
+            state->tile_visualization_mode++;
 
-            if (visualization_mode > 4)
+            if (state->tile_visualization_mode > 4)
             {
-                visualization_mode = 0;
+                state->tile_visualization_mode = 0;
             }
         }
 
@@ -1026,7 +1020,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         gl->glUniform3f(tiles_shader.loc_camera, state->camera.position.x, state->camera.position.y, state->camera.position.z);
         gl->glUniform3f(tiles_shader.loc_camera_view_dir, state->camera.forward.x, state->camera.forward.y, state->camera.forward.z);
         gl->glUniform3f(tiles_shader.loc_sun_dir, state->sun_direction.x, state->sun_direction.y, state->sun_direction.z);
-        gl->glUniform1f(tiles_shader.loc_visualization_mode, (f32)visualization_mode);
+        gl->glUniform1i(tiles_shader.loc_visualization_mode, (i32)state->tile_visualization_mode);
 
         gl->glUniform1f(tiles_shader.loc_tile_size, state->tiles.world_size);
         gl->glUniform1i(tiles_shader.loc_heightmap, 0);
