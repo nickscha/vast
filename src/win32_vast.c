@@ -1377,8 +1377,6 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
       state.platform_state.sound.active = 1;
       state.platform_state.sound.samples_per_second = (u32)state.sound_output.SamplesPerSecond;
       state.platform_state.sound.samples = (i16 *)VirtualAlloc(0, state.sound_output.SecondaryBufferSize, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
-
-      (void)win32_direct_sound_buffer_fill;
     }
   }
 
