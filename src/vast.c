@@ -362,6 +362,9 @@ void vast_update(vast_platform_state *platform_state)
         state->rendering_enabled_sky = 1;
         state->rendering_enabled_post = 1;
         state->rendering_enabled_ui = 1;
+        state->global_water_level = -0.5f;
+        state->resolution_base_heightmap = 64;
+        state->resolution_base_normalmap = 1024;
 
         platform_state->application_initialized = 1;
     }

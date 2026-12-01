@@ -670,7 +670,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     static vast_tile_shader_normalmap tiles_nm_shader = {0};
     static vast_tile_shader_final tiles_shader = {0};
     static vast_tile_shader_water water_shader = {0};
-    static f32 global_water_level = -0.5f;
 
     static u32 *grid_vaos;
     static u32 *grid_vbos;
@@ -687,10 +686,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     static u8 *texture_layer_used;       /* TODO(nickscha): Reset on tile init !*/
     static i32 *texture_layer_next_free; /* TODO(nickscha): Reset on tile init !*/
     static i32 *lod_texture_pool_size;
-
-    /* Base resolutions for height and normalmap */
-    static i32 resolution_base_heightmap = 64;
-    static i32 resolution_base_normalmap = 1024;
 
     static u32 lod_count = 0;
 
@@ -731,29 +726,35 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             {
                 u32 texture_pool_size = vast_tile_calc_pool_size(&state->tiles, lod);
 
-                s8 tmp[128];
+                s8 tmp[256];
                 vast_sb sb = {0};
                 sb.size = sizeof(tmp);
                 sb.buffer = tmp;
-
-                vast_sb_s8(&sb, "lod: ");
-                vast_sb_i32(&sb, (i32)lod);
-                vast_sb_s8(&sb, ", texture_pool_size: ");
-                vast_sb_i32(&sb, (i32)texture_pool_size);
-                vast_sb_s8(&sb, "\n");
-
-                platform_state->api.io_print(sb.buffer);
 
                 lod_texture_pool_size[lod] = (i32)texture_pool_size;
 
                 /* Calculate VRAM for height and normalmap textures */
                 {
-                    i32 resolution_heightmap = resolution_base_heightmap / (1 << lod) + 1; /* +1 because of skirts */
-                    i32 resolution_normalmap = resolution_base_normalmap / (1 << lod);
+                    i32 resolution_heightmap = state->resolution_base_heightmap / (1 << lod) + 1; /* +1 because of skirts */
+                    i32 resolution_normalmap = state->resolution_base_normalmap / (1 << lod);
+                    u32 lod_vram_usage = ((u32)(resolution_heightmap * resolution_heightmap * 4) * texture_pool_size) +
+                                         ((u32)(resolution_normalmap * resolution_normalmap * 3) * texture_pool_size);
 
-                    state->memory_vram_usage +=
-                        ((u32)(resolution_heightmap * resolution_heightmap * 4) * texture_pool_size) +
-                        ((u32)(resolution_normalmap * resolution_normalmap * 3) * texture_pool_size);
+                    state->memory_vram_usage += lod_vram_usage;
+
+                    vast_sb_s8(&sb, "lod: ");
+                    vast_sb_i32(&sb, (i32)lod);
+                    vast_sb_s8(&sb, ", heightmap_res: ");
+                    vast_sb_i32_pad(&sb, (i32)resolution_heightmap, 5, ' ', VAST_SB_PAD_LEFT);
+                    vast_sb_s8(&sb, ", normalmap_res: ");
+                    vast_sb_i32_pad(&sb, (i32)resolution_normalmap, 5, ' ', VAST_SB_PAD_LEFT);
+                    vast_sb_s8(&sb, ", texture_pool_size: ");
+                    vast_sb_i32_pad(&sb, (i32)texture_pool_size, 5, ' ', VAST_SB_PAD_LEFT);
+                    vast_sb_s8(&sb, ", vram: ");
+                    vast_sb_f64_pad(&sb, (f64)(lod_vram_usage / 1024.0 / 1024.0), 4, 8, ' ', VAST_SB_PAD_LEFT);
+                    vast_sb_s8(&sb, " MB\n");
+
+                    platform_state->api.io_print(sb.buffer);
                 }
             }
         }
@@ -764,8 +765,8 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
             for (lod = 0; lod < lod_count; ++lod)
             {
-                i32 resolution_heightmap = resolution_base_heightmap / (1 << lod) + 1; /* +1 because of skirts */
-                i32 resolution_normalmap = resolution_base_normalmap / (1 << lod);
+                i32 resolution_heightmap = state->resolution_base_heightmap / (1 << lod) + 1; /* +1 because of skirts */
+                i32 resolution_normalmap = state->resolution_base_normalmap / (1 << lod);
                 i32 texture_pool_size = lod_texture_pool_size[lod];
 
                 /* Heightmap Texture Array (GL_R32F / 4 byte) */
@@ -803,15 +804,15 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             u32 lod;
 
             /* Allocate enough memory for vertices and indices */
-            u32 vertices_count = ((u32)resolution_base_heightmap + 1) * ((u32)resolution_base_heightmap + 1) + 600;
-            u32 indices_count = ((u32)resolution_base_heightmap + 1) * ((u32)resolution_base_heightmap + 1) * 6 + 2400;
+            u32 vertices_count = ((u32)state->resolution_base_heightmap + 1) * ((u32)state->resolution_base_heightmap + 1) + 600;
+            u32 indices_count = ((u32)state->resolution_base_heightmap + 1) * ((u32)state->resolution_base_heightmap + 1) * 6 + 2400;
 
             vast_geometry_vertex_skirt *vertices = (vast_geometry_vertex_skirt *)vast_memory_allocate(&state->memory_region_transient, sizeof(vast_geometry_vertex_skirt) * vertices_count);
             u16 *indices = (u16 *)vast_memory_allocate(&state->memory_region_transient, sizeof(u16) * indices_count);
 
             for (lod = 0; lod < lod_count; ++lod)
             {
-                i32 grid_res = (resolution_base_heightmap / (1 << lod)) + 1;
+                i32 grid_res = (state->resolution_base_heightmap / (1 << lod)) + 1;
 
                 gridIndexCounts[lod] = vast_geometry_grid_skirt(grid_res, vertices, indices);
 
@@ -902,8 +903,8 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
             i8 tile_lod_required = state->tiles.tile_lod_required[tile_index];
 
-            i32 height_tex_size = resolution_base_heightmap / (1 << tile_lod_required) + 1; /* +1 because of skirts */
-            i32 normal_tex_size = resolution_base_normalmap / (1 << tile_lod_required);
+            i32 height_tex_size = state->resolution_base_heightmap / (1 << tile_lod_required) + 1; /* +1 because of skirts */
+            i32 normal_tex_size = state->resolution_base_normalmap / (1 << tile_lod_required);
 
             i32 texture_array_layer = vast_tile_aquire_texture_array_layer(&state->tiles, tile_index, texture_layer_used, texture_layer_next_free, lod_texture_pool_size);
 
@@ -1033,7 +1034,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
             i32 instance_count = 0;
             u32 tile_index;
-            i32 grid_res = (resolution_base_heightmap / (1 << lod)) + 1;
+            i32 grid_res = (state->resolution_base_heightmap / (1 << lod)) + 1;
 
             for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
             {
@@ -1112,7 +1113,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         {
             gl->glUseProgram(water_shader.header.program);
             gl->glUniformMatrix4fv(water_shader.loc_view_projection, 1, GL_FALSE, state->view_projection.e);
-            gl->glUniform1f(water_shader.loc_water_level, global_water_level);
+            gl->glUniform1f(water_shader.loc_water_level, state->global_water_level);
             gl->glUniform1f(water_shader.loc_tile_size, state->tiles.world_size);
             gl->glUniform1f(water_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);
             gl->glUniform3f(water_shader.loc_sun_dir, state->sun_direction.x, state->sun_direction.y, state->sun_direction.z);
@@ -1131,8 +1132,8 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             {
                 i32 instance_count = 0;
                 u32 tile_index;
-                i32 grid_res = (resolution_base_heightmap / (1 << lod)) + 1;
-                i32 height_tex_size = (resolution_base_heightmap / (1 << (u32)lod)) + 1; /* Match your terrain height size calculation */
+                i32 grid_res = (state->resolution_base_heightmap / (1 << lod)) + 1;
+                i32 height_tex_size = (state->resolution_base_heightmap / (1 << (u32)lod)) + 1; /* Match your terrain height size calculation */
 
                 gl->glUniform1f(water_shader.loc_grid_res, (f32)grid_res);
                 gl->glUniform1f(water_shader.loc_texture_size, (f32)height_tex_size);
