@@ -1489,7 +1489,9 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
         }
       }
 
-      /* Get current frames mouse position */
+      /******************************/
+      /* Mouse Position             */
+      /******************************/
       {
         POINT p;
         GetCursorPos(&p);
@@ -1534,6 +1536,7 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
         if (state.platform_state.input.controller.connected)
         {
           XINPUT_STATE xinput_state = {0};
+
           u32 result = XInputGetState(state.controller_id, &xinput_state);
 
           if (result == 0)
@@ -1669,7 +1672,9 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
           }
         }
 
-        /* Call application layer */
+        /******************************/
+        /* Call Application           */
+        /******************************/
         vast_update(&state.platform_state);
 
         if (state.platform_state.sound.active)
@@ -1758,11 +1763,11 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
 
       /* Print FPS */
       {
-        static f64 hot_reload_accum = 0.0;
+        static f64 fps_accumulator = 0.0;
 
-        hot_reload_accum += state.platform_state.timing.time_delta;
+        fps_accumulator += state.platform_state.timing.time_delta;
 
-        if (hot_reload_accum >= 2.0)
+        if (fps_accumulator >= 2.0)
         {
           s8 tmp[32];
           vast_sb sb = {0};
@@ -1775,7 +1780,7 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
 
           win32_print(sb.buffer);
 
-          hot_reload_accum = 0.0;
+          fps_accumulator = 0.0;
         }
       }
 
