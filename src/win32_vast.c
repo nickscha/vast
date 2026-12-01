@@ -813,7 +813,7 @@ VAST_API u8 win32_direct_sound_load(win32_vast_state *win32_state)
   {
     DSBUFFERDESC BufferDescription = {0};
     BufferDescription.dwSize = sizeof(BufferDescription);
-    BufferDescription.dwFlags = DSBCAPS_GETCURRENTPOSITION2;
+    BufferDescription.dwFlags = DSBCAPS_GETCURRENTPOSITION2 | DSBCAPS_GLOBALFOCUS;
     BufferDescription.dwBufferBytes = (u32)win32_state->sound_output.SecondaryBufferSize;
     BufferDescription.lpwfxFormat = &WaveFormat;
 
