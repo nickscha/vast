@@ -1253,6 +1253,115 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
 }
 
 /* #############################################################################
+ * # [SECTION] Validation layer
+ * #############################################################################
+ */
+VAST_API VAST_INLINE u8 vast_validation_layer_begin(vast_platform_state *platform_state)
+{
+  VAST_ASSERT(platform_state);
+
+  VAST_ASSERT(platform_state->api.io_print);
+  VAST_ASSERT(platform_state->api.io_file_size);
+  VAST_ASSERT(platform_state->api.io_file_mod_signature);
+  VAST_ASSERT(platform_state->api.io_file_read);
+  VAST_ASSERT(platform_state->api.io_file_write);
+  VAST_ASSERT(platform_state->api.time_ms_current);
+
+  VAST_ASSERT(platform_state->memory.data);
+  VAST_ASSERT(platform_state->memory.size > 0);
+  VAST_ASSERT(platform_state->memory.offset <= platform_state->memory.size);
+
+  VAST_ASSERT(platform_state->sound.samples);
+  VAST_ASSERT(platform_state->sound.samples_per_second > 0);
+  VAST_ASSERT(platform_state->sound.samples_count > 0);
+
+  VAST_ASSERT(platform_state->graphics.opengl.gl_version);
+  VAST_ASSERT(platform_state->graphics.opengl.gl_renderer);
+  VAST_ASSERT(platform_state->graphics.opengl.gl_vendor);
+  VAST_ASSERT(platform_state->graphics.opengl.gl_shading_language_version);
+  VAST_ASSERT(platform_state->graphics.opengl.glClearColor);
+  VAST_ASSERT(platform_state->graphics.opengl.glClear);
+  VAST_ASSERT(platform_state->graphics.opengl.glPolygonMode);
+  VAST_ASSERT(platform_state->graphics.opengl.glViewport);
+  VAST_ASSERT(platform_state->graphics.opengl.glEnable);
+  VAST_ASSERT(platform_state->graphics.opengl.glDisable);
+  VAST_ASSERT(platform_state->graphics.opengl.glGetString);
+  VAST_ASSERT(platform_state->graphics.opengl.glGenTextures);
+  VAST_ASSERT(platform_state->graphics.opengl.glBindTexture);
+  VAST_ASSERT(platform_state->graphics.opengl.glTexImage1D);
+  VAST_ASSERT(platform_state->graphics.opengl.glTexImage2D);
+  VAST_ASSERT(platform_state->graphics.opengl.glTexSubImage2D);
+  VAST_ASSERT(platform_state->graphics.opengl.glTexParameteri);
+  VAST_ASSERT(platform_state->graphics.opengl.glTexParameterf);
+  VAST_ASSERT(platform_state->graphics.opengl.glPixelStorei);
+  VAST_ASSERT(platform_state->graphics.opengl.glReadPixels);
+  VAST_ASSERT(platform_state->graphics.opengl.glBlendFunc);
+  VAST_ASSERT(platform_state->graphics.opengl.glGetIntegerv);
+  VAST_ASSERT(platform_state->graphics.opengl.glCullFace);
+  VAST_ASSERT(platform_state->graphics.opengl.glDrawElements);
+  VAST_ASSERT(platform_state->graphics.opengl.glDepthMask);
+  VAST_ASSERT(platform_state->graphics.opengl.glDepthFunc);
+  VAST_ASSERT(platform_state->graphics.opengl.glGetTexImage);
+  VAST_ASSERT(platform_state->graphics.opengl.glCreateShader);
+  VAST_ASSERT(platform_state->graphics.opengl.glCreateProgram);
+  VAST_ASSERT(platform_state->graphics.opengl.glDeleteProgram);
+  VAST_ASSERT(platform_state->graphics.opengl.glAttachShader);
+  VAST_ASSERT(platform_state->graphics.opengl.glShaderSource);
+  VAST_ASSERT(platform_state->graphics.opengl.glCompileShader);
+  VAST_ASSERT(platform_state->graphics.opengl.glGetShaderiv);
+  VAST_ASSERT(platform_state->graphics.opengl.glGetShaderInfoLog);
+  VAST_ASSERT(platform_state->graphics.opengl.glLinkProgram);
+  VAST_ASSERT(platform_state->graphics.opengl.glGetProgramiv);
+  VAST_ASSERT(platform_state->graphics.opengl.glGetProgramInfoLog);
+  VAST_ASSERT(platform_state->graphics.opengl.glDeleteShader);
+  VAST_ASSERT(platform_state->graphics.opengl.glDrawArrays);
+  VAST_ASSERT(platform_state->graphics.opengl.glDrawElementsInstanced);
+  VAST_ASSERT(platform_state->graphics.opengl.glUseProgram);
+  VAST_ASSERT(platform_state->graphics.opengl.glGenVertexArrays);
+  VAST_ASSERT(platform_state->graphics.opengl.glBindVertexArray);
+  VAST_ASSERT(platform_state->graphics.opengl.glGetUniformLocation);
+  VAST_ASSERT(platform_state->graphics.opengl.glUniform1f);
+  VAST_ASSERT(platform_state->graphics.opengl.glUniform1i);
+  VAST_ASSERT(platform_state->graphics.opengl.glUniform2f);
+  VAST_ASSERT(platform_state->graphics.opengl.glUniform3f);
+  VAST_ASSERT(platform_state->graphics.opengl.glUniform3i);
+  VAST_ASSERT(platform_state->graphics.opengl.glUniform4f);
+  VAST_ASSERT(platform_state->graphics.opengl.glUniform4fv);
+  VAST_ASSERT(platform_state->graphics.opengl.glUniformMatrix3fv);
+  VAST_ASSERT(platform_state->graphics.opengl.glUniformMatrix4fv);
+  VAST_ASSERT(platform_state->graphics.opengl.glActiveTexture);
+  VAST_ASSERT(platform_state->graphics.opengl.glTexImage3D);
+  VAST_ASSERT(platform_state->graphics.opengl.glGenerateMipmap);
+  VAST_ASSERT(platform_state->graphics.opengl.glGenBuffers);
+  VAST_ASSERT(platform_state->graphics.opengl.glBindBuffer);
+  VAST_ASSERT(platform_state->graphics.opengl.glBufferData);
+  VAST_ASSERT(platform_state->graphics.opengl.glBufferSubData);
+  VAST_ASSERT(platform_state->graphics.opengl.glEnableVertexAttribArray);
+  VAST_ASSERT(platform_state->graphics.opengl.glVertexAttribPointer);
+  VAST_ASSERT(platform_state->graphics.opengl.glVertexAttribIPointer);
+  VAST_ASSERT(platform_state->graphics.opengl.glVertexAttribDivisor);
+  VAST_ASSERT(platform_state->graphics.opengl.glDrawArraysInstanced);
+  VAST_ASSERT(platform_state->graphics.opengl.glGenFramebuffers);
+  VAST_ASSERT(platform_state->graphics.opengl.glDeleteFramebuffers);
+  VAST_ASSERT(platform_state->graphics.opengl.glBindFramebuffer);
+  VAST_ASSERT(platform_state->graphics.opengl.glFramebufferTexture2D);
+  VAST_ASSERT(platform_state->graphics.opengl.glFramebufferTextureLayer);
+  VAST_ASSERT(platform_state->graphics.opengl.glGenRenderbuffers);
+  VAST_ASSERT(platform_state->graphics.opengl.glBindRenderbuffer);
+  VAST_ASSERT(platform_state->graphics.opengl.glRenderbufferStorage);
+  VAST_ASSERT(platform_state->graphics.opengl.glFramebufferRenderbuffer);
+
+  return 1;
+}
+
+VAST_API VAST_INLINE u8 vast_validation_layer_end(vast_platform_state *platform_state)
+{
+  VAST_ASSERT(platform_state);
+  
+  return 1;
+}
+
+/* #############################################################################
  * # [SECTION] Main Entry Point
  * #############################################################################
  */
