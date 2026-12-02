@@ -2,6 +2,8 @@
 *.d
 *.log
 *.mp4
+*.svg
+*.ppm
 vault
 
 # Object files
