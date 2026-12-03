@@ -76,7 +76,7 @@ VAST_API VAST_INLINE u32 vast_ui_color_darken(u32 color, f32 factor)
 
 VAST_API void vast_ui_window_tile(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx, f32 font_size)
 {
-    static s8 buffer[128];
+    static s8 buffer[256];
     vast_sb sb = {sizeof(buffer), 0, buffer};
 
     vast_vec4 tile_bounds = vast_tile_calculate_bounds(&state->tiles, state->camera.position.x, state->camera.position.z);
@@ -86,11 +86,8 @@ VAST_API void vast_ui_window_tile(vast_platform_state *platform_state, vast_stat
     f32 win_x = (f32)platform_state->window.width - win_w;
     f32 win_y = 180.0f;
 
-    vast_ui_result header;
-    vast_ui_result panel;
-
-    header = vast_ui_drag_header(ui_ctx, 40, &win_x, &win_y, win_w, win_h, font_size);
-    panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(win_x, win_y, win_w, win_h));
+    vast_ui_result header = vast_ui_drag_header(ui_ctx, 40, &win_x, &win_y, win_w, win_h, font_size);
+    vast_ui_result panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(win_x, win_y, win_w, win_h));
 
     vast_ui_push_rect(ui_ctx, panel, 0xEE1E1E26);
     vast_ui_push_rect(ui_ctx, header, 0xFF333344);
