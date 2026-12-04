@@ -84,7 +84,7 @@ VAST_API void vast_ui_window_tile(vast_platform_state *platform_state, vast_stat
     f32 win_w = 220.0f;
     f32 win_h = 340.0f;
     f32 win_x = (f32)platform_state->window.width - win_w;
-    f32 win_y = 180.0f;
+    f32 win_y = 140.0f;
 
     vast_ui_result header = vast_ui_drag_header(ui_ctx, 40, &win_x, &win_y, win_w, win_h, font_size);
     vast_ui_result panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(win_x, win_y, win_w, win_h));
@@ -627,7 +627,7 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
         /* Memory Information Window */
         {
             static f32 mem_win_w = 280.0f;
-            static f32 mem_win_h = 160.0f;
+            static f32 mem_win_h = 120.0f;
 
             f32 mem_win_x = (f32)platform_state->window.width - mem_win_w;
             f32 mem_win_y = 0.0f;
@@ -641,7 +641,7 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
 
             {
                 vast_ui_push_rect(&ui_ctx, mem_header, 0xFF333344);
-                vast_ui_push_text(&ui_ctx, "Memory Information (bytes)", mem_header.rect, 0xFFFFFFFF);
+                vast_ui_push_text(&ui_ctx, "Memory Information (MB)", mem_header.rect, 0xFFFFFFFF);
 
                 /* Space past header */
                 ui_ctx.cursor_y += font_size;
@@ -663,43 +663,24 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
                     sb.length = 0;
 
                     vast_sb_s8_pad(&sb, "cpu_perm", 11, ' ', VAST_SB_PAD_RIGHT);
-                    vast_sb_i32_pad(&sb, (i32)state->memory_region_permanent.size, 8, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_i32_pad(&sb, (i32)state->memory_region_permanent.offset, 10, ' ', VAST_SB_PAD_LEFT);
+                    vast_sb_f64_pad(&sb, (f64)state->memory_region_permanent.size / 1024.0 / 1024.0, 4, 8, ' ', VAST_SB_PAD_LEFT);
+                    vast_sb_f64_pad(&sb, (f64)state->memory_region_permanent.offset / 1024.0 / 1024.0, 4, 10, ' ', VAST_SB_PAD_LEFT);
 
                     vast_ui_label(&ui_ctx, buffer, 0xFFFFFFFF);
 
                     sb.length = 0;
 
                     vast_sb_s8_pad(&sb, "cpu_trans", 11, ' ', VAST_SB_PAD_RIGHT);
-                    vast_sb_i32_pad(&sb, (i32)state->memory_region_transient.size, 8, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_i32_pad(&sb, (i32)state->memory_region_transient.offset, 10, ' ', VAST_SB_PAD_LEFT);
-
-                    vast_ui_label(&ui_ctx, buffer, 0xFFFFFFFF);
-
-                    sb.length = 0;
-                }
-
-                /* Space past mem table */
-                ui_ctx.cursor_y += font_size;
-
-                {
-                    static s8 buffer[32];
-
-                    vast_sb sb = {0};
-                    sb.buffer = buffer;
-                    sb.size = sizeof(buffer);
-
-                    vast_sb_s8_pad(&sb, "cpu_ram", 11, ' ', VAST_SB_PAD_RIGHT);
-                    vast_sb_f64_pad(&sb, (f64)(state->memory_region_permanent.offset + state->memory_region_transient.offset) / 1024.0 / 1024.0, 4, 8, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, " MB");
+                    vast_sb_f64_pad(&sb, (f64)state->memory_region_transient.size / 1024.0 / 1024.0, 4, 8, ' ', VAST_SB_PAD_LEFT);
+                    vast_sb_f64_pad(&sb, (f64)state->memory_region_transient.offset / 1024.0 / 1024.0, 4, 10, ' ', VAST_SB_PAD_LEFT);
 
                     vast_ui_label(&ui_ctx, buffer, 0xFFFFFFFF);
 
                     sb.length = 0;
 
                     vast_sb_s8_pad(&sb, "gpu_vram", 11, ' ', VAST_SB_PAD_RIGHT);
-                    vast_sb_f64_pad(&sb, (f64)state->memory_vram_usage / 1024.0 / 1024.0, 4, 8, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, " MB");
+                    vast_sb_s8_pad(&sb, "unknown", 8, ' ', VAST_SB_PAD_LEFT);
+                    vast_sb_f64_pad(&sb, (f64)state->memory_vram_usage / 1024.0 / 1024.0, 4, 10, ' ', VAST_SB_PAD_LEFT);
 
                     vast_ui_label(&ui_ctx, buffer, 0xFFFFFFFF);
 
