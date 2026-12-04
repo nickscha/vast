@@ -1357,7 +1357,7 @@ VAST_API VAST_INLINE u8 vast_validation_layer_begin(vast_platform_state *platfor
 VAST_API VAST_INLINE u8 vast_validation_layer_end(vast_platform_state *platform_state)
 {
   VAST_ASSERT(platform_state);
-  
+
   return 1;
 }
 
