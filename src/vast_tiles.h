@@ -16,7 +16,7 @@
 #ifndef VAST_TILES_PER_SIDE
 #define VAST_TILES_PER_SIDE 33
 #endif
-#define VAST_TILES_HALF VAST_TILES_PER_SIDE / 2;
+#define VAST_TILES_HALF (VAST_TILES_PER_SIDE / 2)
 #define VAST_TILES_TOTAL (VAST_TILES_PER_SIDE * VAST_TILES_PER_SIDE)
 #define VAST_TILES_MAX_LOD_LEVELS 6 /* Not more than this */
 
@@ -380,8 +380,8 @@ VAST_API VAST_INLINE void vast_tiles_init(vast_tiles *t, f32 camera_position_x, 
 
     t->origin_x = camera_tile_x - VAST_TILES_HALF;
     t->origin_z = camera_tile_z - VAST_TILES_HALF;
-    t->camera_x = camera_tile_x - 424242; /* force update */
-    t->camera_z = camera_tile_z - 424242; /* force update  */
+    t->camera_x = camera_tile_x;
+    t->camera_z = camera_tile_z;
 
     /* Rest tile lod counter */
     t->tile_lod_max = 0;
