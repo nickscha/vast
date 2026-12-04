@@ -973,7 +973,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     }
 
     /* Render Textures to Files */
-    if (platform_state->input.keyboard.keys_is_down[VAST_KEYBOARD_KEY_B] && !platform_state->input.keyboard.keys_was_down[VAST_KEYBOARD_KEY_B])
+    if (platform_state->input.keyboard.keys_is_down[VAST_KEYBOARD_KEY_X] && !platform_state->input.keyboard.keys_was_down[VAST_KEYBOARD_KEY_X])
     {
         vast_render_textures(platform_state, state, &tiles_hm_shader, &tiles_nm_shader);
     }
