@@ -147,6 +147,7 @@ typedef i32 (*PFNGLGETUNIFORMLOCATIONPROC)(u32 program, s8 *name);
 typedef void (*PFNGLUNIFORM1FPROC)(i32 location, f32 v0);
 typedef void (*PFNGLUNIFORM1IPROC)(i32 location, i32 v0);
 typedef void (*PFNGLUNIFORM2FPROC)(i32 location, f32 v0, f32 v1);
+typedef void (*PFNGLUNIFORM2IPROC)(i32 location, i32 v0, i32 v1);
 typedef void (*PFNGLUNIFORM3FPROC)(i32 location, f32 v0, f32 v1, f32 v2);
 typedef void (*PFNGLUNIFORM3IPROC)(i32 location, i32 v0, i32 v1, i32 v2);
 typedef void (*PFNGLUNIFORM4FPROC)(i32 location, f32 v0, f32 v1, f32 v2, f32 v3);
@@ -236,6 +237,7 @@ typedef struct vast_opengl_api
     PFNGLUNIFORM1FPROC glUniform1f;
     PFNGLUNIFORM1IPROC glUniform1i;
     PFNGLUNIFORM2FPROC glUniform2f;
+    PFNGLUNIFORM2IPROC glUniform2i;
     PFNGLUNIFORM3FPROC glUniform3f;
     PFNGLUNIFORM3IPROC glUniform3i;
     PFNGLUNIFORM4FPROC glUniform4f;

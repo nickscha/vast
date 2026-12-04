@@ -75,6 +75,7 @@ VAST_API VAST_INLINE u8 vast_opengl_load_functions(vast_opengl_function_loader l
     opengl->glUniform1f = (PFNGLUNIFORM1FPROC)load("glUniform1f");
     opengl->glUniform1i = (PFNGLUNIFORM1IPROC)load("glUniform1i");
     opengl->glUniform2f = (PFNGLUNIFORM2FPROC)load("glUniform2f");
+    opengl->glUniform2i = (PFNGLUNIFORM2IPROC)load("glUniform2i");
     opengl->glUniform3f = (PFNGLUNIFORM3FPROC)load("glUniform3f");
     opengl->glUniform3i = (PFNGLUNIFORM3IPROC)load("glUniform3i");
     opengl->glUniform4f = (PFNGLUNIFORM4FPROC)load("glUniform4f");
