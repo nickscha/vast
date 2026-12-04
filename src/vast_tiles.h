@@ -456,6 +456,7 @@ VAST_API VAST_INLINE void vast_tiles_update(vast_tiles *t, vast_frustum *f, f32 
     /* If camera position hasn't changed there is nothing to calculate */
     if (t->camera_x == camera_tile_x && t->camera_z == camera_tile_z)
     {
+        vast_tiles_sort_dirty_by_distance_and_visibility(t);
         return;
     }
 
