@@ -1055,7 +1055,24 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
                 /* TODO(nickscha) LOD Geomorphing */
                 {
-                    /*tile_transition_timer[tile_index] = camera_tile_factor;*/
+                    /*
+                    Two cases for lod morphing.
+
+                    CASE 1 (LOD Coarse to Fine):
+                      The camera moves forward and after crossing the current cameras tile edge
+                      the next tile which was coarse becomes fine (e.g. LOD 1 to LOD 0).
+
+                      When the tile switches to fine the transition factor should be 0.0f (coarser morph)
+                      and the more the camera moves forward transition to 1.0f (fine).
+
+                    CASE 2 (LOD Fine to Coarse):
+                      The camera moves backwards and after crossing the current cameras tile edge
+                      the tile which was fine becomes coarse (e.g. LOD 0 to LOD 1).
+
+                      Before the camera switches the tile the transition factor should be 1.0f and
+                      just when the camera is on the edge become 0.0f
+
+                    */
                 }
 
                 instance_buffer[instance_count].offset_x = (f32)state->tiles.tile_x[tile_index];
