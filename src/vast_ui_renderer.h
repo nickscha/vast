@@ -74,6 +74,212 @@ VAST_API VAST_INLINE u32 vast_ui_color_darken(u32 color, f32 factor)
     return a | ((b & 0xFFu) << 16) | ((g & 0xFFu) << 8) | (r & 0xFFu);
 }
 
+VAST_API void vast_ui_window_profiler(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx, f32 font_size)
+{
+    static f32 prof_win_w = 620.0f;
+    static f32 prof_win_h = 310.0f;
+    static f32 prof_win_x = 0.0f;
+
+    f32 prof_win_y = (f32)platform_state->window.height - (prof_win_h + prof_win_x);
+
+    vast_ui_result prof_header = vast_ui_drag_header(ui_ctx, 10, &prof_win_x, &prof_win_y, prof_win_w, prof_win_h, font_size);
+    vast_ui_result prof_panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(prof_win_x, prof_win_y, prof_win_w, prof_win_h));
+
+    vast_ui_push_rect(ui_ctx, prof_panel, 0xEE1E1E26);
+    vast_ui_push_rect(ui_ctx, prof_header, 0xFF333344);
+    vast_ui_push_text(ui_ctx, "Profiler Metrics (milliseconds)", prof_header.rect, 0xFFFFFFFF);
+
+    (void)state;
+
+    /* Space past header */
+    ui_ctx->cursor_y += font_size;
+
+    if (vast_profiler_entries_count > 0)
+    {
+        u32 i;
+
+        for (i = 0; i < vast_profiler_entries_count; ++i)
+        {
+            vast_profiler_entry entry = vast_profiler_entries[i];
+            static s8 prof_buf[256];
+            vast_sb sb = {0};
+            sb.buffer = prof_buf;
+            sb.size = sizeof(prof_buf);
+            sb.length = 0;
+
+            if (i == 0)
+            {
+                vast_sb_s8_pad(&sb, "Name", 24, ' ', VAST_SB_PAD_RIGHT);
+                vast_sb_s8_pad(&sb, "last", 9, ' ', VAST_SB_PAD_LEFT);
+                vast_sb_s8_pad(&sb, "min", 9, ' ', VAST_SB_PAD_LEFT);
+                vast_sb_s8_pad(&sb, "max", 9, ' ', VAST_SB_PAD_LEFT);
+                vast_sb_s8_pad(&sb, "avg", 9, ' ', VAST_SB_PAD_LEFT);
+                vast_sb_s8_pad(&sb, "cnt", 7, ' ', VAST_SB_PAD_LEFT);
+                vast_sb_s8(&sb, "\0");
+                vast_ui_label(ui_ctx, prof_buf, 0xFFAAAAAA);
+                sb.length = 0;
+            }
+
+            vast_sb_s8_pad(&sb, entry.name, 24, ' ', VAST_SB_PAD_RIGHT);
+            vast_sb_f64_pad(&sb, entry.time_ms_last, 4, 9, ' ', VAST_SB_PAD_LEFT);
+            vast_sb_f64_pad(&sb, entry.time_ms_min, 4, 9, ' ', VAST_SB_PAD_LEFT);
+            vast_sb_f64_pad(&sb, entry.time_ms_max, 4, 9, ' ', VAST_SB_PAD_LEFT);
+            vast_sb_f64_pad(&sb, entry.counter > 0 ? (entry.time_ms_total / (f64)entry.counter) : 0.0, 4, 9, ' ', VAST_SB_PAD_LEFT);
+            vast_sb_i32_pad(&sb, (i32)entry.counter, 7, ' ', VAST_SB_PAD_LEFT);
+            vast_sb_s8(&sb, "\0");
+            vast_ui_label(ui_ctx, prof_buf, vast_ui_profiler_color(entry.time_ms_last));
+        }
+    }
+    else
+    {
+        vast_ui_label(ui_ctx, "No profiler entries found.", 0xFF888888);
+    }
+
+    vast_ui_panel_end(ui_ctx);
+}
+
+VAST_API void vast_ui_window_camera(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx, f32 font_size)
+{
+    static f32 cam_win_w = 320.0f;
+    static f32 cam_win_h = 220.0f;
+    static f32 cam_win_x = 180.0f + 10.0f;
+    static f32 cam_win_y = 0.0f;
+    static s8 buffer[64];
+
+    vast_ui_result cam_header = vast_ui_drag_header(ui_ctx, 20, &cam_win_x, &cam_win_y, cam_win_w, cam_win_h, font_size);
+    vast_ui_result cam_panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(cam_win_x, cam_win_y, cam_win_w, cam_win_h));
+
+    vast_sb sb = {0};
+    sb.buffer = buffer;
+    sb.size = sizeof(buffer);
+
+    vast_ui_push_rect(ui_ctx, cam_panel, 0xEE1E1E26);
+    vast_ui_push_rect(ui_ctx, cam_header, 0xFF333344);
+    vast_ui_push_text(ui_ctx, "Camera Information", cam_header.rect, 0xFFFFFFFF);
+
+    (void)platform_state;
+
+    /* Space past header */
+    ui_ctx->cursor_y += font_size;
+
+    vast_sb_s8(&sb, "Position: ");
+    vast_sb_f64_pad(&sb, (f64)state->camera.position.x, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "/");
+    vast_sb_f64_pad(&sb, (f64)state->camera.position.y, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "/");
+    vast_sb_f64_pad(&sb, (f64)state->camera.position.z, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "\0");
+    vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
+    sb.length = 0;
+
+    vast_sb_s8(&sb, "Forward : ");
+    vast_sb_f64_pad(&sb, (f64)state->camera.forward.x, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "/");
+    vast_sb_f64_pad(&sb, (f64)state->camera.forward.y, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "/");
+    vast_sb_f64_pad(&sb, (f64)state->camera.forward.z, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "\0");
+    vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
+    sb.length = 0;
+
+    vast_sb_s8(&sb, "Up      : ");
+    vast_sb_f64_pad(&sb, (f64)state->camera.up.x, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "/");
+    vast_sb_f64_pad(&sb, (f64)state->camera.up.y, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "/");
+    vast_sb_f64_pad(&sb, (f64)state->camera.up.z, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "\0");
+    vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
+    sb.length = 0;
+
+    vast_sb_s8(&sb, "Right   : ");
+    vast_sb_f64_pad(&sb, (f64)state->camera.right.x, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "/");
+    vast_sb_f64_pad(&sb, (f64)state->camera.right.y, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "/");
+    vast_sb_f64_pad(&sb, (f64)state->camera.right.z, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "\0");
+    vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
+    sb.length = 0;
+
+    vast_sb_s8(&sb, "Yaw     : ");
+    vast_sb_f64_pad(&sb, (f64)state->camera.yaw, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "\0");
+    vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
+    sb.length = 0;
+
+    vast_sb_s8(&sb, "Pitch   : ");
+    vast_sb_f64_pad(&sb, (f64)state->camera.pitch, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "\0");
+    vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
+    sb.length = 0;
+
+    vast_sb_s8(&sb, "Roll    : ");
+    vast_sb_f64_pad(&sb, (f64)state->camera.roll, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "\0");
+    vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
+    sb.length = 0;
+
+    vast_sb_s8(&sb, "Fov     : ");
+    vast_sb_f64_pad(&sb, (f64)state->camera.fov, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "\0");
+    vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
+    sb.length = 0;
+
+    vast_ui_panel_end(ui_ctx);
+}
+
+VAST_API void vast_ui_window_memory(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx, f32 font_size)
+{
+    static f32 mem_win_w = 280.0f;
+    static f32 mem_win_h = 120.0f;
+    static s8 buffer[128];
+
+    f32 mem_win_x = (f32)platform_state->window.width - mem_win_w;
+    f32 mem_win_y = 0.0f;
+
+    vast_ui_result mem_header = vast_ui_drag_header(ui_ctx, 30, &mem_win_x, &mem_win_y, mem_win_w, mem_win_h, font_size);
+    vast_ui_result mem_panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(mem_win_x, mem_win_y, mem_win_w, mem_win_h));
+
+    vast_sb sb = {0};
+    sb.buffer = buffer;
+    sb.size = sizeof(buffer);
+
+    vast_ui_push_rect(ui_ctx, mem_panel, 0xEE1E1E26);
+    vast_ui_push_rect(ui_ctx, mem_header, 0xFF333344);
+    vast_ui_push_text(ui_ctx, "Memory Information (MB)", mem_header.rect, 0xFFFFFFFF);
+
+    /* Space past header */
+    ui_ctx->cursor_y += font_size;
+
+    vast_sb_s8_pad(&sb, "Name", 11, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8_pad(&sb, "total", 8, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8_pad(&sb, "used", 10, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "\0");
+    vast_ui_label(ui_ctx, buffer, 0xFFAAAAAA);
+    sb.length = 0;
+
+    vast_sb_s8_pad(&sb, "cpu_perm", 11, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_f64_pad(&sb, (f64)state->memory_region_permanent.size / 1024.0 / 1024.0, 4, 8, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_f64_pad(&sb, (f64)state->memory_region_permanent.offset / 1024.0 / 1024.0, 4, 10, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
+    sb.length = 0;
+
+    vast_sb_s8_pad(&sb, "cpu_trans", 11, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_f64_pad(&sb, (f64)state->memory_region_transient.size / 1024.0 / 1024.0, 4, 8, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_f64_pad(&sb, (f64)state->memory_region_transient.offset / 1024.0 / 1024.0, 4, 10, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
+    sb.length = 0;
+
+    vast_sb_s8_pad(&sb, "gpu_vram", 11, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8_pad(&sb, "unknown", 8, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_f64_pad(&sb, (f64)state->memory_vram_usage / 1024.0 / 1024.0, 4, 10, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
+    sb.length = 0;
+
+    vast_ui_panel_end(ui_ctx);
+}
+
 VAST_API void vast_ui_window_tile(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx, f32 font_size)
 {
     static s8 buffer[256];
@@ -444,252 +650,9 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
         vast_ui_panel_end(&ui_ctx);
         VAST_PROFILER_END(font_update);
 
-        /* Profiler Metrics Window */
-        {
-            static f32 prof_win_w = 620.0f;
-            static f32 prof_win_h = 310.0f;
-            static f32 prof_win_x = 0.0f;
-
-            f32 prof_win_y = (f32)platform_state->window.height - (prof_win_h + prof_win_x);
-
-            vast_ui_result prof_header;
-            vast_ui_result prof_panel;
-
-            prof_header = vast_ui_drag_header(&ui_ctx, 10, &prof_win_x, &prof_win_y, prof_win_w, prof_win_h, font_size);
-            prof_panel = vast_ui_panel_begin(&ui_ctx, vast_ui_rect_init(prof_win_x, prof_win_y, prof_win_w, prof_win_h));
-            vast_ui_push_rect(&ui_ctx, prof_panel, 0xEE1E1E26);
-
-            {
-                vast_ui_push_rect(&ui_ctx, prof_header, 0xFF333344);
-                vast_ui_push_text(&ui_ctx, "Profiler Metrics (milliseconds)", prof_header.rect, 0xFFFFFFFF);
-
-                /* Space past header */
-                ui_ctx.cursor_y += font_size;
-
-                if (vast_profiler_entries_count > 0)
-                {
-                    u32 i;
-
-                    for (i = 0; i < vast_profiler_entries_count; ++i)
-                    {
-                        vast_profiler_entry entry = vast_profiler_entries[i];
-                        static s8 prof_buf[256];
-                        vast_sb sb = {0};
-                        sb.buffer = prof_buf;
-                        sb.size = sizeof(prof_buf);
-                        sb.length = 0;
-
-                        if (i == 0)
-                        {
-                            vast_sb_s8_pad(&sb, "Name", 24, ' ', VAST_SB_PAD_RIGHT);
-                            vast_sb_s8_pad(&sb, "last", 9, ' ', VAST_SB_PAD_LEFT);
-                            vast_sb_s8_pad(&sb, "min", 9, ' ', VAST_SB_PAD_LEFT);
-                            vast_sb_s8_pad(&sb, "max", 9, ' ', VAST_SB_PAD_LEFT);
-                            vast_sb_s8_pad(&sb, "avg", 9, ' ', VAST_SB_PAD_LEFT);
-                            vast_sb_s8_pad(&sb, "cnt", 7, ' ', VAST_SB_PAD_LEFT);
-                            vast_sb_s8(&sb, "\0");
-
-                            vast_ui_label(&ui_ctx, prof_buf, 0xFFAAAAAA);
-                            sb.length = 0;
-                        }
-
-                        vast_sb_s8_pad(&sb, entry.name, 24, ' ', VAST_SB_PAD_RIGHT);
-                        vast_sb_f64_pad(&sb, entry.time_ms_last, 4, 9, ' ', VAST_SB_PAD_LEFT);
-                        vast_sb_f64_pad(&sb, entry.time_ms_min, 4, 9, ' ', VAST_SB_PAD_LEFT);
-                        vast_sb_f64_pad(&sb, entry.time_ms_max, 4, 9, ' ', VAST_SB_PAD_LEFT);
-                        vast_sb_f64_pad(&sb, entry.counter > 0 ? (entry.time_ms_total / (f64)entry.counter) : 0.0, 4, 9, ' ', VAST_SB_PAD_LEFT);
-                        vast_sb_i32_pad(&sb, (i32)entry.counter, 7, ' ', VAST_SB_PAD_LEFT);
-                        vast_sb_s8(&sb, "\0");
-
-                        vast_ui_label(&ui_ctx, prof_buf, vast_ui_profiler_color(entry.time_ms_last));
-                    }
-                }
-                else
-                {
-                    vast_ui_label(&ui_ctx, "No profiler entries found.", 0xFF888888);
-                }
-            }
-            vast_ui_panel_end(&ui_ctx);
-        }
-
-        /* Camera Information Window */
-        {
-            static f32 cam_win_w = 320.0f;
-            static f32 cam_win_h = 220.0f;
-            static f32 cam_win_x = 180.0f + 10.0f;
-            static f32 cam_win_y = 0.0f;
-
-            vast_ui_result cam_header;
-            vast_ui_result cam_panel;
-
-            cam_header = vast_ui_drag_header(&ui_ctx, 20, &cam_win_x, &cam_win_y, cam_win_w, cam_win_h, font_size);
-            cam_panel = vast_ui_panel_begin(&ui_ctx, vast_ui_rect_init(cam_win_x, cam_win_y, cam_win_w, cam_win_h));
-            vast_ui_push_rect(&ui_ctx, cam_panel, 0xEE1E1E26);
-
-            {
-                vast_ui_push_rect(&ui_ctx, cam_header, 0xFF333344);
-                vast_ui_push_text(&ui_ctx, "Camera Information", cam_header.rect, 0xFFFFFFFF);
-
-                /* Space past header */
-                ui_ctx.cursor_y += font_size;
-
-                {
-                    static s8 buffer[64];
-
-                    vast_sb sb = {0};
-                    sb.buffer = buffer;
-                    sb.size = sizeof(buffer);
-
-                    vast_sb_s8(&sb, "Position: ");
-                    vast_sb_f64_pad(&sb, (f64)state->camera.position.x, 2, 7, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "/");
-                    vast_sb_f64_pad(&sb, (f64)state->camera.position.y, 2, 7, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "/");
-                    vast_sb_f64_pad(&sb, (f64)state->camera.position.z, 2, 7, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "\0");
-
-                    vast_ui_label(&ui_ctx, buffer, 0xFFFFFFFF);
-
-                    sb.length = 0;
-
-                    vast_sb_s8(&sb, "Forward : ");
-                    vast_sb_f64_pad(&sb, (f64)state->camera.forward.x, 2, 7, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "/");
-                    vast_sb_f64_pad(&sb, (f64)state->camera.forward.y, 2, 7, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "/");
-                    vast_sb_f64_pad(&sb, (f64)state->camera.forward.z, 2, 7, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "\0");
-
-                    vast_ui_label(&ui_ctx, buffer, 0xFFFFFFFF);
-
-                    sb.length = 0;
-
-                    vast_sb_s8(&sb, "Up      : ");
-                    vast_sb_f64_pad(&sb, (f64)state->camera.up.x, 2, 7, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "/");
-                    vast_sb_f64_pad(&sb, (f64)state->camera.up.y, 2, 7, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "/");
-                    vast_sb_f64_pad(&sb, (f64)state->camera.up.z, 2, 7, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "\0");
-
-                    vast_ui_label(&ui_ctx, buffer, 0xFFFFFFFF);
-
-                    sb.length = 0;
-
-                    vast_sb_s8(&sb, "Right   : ");
-                    vast_sb_f64_pad(&sb, (f64)state->camera.right.x, 2, 7, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "/");
-                    vast_sb_f64_pad(&sb, (f64)state->camera.right.y, 2, 7, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "/");
-                    vast_sb_f64_pad(&sb, (f64)state->camera.right.z, 2, 7, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "\0");
-
-                    vast_ui_label(&ui_ctx, buffer, 0xFFFFFFFF);
-
-                    sb.length = 0;
-
-                    vast_sb_s8(&sb, "Yaw     : ");
-                    vast_sb_f64_pad(&sb, (f64)state->camera.yaw, 2, 7, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "\0");
-
-                    vast_ui_label(&ui_ctx, buffer, 0xFFFFFFFF);
-
-                    sb.length = 0;
-
-                    vast_sb_s8(&sb, "Pitch   : ");
-                    vast_sb_f64_pad(&sb, (f64)state->camera.pitch, 2, 7, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "\0");
-
-                    vast_ui_label(&ui_ctx, buffer, 0xFFFFFFFF);
-
-                    sb.length = 0;
-
-                    vast_sb_s8(&sb, "Roll    : ");
-                    vast_sb_f64_pad(&sb, (f64)state->camera.roll, 2, 7, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "\0");
-
-                    vast_ui_label(&ui_ctx, buffer, 0xFFFFFFFF);
-
-                    sb.length = 0;
-
-                    vast_sb_s8(&sb, "Fov     : ");
-                    vast_sb_f64_pad(&sb, (f64)state->camera.fov, 2, 7, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "\0");
-
-                    vast_ui_label(&ui_ctx, buffer, 0xFFFFFFFF);
-
-                    sb.length = 0;
-                }
-            }
-            vast_ui_panel_end(&ui_ctx);
-        }
-
-        /* Memory Information Window */
-        {
-            static f32 mem_win_w = 280.0f;
-            static f32 mem_win_h = 120.0f;
-
-            f32 mem_win_x = (f32)platform_state->window.width - mem_win_w;
-            f32 mem_win_y = 0.0f;
-
-            vast_ui_result mem_header;
-            vast_ui_result mem_panel;
-
-            mem_header = vast_ui_drag_header(&ui_ctx, 30, &mem_win_x, &mem_win_y, mem_win_w, mem_win_h, font_size);
-            mem_panel = vast_ui_panel_begin(&ui_ctx, vast_ui_rect_init(mem_win_x, mem_win_y, mem_win_w, mem_win_h));
-            vast_ui_push_rect(&ui_ctx, mem_panel, 0xEE1E1E26);
-
-            {
-                vast_ui_push_rect(&ui_ctx, mem_header, 0xFF333344);
-                vast_ui_push_text(&ui_ctx, "Memory Information (MB)", mem_header.rect, 0xFFFFFFFF);
-
-                /* Space past header */
-                ui_ctx.cursor_y += font_size;
-
-                {
-                    static s8 buffer[128];
-
-                    vast_sb sb = {0};
-                    sb.buffer = buffer;
-                    sb.size = sizeof(buffer);
-
-                    vast_sb_s8_pad(&sb, "Name", 11, ' ', VAST_SB_PAD_RIGHT);
-                    vast_sb_s8_pad(&sb, "total", 8, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8_pad(&sb, "used", 10, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, "\0");
-
-                    vast_ui_label(&ui_ctx, buffer, 0xFFAAAAAA);
-
-                    sb.length = 0;
-
-                    vast_sb_s8_pad(&sb, "cpu_perm", 11, ' ', VAST_SB_PAD_RIGHT);
-                    vast_sb_f64_pad(&sb, (f64)state->memory_region_permanent.size / 1024.0 / 1024.0, 4, 8, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_f64_pad(&sb, (f64)state->memory_region_permanent.offset / 1024.0 / 1024.0, 4, 10, ' ', VAST_SB_PAD_LEFT);
-
-                    vast_ui_label(&ui_ctx, buffer, 0xFFFFFFFF);
-
-                    sb.length = 0;
-
-                    vast_sb_s8_pad(&sb, "cpu_trans", 11, ' ', VAST_SB_PAD_RIGHT);
-                    vast_sb_f64_pad(&sb, (f64)state->memory_region_transient.size / 1024.0 / 1024.0, 4, 8, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_f64_pad(&sb, (f64)state->memory_region_transient.offset / 1024.0 / 1024.0, 4, 10, ' ', VAST_SB_PAD_LEFT);
-
-                    vast_ui_label(&ui_ctx, buffer, 0xFFFFFFFF);
-
-                    sb.length = 0;
-
-                    vast_sb_s8_pad(&sb, "gpu_vram", 11, ' ', VAST_SB_PAD_RIGHT);
-                    vast_sb_s8_pad(&sb, "unknown", 8, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_f64_pad(&sb, (f64)state->memory_vram_usage / 1024.0 / 1024.0, 4, 10, ' ', VAST_SB_PAD_LEFT);
-
-                    vast_ui_label(&ui_ctx, buffer, 0xFFFFFFFF);
-
-                    sb.length = 0;
-                }
-            }
-            vast_ui_panel_end(&ui_ctx);
-        }
-
+        vast_ui_window_profiler(platform_state, state, &ui_ctx, font_size);
+        vast_ui_window_camera(platform_state, state, &ui_ctx, font_size);
+        vast_ui_window_memory(platform_state, state, &ui_ctx, font_size);
         vast_ui_window_tile(platform_state, state, &ui_ctx, font_size);
 
         vast_ui_end(&ui_ctx);
