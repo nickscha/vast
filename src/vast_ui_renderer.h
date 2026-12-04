@@ -375,23 +375,10 @@ VAST_API void vast_ui_window_tile(vast_platform_state *platform_state, vast_stat
     vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
     sb.length = 0;
 
-    {
-        u32 tile_index;
-        u32 tiles_visible = 0;
-
-        for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
-        {
-            if (state->tiles.tile_visible[tile_index])
-            {
-                tiles_visible++;
-            }
-        }
-
-        vast_sb_s8_pad(&sb, "tiles_vis.", 12, ' ', VAST_SB_PAD_RIGHT);
-        vast_sb_i32_pad(&sb, (i32)tiles_visible, 10, ' ', VAST_SB_PAD_LEFT);
-        vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
-        sb.length = 0;
-    }
+    vast_sb_s8_pad(&sb, "tiles_vis.", 12, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_i32_pad(&sb, (i32)state->tiles.tile_visible_count, 10, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
+    sb.length = 0;
 
     vast_ui_panel_end(ui_ctx);
 }

@@ -30,6 +30,7 @@ typedef struct vast_tiles
     i32 camera_z;
 
     f32 world_size; /* How much area does one tile cover in world space (has to be power of two) */
+    u32 tile_visible_count;
 
     /* LOD stats (what is the maximum lod and how many tiles per LOD) */
     i32 tile_lod_max;
@@ -277,8 +278,8 @@ VAST_API VAST_INLINE void vast_tiles_init(vast_tiles *t, f32 camera_position_x, 
 
     t->origin_x = camera_tile_x - VAST_TILES_HALF;
     t->origin_z = camera_tile_z - VAST_TILES_HALF;
-    t->camera_x = camera_tile_x;
-    t->camera_z = camera_tile_z;
+    t->camera_x = camera_tile_x - 424242; /* force update to calc. visible tiles */
+    t->camera_z = camera_tile_z - 424242; /* force update to calc. visible tiles */
 
     /* Rest tile lod counter */
     t->tile_lod_max = 0;
@@ -331,9 +332,18 @@ VAST_API VAST_INLINE void vast_tiles_update(vast_tiles *t, vast_frustum *f, f32 
     new_origin_z = camera_tile_z - VAST_TILES_HALF;
 
     /* Update visibility flags */
+    t->tile_visible_count = 0;
+
     for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
     {
-        t->tile_visible[tile_index] = vast_tile_is_visible(t, f, tile_index, -33.0f, 500.0f); /* TODO(nickscha): hardcoded min/max height */
+        u8 tile_visible = vast_tile_is_visible(t, f, tile_index, -33.0f, 500.0f); /* TODO(nickscha): hardcoded min/max height */
+
+        t->tile_visible[tile_index] = tile_visible;
+
+        if (tile_visible)
+        {
+            t->tile_visible_count++;
+        }
     }
 
     /* If camera position hasn't changed there is nothing to calculate */
