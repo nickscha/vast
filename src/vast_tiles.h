@@ -414,7 +414,6 @@ VAST_API VAST_INLINE void vast_tiles_init(vast_tiles *t, f32 camera_position_x, 
 
             t->tile_x[tile_index] = x;
             t->tile_z[tile_index] = z;
-            t->tile_visible[tile_index] = 0;
             t->tile_lod_required[tile_index] = tile_lod;
             t->tile_lod_current[tile_index] = -1;             /* -1 = Uninitialized/Unknown */
             t->tile_lod_transition_factor[tile_index] = 1.0f; /* Set transition to default 1.0f (unchanged) */
@@ -450,7 +449,7 @@ VAST_API VAST_INLINE void vast_tiles_update(vast_tiles *t, vast_frustum *f, f32 
     /* Update visibility flags */
     for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
     {
-        t->tile_visible[tile_index] = vast_tile_is_visible(t, f, tile_index, -200.0f, 4000.0f); /* TODO(nickscha): hardcoded min/max height */
+        t->tile_visible[tile_index] = vast_tile_is_visible(t, f, tile_index, -33.0f, 500.0f); /* TODO(nickscha): hardcoded min/max height */
     }
 
     /* If camera position hasn't changed there is nothing to calculate */
