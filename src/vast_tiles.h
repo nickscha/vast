@@ -74,38 +74,6 @@ VAST_API VAST_INLINE i8 vast_tile_lod(i32 x, i32 z, i32 center_x, i32 center_z)
     return lod;
 }
 
-VAST_API VAST_INLINE u8 vast_tile_is_on_lod_outer_edge(vast_tiles *t, u32 tile_idx)
-{
-    i32 current_lod = t->tile_lod_current[tile_idx];
-    i32 x, z;
-    u32 n_idx, e_idx, s_idx, w_idx;
-
-    if (current_lod < 0)
-    {
-        return 0;
-    }
-
-    x = t->tile_x[tile_idx];
-    z = t->tile_z[tile_idx];
-
-    /* Get neighbors */
-    n_idx = vast_tile_index(x, z - 1);
-    e_idx = vast_tile_index(x + 1, z);
-    s_idx = vast_tile_index(x, z + 1);
-    w_idx = vast_tile_index(x - 1, z);
-
-    /* Does a neighbor has a different lod? */
-    if ((t->tile_x[n_idx] == x && t->tile_z[n_idx] == z - 1 && t->tile_lod_current[n_idx] > current_lod) ||
-        (t->tile_x[e_idx] == x + 1 && t->tile_z[e_idx] == z && t->tile_lod_current[e_idx] > current_lod) ||
-        (t->tile_x[s_idx] == x && t->tile_z[s_idx] == z + 1 && t->tile_lod_current[s_idx] > current_lod) ||
-        (t->tile_x[w_idx] == x - 1 && t->tile_z[w_idx] == z && t->tile_lod_current[w_idx] > current_lod))
-    {
-        return 1;
-    }
-
-    return 0;
-}
-
 VAST_API VAST_INLINE u32 vast_tile_calc_pool_size(vast_tiles *t, u32 lod)
 {
     u32 steady;
@@ -251,90 +219,6 @@ VAST_API VAST_INLINE vast_vec4 vast_tile_calculate_bounds(vast_tiles *t, f32 pos
     f32 tile_z_max = (f32)tile_z_min + t->world_size;
 
     return vast_vec4_init(tile_x_min, tile_x_max, tile_z_min, tile_z_max);
-}
-
-VAST_API VAST_INLINE f32 vast_tile_calculate_camera_backface_edge_factor(
-    vast_tiles *t,
-    f32 camera_position_x,
-    f32 camera_position_z,
-    f32 forward_x,
-    f32 forward_z,
-    f32 threshold)
-{
-    f32 distance;
-    f32 threshold_distance;
-    f32 dx;
-    f32 dz;
-
-    vast_vec4 tile_bounds = vast_tile_calculate_bounds(t, camera_position_x, camera_position_z);
-
-    f32 min_x = tile_bounds.x;
-    f32 max_x = tile_bounds.y;
-    f32 min_z = tile_bounds.z;
-    f32 max_z = tile_bounds.w;
-
-    threshold_distance = (max_x - min_x) * threshold;
-
-    if ((max_z - min_z) * threshold > threshold_distance)
-    {
-        threshold_distance = (max_z - min_z) * threshold;
-    }
-
-    if (threshold_distance <= 0.0f)
-    {
-        return 1.0f;
-    }
-
-    distance = 1.0e30f;
-
-    /* Opposite X direction. */
-    if (forward_x > 0.0f)
-    {
-        dx = camera_position_x - min_x;
-
-        if (dx < distance)
-        {
-            distance = dx;
-        }
-    }
-    else if (forward_x < 0.0f)
-    {
-        dx = max_x - camera_position_x;
-
-        if (dx < distance)
-        {
-            distance = dx;
-        }
-    }
-
-    /* Opposite Z direction. */
-    if (forward_z > 0.0f)
-    {
-        dz = camera_position_z - min_z;
-
-        if (dz < distance)
-        {
-            distance = dz;
-        }
-    }
-    else if (forward_z < 0.0f)
-    {
-        dz = max_z - camera_position_z;
-
-        if (dz < distance)
-        {
-            distance = dz;
-        }
-    }
-
-    if (distance == 1.0e30f)
-    {
-        return 1.0f;
-    }
-
-    distance /= threshold_distance;
-
-    return vast_clampf(distance, 0.0f, 1.0f);
 }
 
 VAST_API VAST_INLINE u8 vast_tile_is_visible(

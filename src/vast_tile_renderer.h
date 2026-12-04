@@ -1053,20 +1053,8 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                     continue;
                 }
 
-                /* LOD Geomorphing: Fine to Coarse transition when moving backwards */
-                if (vast_tile_is_on_lod_outer_edge(&state->tiles, tile_index))
+                /* TODO(nickscha) LOD Geomorphing */
                 {
-                    f32 threshold = 0.1f;
-
-                    /* 1.0f at boundary - 0.0f at edge */
-                    f32 camera_tile_factor = vast_tile_calculate_camera_backface_edge_factor(
-                        &state->tiles,
-                        state->camera.position.x, state->camera.position.z,
-                        state->camera.forward.x, state->camera.forward.z,
-                        threshold);
-
-                    (void)camera_tile_factor;
-
                     /*tile_transition_timer[tile_index] = camera_tile_factor;*/
                 }
 
