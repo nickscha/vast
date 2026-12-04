@@ -73,6 +73,7 @@ typedef struct vast_state
     f32 global_water_level;
     i32 resolution_base_heightmap;
     i32 resolution_base_normalmap;
+    f32 tile_world_size;
 
 } vast_state;
 

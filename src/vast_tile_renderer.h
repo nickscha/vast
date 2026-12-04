@@ -693,11 +693,8 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
     if (!tiles_initialized)
     {
-        /* Setup tiles */
-        f32 tile_world_size = 256.0f;
-
         VAST_PROFILER_BEGIN(tile_init);
-        vast_tiles_init(&state->tiles, state->camera.position.x, state->camera.position.z, tile_world_size);
+        vast_tiles_init(&state->tiles, state->camera.position.x, state->camera.position.z, state->tile_world_size);
         VAST_PROFILER_END(tile_init);
 
         lod_count = (u32)state->tiles.tile_lod_max + 1;
