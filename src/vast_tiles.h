@@ -38,6 +38,7 @@ typedef struct vast_tiles
     /* Data Arrays (Indexed via toroidal wrapping) */
     i32 tile_x[VAST_TILES_TOTAL];
     i32 tile_z[VAST_TILES_TOTAL];
+    u8 tile_visible[VAST_TILES_TOTAL];                /* Is the tile index visible by world space camera ?*/
     i8 tile_lod_required[VAST_TILES_TOTAL];           /* The LOD required after update */
     i8 tile_lod_current[VAST_TILES_TOTAL];            /* The current LOD used (has to be updated by application) */
     f32 tile_lod_transition_factor[VAST_TILES_TOTAL]; /* TODO(nickscha): LOD Geomorphing factor */
@@ -190,7 +191,7 @@ VAST_API VAST_INLINE void vast_tile_mark_dirty(vast_tiles *t, u32 tile_index)
     t->dirty_indices[t->dirty_indices_count++] = (u16)tile_index;
 }
 
-VAST_API VAST_INLINE void vast_tiles_sort_dirty_by_distance(vast_tiles *t)
+VAST_API VAST_INLINE void vast_tiles_sort_dirty_by_distance_and_visibility(vast_tiles *t)
 {
     i32 n = (i32)t->dirty_indices_count;
     i32 gap, i, j;
@@ -205,12 +206,24 @@ VAST_API VAST_INLINE void vast_tiles_sort_dirty_by_distance(vast_tiles *t)
         for (i = gap; i < n; ++i)
         {
             u16 temp_idx = t->dirty_indices[i];
-            i32 temp_dist = t->tile_lod_required[temp_idx];
+            i32 temp_visible = (i32)t->tile_visible[temp_idx];
+            i32 temp_lod = (i32)t->tile_lod_required[temp_idx];
 
-            for (j = i; j >= gap && t->tile_lod_required[t->dirty_indices[j - gap]] < temp_dist; j -= gap)
+            for (j = i; j >= gap; j -= gap)
             {
-                t->dirty_indices[j] = t->dirty_indices[j - gap];
+                u16 prev_idx = t->dirty_indices[j - gap];
+                i32 prev_visible = (i32)t->tile_visible[prev_idx];
+                i32 prev_lod = (i32)t->tile_lod_required[prev_idx];
+                u8 should_move = (u8)(prev_visible < temp_visible || (prev_visible == temp_visible && prev_lod < temp_lod));
+
+                if (!should_move)
+                {
+                    break;
+                }
+
+                t->dirty_indices[j] = prev_idx;
             }
+
             t->dirty_indices[j] = temp_idx;
         }
     }
@@ -401,6 +414,7 @@ VAST_API VAST_INLINE void vast_tiles_init(vast_tiles *t, f32 camera_position_x, 
 
             t->tile_x[tile_index] = x;
             t->tile_z[tile_index] = z;
+            t->tile_visible[tile_index] = 0;
             t->tile_lod_required[tile_index] = tile_lod;
             t->tile_lod_current[tile_index] = -1;             /* -1 = Uninitialized/Unknown */
             t->tile_lod_transition_factor[tile_index] = 1.0f; /* Set transition to default 1.0f (unchanged) */
@@ -416,11 +430,11 @@ VAST_API VAST_INLINE void vast_tiles_init(vast_tiles *t, f32 camera_position_x, 
     }
 
     /* TODO(nickscha): Check that tile_lod_max is less than VAST_TILES_MAX_LOD_LEVELS */
-    vast_tiles_sort_dirty_by_distance(t);
+    vast_tiles_sort_dirty_by_distance_and_visibility(t);
 }
 
 /* Toroidal wrap around */
-VAST_API VAST_INLINE void vast_tiles_update(vast_tiles *t, f32 camera_position_x, f32 camera_position_z)
+VAST_API VAST_INLINE void vast_tiles_update(vast_tiles *t, vast_frustum *f, f32 camera_position_x, f32 camera_position_z)
 {
     i32 x, z;
     u32 tile_index;
@@ -432,6 +446,12 @@ VAST_API VAST_INLINE void vast_tiles_update(vast_tiles *t, f32 camera_position_x
 
     new_origin_x = camera_tile_x - VAST_TILES_HALF;
     new_origin_z = camera_tile_z - VAST_TILES_HALF;
+
+    /* Update visibility flags */
+    for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
+    {
+        t->tile_visible[tile_index] = vast_tile_is_visible(t, f, tile_index, -200.0f, 4000.0f); /* TODO(nickscha): hardcoded min/max height */
+    }
 
     /* If camera position hasn't changed there is nothing to calculate */
     if (t->camera_x == camera_tile_x && t->camera_z == camera_tile_z)
@@ -534,7 +554,7 @@ VAST_API VAST_INLINE void vast_tiles_update(vast_tiles *t, f32 camera_position_x
         }
     }
 
-    vast_tiles_sort_dirty_by_distance(t);
+    vast_tiles_sort_dirty_by_distance_and_visibility(t);
 }
 
 #endif /* VAST_TILES_H */

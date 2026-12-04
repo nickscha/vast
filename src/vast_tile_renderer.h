@@ -885,7 +885,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
     /* Check for new dirty tiles */
     VAST_PROFILER_BEGIN(tile_update);
-    vast_tiles_update(&state->tiles, state->camera.position.x, state->camera.position.z);
+    vast_tiles_update(&state->tiles, &state->view_frustum, state->camera.position.x, state->camera.position.z);
     VAST_PROFILER_END(tile_update);
 
     /* Process dirty tiles */
@@ -1046,7 +1046,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                     continue;
                 }
 
-                if (!vast_tile_is_visible(&state->tiles, &state->view_frustum, tile_index, -200.0f, 600.0f))
+                if (!state->tiles.tile_visible[tile_index])
                 {
                     /* Stop LOD geomorphing since the tile is not visible */
                     state->tiles.tile_lod_transition_factor[tile_index] = 1.0f;
@@ -1148,7 +1148,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                         continue;
                     }
 
-                    if (!vast_tile_is_visible(&state->tiles, &state->view_frustum, tile_index, -200.0f, 600.0f))
+                    if (!state->tiles.tile_visible[tile_index])
                     {
                         continue;
                     }
