@@ -77,7 +77,7 @@ VAST_API VAST_INLINE u32 vast_ui_color_darken(u32 color, f32 factor)
 VAST_API void vast_ui_window_profiler(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx, f32 font_size)
 {
     static f32 prof_win_w = 620.0f;
-    static f32 prof_win_h = 310.0f;
+    static f32 prof_win_h = 360.0f;
     static f32 prof_win_x = 0.0f;
 
     f32 prof_win_y = (f32)platform_state->window.height - (prof_win_h + prof_win_x);
