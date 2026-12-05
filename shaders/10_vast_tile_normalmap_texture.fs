@@ -7,6 +7,7 @@ layout(location = 0) out vec3 outNormal;
 uniform vec2  u_tile_offset;  /* where the tile starts                   */
 uniform float u_tile_size;    /* size of a tile (e.g 256.0f world units) */
 uniform float u_texture_size; /* size of the output normal map           */
+uniform sampler2D u_stamp_map; /* the terrain modification stamp map      */
 
 #define HASHSCALE1 0.1031
 
@@ -69,13 +70,60 @@ float Terrain(vec2 p)
     return f;
 }
 
+/* 4x4 Catmull-Rom */
+float SampleStampSmooth(sampler2D tex, vec2 uv)
+{
+    vec2 tex_size = vec2(textureSize(tex, 0));
+    vec2 tc = clamp(uv, vec2(0.0), vec2(1.0)) * tex_size - vec2(0.5);
+    vec2 f = fract(tc);
+    vec2 base = floor(tc);
+
+    vec2 f2 = f * f;
+    vec2 f3 = f2 * f;
+
+    vec2 w0 = -0.5 * f3 + f2 - 0.5 * f;
+    vec2 w1 =  1.5 * f3 - 2.5 * f2 + 1.0;
+    vec2 w2 = -1.5 * f3 + 2.0 * f2 + 0.5 * f;
+    vec2 w3 =  0.5 * f3 - 0.5 * f2;
+
+    float sum = 0.0;
+    float wsum = 0.0;
+
+    for (int y = -1; y <= 2; y++)
+    {
+        float wy = (y == -1) ? w0.y : (y == 0) ? w1.y : (y == 1) ? w2.y : w3.y;
+        for (int x = -1; x <= 2; x++)
+        {
+            float wx = (x == -1) ? w0.x : (x == 0) ? w1.x : (x == 1) ? w2.x : w3.x;
+            float w = wx * wy;
+            vec2 sample_uv = (base + vec2(float(x), float(y)) + vec2(0.5)) / tex_size;
+            sample_uv = clamp(sample_uv, vec2(0.0), vec2(1.0));
+            sum += texture(tex, sample_uv).r * w;
+            wsum += w;
+        }
+    }
+
+    return (wsum > 0.00001) ? (sum / wsum) : 0.0;
+}
+
+float StampedTerrain(vec2 p, vec2 uv)
+{
+    //float stamp_h = texture(u_stamp_map, clamp(uv, vec2(0.0), vec2(1.0))).r;
+    float stamp_h = SampleStampSmooth(u_stamp_map, uv);
+    return Terrain(p) + stamp_h;
+}
+
 void main() {
     vec2 worldPos = u_tile_offset * u_tile_size + (v_uv - vec2(0.5)) * u_tile_size;
-    
-    vec2 e = vec2(u_tile_size / u_texture_size, 0.0); 
-    float hx = Terrain(worldPos + e.xy) - Terrain(worldPos - e.xy);
-    float hz = Terrain(worldPos + e.yx) - Terrain(worldPos - e.yx);
-    
+
+    vec2 e = vec2(u_tile_size / u_texture_size, 0.0);
+    float uv_step = 1.0 / max(u_texture_size, 1.0);
+
+    float hx = StampedTerrain(worldPos + e.xy, v_uv + vec2(uv_step, 0.0))
+             - StampedTerrain(worldPos - e.xy, v_uv - vec2(uv_step, 0.0));
+    float hz = StampedTerrain(worldPos + e.yx, v_uv + vec2(0.0, uv_step))
+             - StampedTerrain(worldPos - e.yx, v_uv - vec2(0.0, uv_step));
+
     vec3 normal = normalize(vec3(-hx, 2.0 * e.x, -hz));
 
     outNormal = normal * 0.5 + 0.5;

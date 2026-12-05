@@ -30,6 +30,7 @@ typedef struct vast_tile_shader_heightmap
     i32 loc_tile_offset;
     i32 loc_tile_size;
     i32 loc_texture_size;
+    i32 loc_stamp_map;
 
 } vast_tile_shader_heightmap;
 
@@ -40,6 +41,7 @@ typedef struct vast_tile_shader_normalmap
     i32 loc_tile_offset;
     i32 loc_tile_size;
     i32 loc_texture_size;
+    i32 loc_stamp_map;
 
 } vast_tile_shader_normalmap;
 
@@ -124,6 +126,7 @@ VAST_API void vast_tile_shader_heightmap_load(vast_platform_state *state, vast_s
         tiles_hm_shader->loc_tile_offset = gl->glGetUniformLocation(tiles_hm_shader->header.program, "u_tile_offset");
         tiles_hm_shader->loc_tile_size = gl->glGetUniformLocation(tiles_hm_shader->header.program, "u_tile_size");
         tiles_hm_shader->loc_texture_size = gl->glGetUniformLocation(tiles_hm_shader->header.program, "u_texture_size");
+        tiles_hm_shader->loc_stamp_map = gl->glGetUniformLocation(tiles_hm_shader->header.program, "u_stamp_map");
     }
     else
     {
@@ -146,6 +149,7 @@ VAST_API void vast_tile_shader_normalmap_load(vast_platform_state *state, vast_s
         tiles_nm_shader->loc_tile_offset = gl->glGetUniformLocation(tiles_nm_shader->header.program, "u_tile_offset");
         tiles_nm_shader->loc_tile_size = gl->glGetUniformLocation(tiles_nm_shader->header.program, "u_tile_size");
         tiles_nm_shader->loc_texture_size = gl->glGetUniformLocation(tiles_nm_shader->header.program, "u_texture_size");
+        tiles_nm_shader->loc_stamp_map = gl->glGetUniformLocation(tiles_nm_shader->header.program, "u_stamp_map");
     }
     else
     {
@@ -661,7 +665,6 @@ VAST_API void vast_render_textures(
  * # [SECTION] Tile Rendering
  * #############################################################################
  */
-/* TODO(nickscha): texture pool capacity = tile_count + burst_headroom */
 VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *state)
 {
     static u8 tiles_initialized = 0;
@@ -888,8 +891,24 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     /* Process dirty tiles */
     if (state->tiles.dirty_indices_count > 0)
     {
+        static u32 stamp_texture_id = 0;
+        static u8 stamp_tex_initialized = 0;
+
         /* When no tiles calculated process everything in one frame otherwise introduce frame pacing */
         i32 updates_per_frame = state->tiles.dirty_indices_count == VAST_TILES_TOTAL ? VAST_TILES_TOTAL : 6;
+
+        if (!stamp_tex_initialized)
+        {
+            gl->glGenTextures(1, &stamp_texture_id);
+            gl->glBindTexture(GL_TEXTURE_2D, stamp_texture_id);
+            gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, 64, 64, 0, GL_RED, GL_FLOAT, VAST_NULL);
+            gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+            stamp_tex_initialized = 1;
+        }
 
         VAST_PROFILER_BEGIN(tile_process_dirty);
 
@@ -927,6 +946,55 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             gl->glBindVertexArray(scratch_vao);
             gl->glBindFramebuffer(GL_FRAMEBUFFER, scratch_fbo);
 
+            VAST_PROFILER_BEGIN(tile_generate_stamps);
+            {
+#define STAMP_RES 64
+
+                f32 stamp_buf[STAMP_RES * STAMP_RES];
+                f32 tile_world_x = (f32)state->tiles.tile_x[tile_index] * state->tiles.world_size;
+                f32 tile_world_z = (f32)state->tiles.tile_z[tile_index] * state->tiles.world_size;
+
+                f32 stamp_center_x = 0.0f;
+                f32 stamp_center_z = 0.0f;
+                f32 stamp_radius = 100.0f;
+                f32 stamp_strength = 50.0f;
+                f32 half_tile = state->tiles.world_size * 0.5f;
+
+                i32 sx, sz;
+
+                for (sz = 0; sz < STAMP_RES; ++sz)
+                {
+                    f32 v = ((f32)sz + 0.5f) / (f32)STAMP_RES;
+                    f32 wz = tile_world_z + (v - 0.5f) * state->tiles.world_size;
+
+                    for (sx = 0; sx < STAMP_RES; ++sx)
+                    {
+                        f32 u = ((f32)sx + 0.5f) / (f32)STAMP_RES;
+                        f32 wx = tile_world_x + (u - 0.5f) * state->tiles.world_size;
+
+                        f32 dx = wx - stamp_center_x;
+                        f32 dz = wz - stamp_center_z;
+                        f32 dist = vast_sqrtf(dx * dx + dz * dz);
+                        f32 val = 0.0f;
+
+                        if (dist < stamp_radius)
+                        {
+                            f32 t = dist / stamp_radius;
+                            f32 falloff = 0.5f * (1.0f + vast_cosf(t * 3.14159265f));
+                            val = stamp_strength * falloff;
+                        }
+
+                        (void)half_tile;
+                        stamp_buf[sz * STAMP_RES + sx] = val;
+                    }
+                }
+
+                gl->glActiveTexture(GL_TEXTURE2);
+                gl->glBindTexture(GL_TEXTURE_2D, stamp_texture_id);
+                gl->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, STAMP_RES, STAMP_RES, GL_RED, GL_FLOAT, stamp_buf);
+            }
+            VAST_PROFILER_END(tile_generate_stamps);
+
             /* Render Height Map to Framebuffer */
             VAST_PROFILER_BEGIN(tile_render_heightmap);
             {
@@ -937,6 +1005,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 gl->glUniform2f(tiles_hm_shader.loc_tile_offset, (f32)state->tiles.tile_x[tile_index], (f32)state->tiles.tile_z[tile_index]);
                 gl->glUniform1f(tiles_hm_shader.loc_texture_size, (f32)height_tex_size);
                 gl->glUniform1f(tiles_hm_shader.loc_tile_size, state->tiles.world_size);
+                gl->glUniform1i(tiles_hm_shader.loc_stamp_map, 2);
 
                 gl->glDrawArrays(GL_TRIANGLES, 0, 3);
             }
@@ -952,6 +1021,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 gl->glUniform2f(tiles_nm_shader.loc_tile_offset, (f32)state->tiles.tile_x[tile_index], (f32)state->tiles.tile_z[tile_index]);
                 gl->glUniform1f(tiles_nm_shader.loc_texture_size, (f32)normal_tex_size);
                 gl->glUniform1f(tiles_nm_shader.loc_tile_size, state->tiles.world_size);
+                gl->glUniform1i(tiles_nm_shader.loc_stamp_map, 2);
 
                 gl->glDrawArrays(GL_TRIANGLES, 0, 3);
             }
