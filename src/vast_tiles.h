@@ -160,9 +160,12 @@ VAST_API VAST_INLINE void vast_tile_mark_dirty(vast_tiles *t, u32 tile_index)
     t->dirty_indices[t->dirty_indices_count++] = (u16)tile_index;
 }
 
+/* Sort backwards by lod, distance to camera and visibility */
 VAST_API VAST_INLINE void vast_tiles_sort_dirty_by_distance_and_visibility(vast_tiles *t)
 {
     i32 n = (i32)t->dirty_indices_count;
+    i32 center_x = t->camera_x;
+    i32 center_z = t->camera_z;
     i32 gap, i, j;
 
     if (n < 2)
@@ -177,13 +180,20 @@ VAST_API VAST_INLINE void vast_tiles_sort_dirty_by_distance_and_visibility(vast_
             u16 temp_idx = t->dirty_indices[i];
             i32 temp_visible = (i32)t->tile_visible[temp_idx];
             i32 temp_lod = (i32)t->tile_lod_required[temp_idx];
+            i32 temp_dx = t->tile_x[temp_idx] - center_x;
+            i32 temp_dz = t->tile_z[temp_idx] - center_z;
+            i32 temp_dist_sq = temp_dx * temp_dx + temp_dz * temp_dz;
 
             for (j = i; j >= gap; j -= gap)
             {
                 u16 prev_idx = t->dirty_indices[j - gap];
                 i32 prev_visible = (i32)t->tile_visible[prev_idx];
                 i32 prev_lod = (i32)t->tile_lod_required[prev_idx];
-                u8 should_move = (u8)(prev_visible < temp_visible || (prev_visible == temp_visible && prev_lod < temp_lod));
+                i32 prev_dx = t->tile_x[prev_idx] - center_x;
+                i32 prev_dz = t->tile_z[prev_idx] - center_z;
+                i32 prev_dist_sq = prev_dx * prev_dx + prev_dz * prev_dz;
+
+                u8 should_move = (u8)(prev_visible > temp_visible || (prev_visible == temp_visible && (prev_lod < temp_lod || (prev_lod == temp_lod && prev_dist_sq > temp_dist_sq))));
 
                 if (!should_move)
                 {
