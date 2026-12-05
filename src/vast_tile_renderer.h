@@ -891,6 +891,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     /* Process dirty tiles */
     if (state->tiles.dirty_indices_count > 0)
     {
+#define STAMP_RES 64
         static u32 stamp_texture_id = 0;
         static u8 stamp_tex_initialized = 0;
 
@@ -901,7 +902,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         {
             gl->glGenTextures(1, &stamp_texture_id);
             gl->glBindTexture(GL_TEXTURE_2D, stamp_texture_id);
-            gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, 64, 64, 0, GL_RED, GL_FLOAT, VAST_NULL);
+            gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, STAMP_RES, STAMP_RES, 0, GL_RED, GL_FLOAT, VAST_NULL);
             gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -948,28 +949,26 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
             VAST_PROFILER_BEGIN(tile_generate_stamps);
             {
-#define STAMP_RES 64
-
                 f32 stamp_buf[STAMP_RES * STAMP_RES];
                 f32 tile_world_x = (f32)state->tiles.tile_x[tile_index] * state->tiles.world_size;
                 f32 tile_world_z = (f32)state->tiles.tile_z[tile_index] * state->tiles.world_size;
 
-                f32 stamp_center_x = 0.0f;
+                f32 stamp_center_x = 80.0f;
                 f32 stamp_center_z = 0.0f;
                 f32 stamp_radius = 100.0f;
                 f32 stamp_strength = 50.0f;
-                f32 half_tile = state->tiles.world_size * 0.5f;
+                f32 denom = (STAMP_RES > 1) ? (f32)(STAMP_RES - 1) : 1.0f;
 
                 i32 sx, sz;
 
                 for (sz = 0; sz < STAMP_RES; ++sz)
                 {
-                    f32 v = ((f32)sz + 0.5f) / (f32)STAMP_RES;
+                    f32 v = (f32)sz / denom;
                     f32 wz = tile_world_z + (v - 0.5f) * state->tiles.world_size;
 
                     for (sx = 0; sx < STAMP_RES; ++sx)
                     {
-                        f32 u = ((f32)sx + 0.5f) / (f32)STAMP_RES;
+                        f32 u = (f32)sx / denom;
                         f32 wx = tile_world_x + (u - 0.5f) * state->tiles.world_size;
 
                         f32 dx = wx - stamp_center_x;
@@ -984,7 +983,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                             val = stamp_strength * falloff;
                         }
 
-                        (void)half_tile;
                         stamp_buf[sz * STAMP_RES + sx] = val;
                     }
                 }
