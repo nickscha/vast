@@ -947,6 +947,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             gl->glBindVertexArray(scratch_vao);
             gl->glBindFramebuffer(GL_FRAMEBUFFER, scratch_fbo);
 
+            /* TODO(nickscha): fix normal green line on tile edge */
             VAST_PROFILER_BEGIN(tile_generate_stamps);
             {
                 f32 stamp_buf[STAMP_RES * STAMP_RES];
