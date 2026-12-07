@@ -698,6 +698,8 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
 
         gl->glDisable(GL_BLEND);
         gl->glEnable(GL_DEPTH_TEST);
+
+        state->rendering_draw_calls_ui++;
     }
     VAST_PROFILER_END(font_render);
 }
