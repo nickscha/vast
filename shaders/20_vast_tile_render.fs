@@ -8,7 +8,9 @@ flat in float v_texture_array_layer;
 
 uniform int            u_visualization_mode;
 uniform sampler2DArray u_normalmap;
+uniform sampler2D      u_materialmap; // tileable noise texture: R=macro, G=coarse, B=fine, A=micro
 uniform float          u_grid_res;
+uniform float          u_tile_size;
 
 uniform vec3  iResolution;
 uniform vec3  iMouse;
@@ -28,28 +30,6 @@ vec3 hsv2rgb(vec3 c) {
     vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
     vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
     return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
-}
-
-float hash21(vec2 p)
-{
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-}
-
-float noise2D(vec2 p)
-{
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-
-    f = f * f * (3.0 - 2.0 * f);
-
-    float a = hash21(i);
-    float b = hash21(i + vec2(1.0, 0.0));
-    float c = hash21(i + vec2(0.0, 1.0));
-    float d = hash21(i + vec2(1.0, 1.0));
-
-    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
 vec3 getFogColor(vec3 rd)
@@ -152,22 +132,23 @@ float getCloudShadow(vec3 pos, vec3 sun_dir, float time) {
     return mix(1.0, 0.5, shadowMask);
 }
 
-vec3 getMaterialGrass() 
+vec3 getMaterialGrass(vec4 n)
 {
-    vec2 grassUV         = v_worldPos.xz;
-    float grassLarge     = noise2D(grassUV * 0.012);
-    float grassMedium    = noise2D(grassUV * 0.055);
-    float grassFine      = noise2D(grassUV * 0.22);
+    float grassLarge     = n.r; // macro
+    float grassMedium    = n.g; // coarse
+    float grassFine      = mix(n.b, n.a, 0.35); // fine + micro
     float grassVariation = grassLarge * 0.50 + grassMedium * 0.35 + grassFine * 0.15;
+
     vec3 grassDeep   = vec3(0.035, 0.075, 0.018);
     vec3 grassGreen  = vec3(0.060, 0.120, 0.025);
     vec3 grassOlive  = vec3(0.105, 0.125, 0.035);
     vec3 grassYellow = vec3(0.160, 0.135, 0.045);
     vec3 grassBrown  = vec3(0.120, 0.080, 0.035);
-    float dryNoise   = noise2D(grassUV * 0.025 + 73.2);
-    float dryMask    = smoothstep(0.48, 0.72, dryNoise);
-    vec3 matGrass    = mix(grassDeep, grassGreen, smoothstep(0.15, 0.55, grassVariation));
 
+    float dryNoise   = fract(n.g * 1.73 + n.b * 0.61);
+    float dryMask    = smoothstep(0.48, 0.72, dryNoise);
+
+    vec3 matGrass = mix(grassDeep, grassGreen, smoothstep(0.15, 0.55, grassVariation));
     matGrass = mix(matGrass, grassOlive, smoothstep(0.40, 0.70, grassVariation));
     matGrass = mix(matGrass, grassYellow, smoothstep(0.65, 0.90, grassVariation));
     matGrass = mix(matGrass, grassBrown, dryMask * 0.45);
@@ -176,22 +157,24 @@ vec3 getMaterialGrass()
     return matGrass;
 }
 
-vec3 getMaterialRock()
+vec3 getMaterialRock(vec4 n)
 {
-    vec2 rockUV       = v_worldPos.xz;
-    float largeNoise  = noise2D(rockUV * 0.008);
-    float mediumNoise = noise2D(rockUV * 0.035 + 19.7);
-    float fineNoise   = noise2D(rockUV * 0.14 + 47.3);
-    float variation   =  largeNoise * 0.55 +  mediumNoise * 0.30 + fineNoise * 0.15;
-    vec3 rockDark     = vec3(0.09,  0.085, 0.08);
-    vec3 rockLight    = vec3(0.16,  0.15,  0.14);
-    vec3 rockWarm     = vec3(0.17,  0.125, 0.095);
-    vec3 rockCool     = vec3(0.105, 0.115, 0.12);
-    vec3 rockPale     = vec3(0.19,  0.18,  0.16);
-    vec3 rock         = mix(rockDark, rockLight, smoothstep(0.25, 0.75, variation));
-    float warmMask    = smoothstep(0.48, 0.75, noise2D(rockUV * 0.018 + 83.1));
-    float coolMask    = smoothstep(0.55, 0.80, noise2D(rockUV * 0.025 + 127.4));
-    float paleMask    = smoothstep(0.68, 0.88, noise2D(rockUV * 0.045 + 211.8));
+    float largeNoise  = n.r; // macro
+    float mediumNoise = n.g; // coarse
+    float fineNoise   = mix(n.b, n.a, 0.40); // fine + micro
+    float variation   = largeNoise * 0.55 + mediumNoise * 0.30 + fineNoise * 0.15;
+
+    vec3 rockDark  = vec3(0.09,  0.085, 0.08);
+    vec3 rockLight = vec3(0.16,  0.15,  0.14);
+    vec3 rockWarm  = vec3(0.17,  0.125, 0.095);
+    vec3 rockCool  = vec3(0.105, 0.115, 0.12);
+    vec3 rockPale  = vec3(0.19,  0.18,  0.16);
+
+    vec3 rock = mix(rockDark, rockLight, smoothstep(0.25, 0.75, variation));
+
+    float warmMask = smoothstep(0.48, 0.75, fract(n.r * 1.37 + n.g * 0.43));
+    float coolMask = smoothstep(0.55, 0.80, fract(n.g * 1.61 + n.b * 0.29));
+    float paleMask = smoothstep(0.68, 0.88, fract(n.b * 1.83 + n.a * 0.53));
 
     rock = mix(rock, rockWarm, warmMask * 0.30);
     rock = mix(rock, rockCool, coolMask * 0.20);
@@ -201,6 +184,51 @@ vec3 getMaterialRock()
     return rock;
 }
 
+
+vec3 getMaterialSnow(vec4 n)
+{
+    float driftLarge  = n.r;
+    float driftMedium = n.g;
+    float snowGrain   = mix(n.b, n.a, 0.45);
+
+    vec3 snowBase = vec3(0.89, 0.91, 0.94);
+    vec3 snowCool = vec3(0.80, 0.85, 0.93);
+    vec3 snowWarm = vec3(0.95, 0.94, 0.91);
+
+    float coolPatch = smoothstep(0.35, 0.75, driftLarge * 0.65 + driftMedium * 0.35);
+    float warmPatch = smoothstep(0.55, 0.85, fract(n.r * 1.29 + n.g * 0.47));
+
+    vec3 snow = mix(snowBase, snowCool, coolPatch * 0.30);
+    snow = mix(snow, snowWarm, warmPatch * 0.25);
+    snow *= 0.96 + snowGrain * 0.06;
+
+    return snow;
+}
+
+vec3 getMaterialSand(vec4 n)
+{
+    float sandMacro  = n.r;
+    float sandCoarse = n.g;
+    float sandFine   = mix(n.b, n.a, 0.40);
+
+    vec3 sandGolden = vec3(0.62, 0.50, 0.27);
+    vec3 sandPale   = vec3(0.70, 0.60, 0.38);
+    vec3 sandWarm   = vec3(0.56, 0.42, 0.20);
+    vec3 sandWet    = vec3(0.32, 0.25, 0.14);
+
+    float palePatch = smoothstep(0.45, 0.80, sandMacro * 0.6 + sandCoarse * 0.4);
+    float warmPatch = smoothstep(0.45, 0.78, fract(n.g * 1.53 + n.b * 0.37));
+
+    vec3 sand = mix(sandGolden, sandPale, palePatch * 0.45);
+    sand = mix(sand, sandWarm, warmPatch * 0.35);
+    sand *= 0.93 + sandFine * 0.12;
+
+    float wetMask = 1.0 - smoothstep(-0.5, 0.25, v_worldPos.y);
+    sand = mix(sand, sandWet, wetMask * 0.55);
+
+    return sand;
+}
+
 void main()
 {
     /* Base data */
@@ -208,24 +236,20 @@ void main()
     float slope  = normal.y;
     float height = v_worldPos.y;
 
-    /* Get Material */
-    // vec3 matGrass   = vec3(0.06, 0.10,  0.03);
-    // vec3 rockDark   = vec3(0.09, 0.085, 0.08);
-    // vec3 rockLight  = vec3(0.16, 0.15,  0.14);
-    // float rockNoise = noise2D(v_worldPos.xz * 0.04);
-    // vec3 matRock    = mix(rockDark, rockLight, rockNoise);
+    vec2 matUV = v_worldPos.xz / u_tile_size;
+    vec4 matNoise = texture(u_materialmap, matUV);
 
-    vec3 matGrass   = getMaterialGrass();
-    vec3 matRock    = getMaterialRock();
-    vec3 matSnow    = vec3(0.90, 0.92,  0.95);
-    vec3 matSand    = vec3(0.56, 0.45, 0.23);
+    vec3 matGrass = getMaterialGrass(matNoise);
+    vec3 matRock  = getMaterialRock(matNoise);
+    vec3 matSnow  = getMaterialSnow(matNoise);
+    vec3 matSand  = getMaterialSand(matNoise);
     
     vec3 mate = matRock;
 
     float grassBlend = smoothstep(0.6, 0.8, slope);
     float snowBlend  = smoothstep(120.0, 180.0, height) * smoothstep(0.5, 0.8, slope);
     float frostBlend = smoothstep(220.0, 260.0, height);
-    float detail     = noise2D(v_worldPos.xz * 0.025);
+    float detail     = matNoise.b;
 
     snowBlend = max(snowBlend, frostBlend);
 
