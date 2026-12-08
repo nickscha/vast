@@ -717,7 +717,7 @@ VAST_API u32 vast_noisemap_generate(vast_platform_state *platform_state, vast_st
 
     gl->glGenTextures(1, &noisemap_texture_id);
     gl->glBindTexture(GL_TEXTURE_2D, noisemap_texture_id);
-    gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, (i32)state->resolution_base_material, (i32)state->resolution_base_material, 0, GL_RGBA, GL_UNSIGNED_BYTE, VAST_NULL);
+    gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, (i32)state->resolution_base_noisemap, (i32)state->resolution_base_noisemap, 0, GL_RGBA, GL_UNSIGNED_BYTE, VAST_NULL);
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
@@ -729,7 +729,7 @@ VAST_API u32 vast_noisemap_generate(vast_platform_state *platform_state, vast_st
     gl->glBindVertexArray(scratch_vao);
 
     /* Material Render (R=macro, G=coarse, B=fine, A=micro) */
-    gl->glViewport(0, 0, (i32)state->resolution_base_material, (i32)state->resolution_base_material);
+    gl->glViewport(0, 0, (i32)state->resolution_base_noisemap, (i32)state->resolution_base_noisemap);
     gl->glUseProgram(noisemap_shader.header.program);
     gl->glDrawArrays(GL_TRIANGLES, 0, 3);
     gl->glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -740,7 +740,7 @@ VAST_API u32 vast_noisemap_generate(vast_platform_state *platform_state, vast_st
     /* Reset Window state */
     gl->glViewport(0, 0, (i32)platform_state->window.width, (i32)platform_state->window.height);
 
-    state->memory_vram_usage += (u32)(state->resolution_base_material * state->resolution_base_material * 4);
+    state->memory_vram_usage += (u32)(state->resolution_base_noisemap * state->resolution_base_noisemap * 4);
 
     return noisemap_texture_id;
 }
