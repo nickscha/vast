@@ -8,7 +8,7 @@ flat in float v_texture_array_layer;
 
 uniform int            u_visualization_mode;
 uniform sampler2DArray u_normalmap;
-uniform sampler2D      u_materialmap; // tileable noise texture: R=macro, G=coarse, B=fine, A=micro
+uniform sampler2D      u_noisemap; // tileable noise texture: R=macro, G=coarse, B=fine, A=micro
 uniform float          u_grid_res;
 uniform float          u_tile_size;
 
@@ -237,7 +237,7 @@ void main()
     float height = v_worldPos.y;
 
     vec2 matUV = v_worldPos.xz / u_tile_size;
-    vec4 matNoise = texture(u_materialmap, matUV);
+    vec4 matNoise = texture(u_noisemap, matUV);
 
     vec3 matGrass = getMaterialGrass(matNoise);
     vec3 matRock  = getMaterialRock(matNoise);

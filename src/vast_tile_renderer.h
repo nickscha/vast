@@ -23,11 +23,11 @@
  * # [SECTION] Structs and Data
  * #############################################################################
  */
-typedef struct vast_shader_material
+typedef struct vast_shader_noisemap
 {
     shader_header header;
 
-} vast_shader_material;
+} vast_shader_noisemap;
 
 typedef struct vast_tile_shader_heightmap
 {
@@ -60,7 +60,7 @@ typedef struct vast_tile_shader_final
     i32 loc_is_dirty;
     i32 loc_heightmap;
     i32 loc_normalmap;
-    i32 loc_materialmap;
+    i32 loc_noisemap;
     i32 loc_texture_array_layer;
     i32 loc_iResolution;
     i32 loc_iTime;
@@ -119,9 +119,9 @@ static s8 *vast_tile_texture_vertex_data =
  * # [SECTION] Material Shader
  * #############################################################################
  */
-VAST_API void vast_tile_shader_material_load(vast_platform_state *state, vast_state *vstate, vast_shader_material *material_shader)
+VAST_API void vast_tile_shader_noisemap_load(vast_platform_state *state, vast_state *vstate, vast_shader_noisemap *material_shader)
 {
-    u8 *shader_data_fragment = (u8 *)vast_io_file_read_to_memory(&state->api, &vstate->memory_region_transient, "shaders/00_vast_material.fs");
+    u8 *shader_data_fragment = (u8 *)vast_io_file_read_to_memory(&state->api, &vstate->memory_region_transient, "shaders/00_vast_noisemap.fs");
     vast_opengl_api *gl = &state->graphics.opengl;
 
     if (!shader_data_fragment)
@@ -131,7 +131,7 @@ VAST_API void vast_tile_shader_material_load(vast_platform_state *state, vast_st
 
     if (!opengl_shader_load(&material_shader->header, vast_tile_texture_vertex_data, (s8 *)shader_data_fragment, state->api.io_print, gl))
     {
-        state->api.io_print("Cannot compile metrial shaders!\n");
+        state->api.io_print("Cannot compile noisemap shaders!\n");
     }
 }
 
@@ -204,7 +204,7 @@ VAST_API void vast_tile_shader_final_load(vast_platform_state *state, vast_state
         tiles_shader->loc_is_dirty = gl->glGetUniformLocation(tiles_shader->header.program, "u_is_dirty");
         tiles_shader->loc_heightmap = gl->glGetUniformLocation(tiles_shader->header.program, "u_heightmap");
         tiles_shader->loc_normalmap = gl->glGetUniformLocation(tiles_shader->header.program, "u_normalmap");
-        tiles_shader->loc_materialmap = gl->glGetUniformLocation(tiles_shader->header.program, "u_materialmap");
+        tiles_shader->loc_noisemap = gl->glGetUniformLocation(tiles_shader->header.program, "u_noisemap");
         tiles_shader->loc_texture_array_layer = gl->glGetUniformLocation(tiles_shader->header.program, "u_texture_array_layer");
         tiles_shader->loc_tile_size = gl->glGetUniformLocation(tiles_shader->header.program, "u_tile_size");
         tiles_shader->loc_grid_res = gl->glGetUniformLocation(tiles_shader->header.program, "u_grid_res");
@@ -695,23 +695,24 @@ VAST_API void vast_render_textures(
  * # [SECTION] Procedural Tileable Material Texture
  * #############################################################################
  */
-VAST_API u32 vast_material_generate(vast_platform_state *platform_state, vast_state *state)
+VAST_API u32 vast_noisemap_generate(vast_platform_state *platform_state, vast_state *state)
 {
-    static vast_shader_material material_shader = {0};
+    static vast_shader_noisemap noisemap_shader = {0};
     static u32 scratch_vao;
     static u32 scratch_fbo;
-    static u32 material_texture_id;
+    static u32 noisemap_texture_id;
 
     vast_opengl_api *gl = &platform_state->graphics.opengl;
 
-    vast_tile_shader_material_load(platform_state, state, &material_shader);
+    /* tileable noise texture: R=macro, G=coarse, B=fine, A=micro */
+    vast_tile_shader_noisemap_load(platform_state, state, &noisemap_shader);
 
     /* Dummy vertex and framebuffer object */
     gl->glGenVertexArrays(1, &scratch_vao);
     gl->glGenFramebuffers(1, &scratch_fbo);
 
-    gl->glGenTextures(1, &material_texture_id);
-    gl->glBindTexture(GL_TEXTURE_2D, material_texture_id);
+    gl->glGenTextures(1, &noisemap_texture_id);
+    gl->glBindTexture(GL_TEXTURE_2D, noisemap_texture_id);
     gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, (i32)state->resolution_base_material, (i32)state->resolution_base_material, 0, GL_RGBA, GL_UNSIGNED_BYTE, VAST_NULL);
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -719,17 +720,17 @@ VAST_API u32 vast_material_generate(vast_platform_state *platform_state, vast_st
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 
     gl->glBindFramebuffer(GL_FRAMEBUFFER, scratch_fbo);
-    gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, material_texture_id, 0);
+    gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, noisemap_texture_id, 0);
 
     gl->glBindVertexArray(scratch_vao);
 
     /* Material Render (R=macro, G=coarse, B=fine, A=micro) */
     gl->glViewport(0, 0, (i32)state->resolution_base_material, (i32)state->resolution_base_material);
-    gl->glUseProgram(material_shader.header.program);
+    gl->glUseProgram(noisemap_shader.header.program);
     gl->glDrawArrays(GL_TRIANGLES, 0, 3);
     gl->glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
-    gl->glBindTexture(GL_TEXTURE_2D, material_texture_id);
+    gl->glBindTexture(GL_TEXTURE_2D, noisemap_texture_id);
     gl->glGenerateMipmap(GL_TEXTURE_2D);
 
     /* Reset Window state */
@@ -737,7 +738,7 @@ VAST_API u32 vast_material_generate(vast_platform_state *platform_state, vast_st
 
     state->memory_vram_usage += (u32)(state->resolution_base_material * state->resolution_base_material * 4);
 
-    return material_texture_id;
+    return noisemap_texture_id;
 }
 
 /* #############################################################################
@@ -761,7 +762,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
     static u32 scratch_vao;
     static u32 scratch_fbo;
-    static u32 material_texture_id;
+    static u32 noisemap_texture_id;
 
     /* Per-LOD Texture Array Handles */
     static u32 *lod_heightmap_arrays;
@@ -777,7 +778,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     if (!tiles_initialized)
     {
         /* Generate Tileable material noise textures */
-        material_texture_id = vast_material_generate(platform_state, state);
+        noisemap_texture_id = vast_noisemap_generate(platform_state, state);
 
         VAST_PROFILER_BEGIN(tile_init);
         vast_tiles_init(&state->tiles, state->camera.position.x, state->camera.position.z, state->tile_world_size);
@@ -1176,7 +1177,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         gl->glUniform1f(tiles_shader.loc_tile_size, state->tiles.world_size);
         gl->glUniform1i(tiles_shader.loc_heightmap, 0);
         gl->glUniform1i(tiles_shader.loc_normalmap, 1);
-        gl->glUniform1i(tiles_shader.loc_materialmap, 2);
+        gl->glUniform1i(tiles_shader.loc_noisemap, 2);
 
         gl->glPolygonMode(GL_FRONT_AND_BACK, wireframe_enabled ? GL_LINE : GL_FILL);
 
@@ -1253,7 +1254,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             gl->glBindTexture(GL_TEXTURE_2D_ARRAY, lod_normalmap_arrays[lod]);
 
             gl->glActiveTexture(GL_TEXTURE2);
-            gl->glBindTexture(GL_TEXTURE_2D, material_texture_id);
+            gl->glBindTexture(GL_TEXTURE_2D, noisemap_texture_id);
 
             gl->glBindBuffer(GL_ARRAY_BUFFER, lod_instance_vbos[lod]);
             gl->glBufferSubData(GL_ARRAY_BUFFER, 0, instance_count * (i32)sizeof(vast_tile_instance_data), instance_buffer);
