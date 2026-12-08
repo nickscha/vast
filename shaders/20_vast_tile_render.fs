@@ -79,22 +79,23 @@ vec3 getFogColor(vec3 rd)
     return sky;
 }
 
+const vec3  wind_dir    = vec3(1.0, 0.0, 1.0);   
+const float wind_speed  = 0.04;
+const float cloudHeight = 1200.0;
+
 float getCloudShadow(vec3 pos, vec3 sun_dir, float time) {
     if (sun_dir.y < 0.15) return 1.0;
 
     float safeSunY = max(sun_dir.y, 0.05);
-    float cloudHeight = 1200.0;
     float t = (cloudHeight - pos.y) / safeSunY;
     if (t < 0.0) return 1.0;
 
-    vec2 windDir2D = normalize(vec2(1.0, 1.0)); 
-    float windSpeed = 0.04;
-    vec2 windOffset = windDir2D * time * windSpeed;
+    vec2 windDir2D = normalize(wind_dir.xz);
+    vec2 windOffset = windDir2D * iTime * wind_speed;
 
     vec3 cloudPos = pos + sun_dir * t;
     vec2 uv = cloudPos.xz * 0.0012 + windOffset;
 
-    // Combine macro + coarse channels from u_materialmap for broad cloud shadow shapes
     vec4 n = texture(u_noisemap, uv);
     float rawDensity = n.r * 0.65 + n.g * 0.35;
 
