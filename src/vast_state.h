@@ -71,6 +71,7 @@ typedef struct vast_state
     vast_tiles tiles;
     u32 tile_visualization_mode;
     f32 global_water_level;
+    i32 resolution_base_stampmap;
     i32 resolution_base_heightmap;
     i32 resolution_base_normalmap;
     f32 tile_world_size;
