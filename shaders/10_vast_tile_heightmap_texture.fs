@@ -8,6 +8,7 @@ uniform vec2  u_tile_offset;   /* where the tile starts                   */
 uniform float u_tile_size;     /* size of a tile (e.g 256.0f world units) */
 uniform float u_texture_size;  /* size of the output height map           */
 uniform sampler2D u_stamp_map; /* the terrain modification stamp map      */
+uniform float u_stamp_core_size;
 
 #define HASHSCALE1 0.1031
 
@@ -60,12 +61,18 @@ float Terrain(vec2 p)
     return f;
 }
 
+vec2 StampUV(vec2 tile_uv)
+{
+    float padded_size = u_stamp_core_size + 4.0; // + 4 = 2 x STAMP_GUTTER
+    return (tile_uv * (u_stamp_core_size - 1.0) + vec2(2.5)) / padded_size;
+}
+
 void main()
 {
     vec2 tile_uv  = (gl_FragCoord.xy - vec2(0.5)) / max(u_texture_size - 1.0, 1.0);
     vec2 worldPos = (tile_uv - vec2(0.5) + u_tile_offset) * u_tile_size;
 
-    float stamp_h = texture(u_stamp_map, clamp(tile_uv, vec2(0.0), vec2(1.0))).r;
+    float stamp_h = texture(u_stamp_map, clamp(StampUV(tile_uv), vec2(0.0), vec2(1.0))).r;
     
     outHeight = Terrain(worldPos) + stamp_h;
 
