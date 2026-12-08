@@ -184,7 +184,6 @@ vec3 getMaterialRock(vec4 n)
     return rock;
 }
 
-
 vec3 getMaterialSnow(vec4 n)
 {
     float driftLarge  = n.r;
@@ -229,34 +228,64 @@ vec3 getMaterialSand(vec4 n)
     return sand;
 }
 
+vec3 getMaterial(float height, float slope, out vec3 outRock, out float outSnowBlend, out float outGrassBlend) 
+{
+    vec2 mat_uv    = v_worldPos.xz / u_tile_size;
+    vec4 mat_noise = texture(u_noisemap, mat_uv); // R=macro, G=coarse, B=fine, A=micro
+
+    float sandWeight = 1.0 - smoothstep(-1.0, 1.0, height);
+    float grassBlend = smoothstep(0.6, 0.8, slope) * (1.0 - sandWeight);
+    float frostBlend = smoothstep(220.0, 260.0, height) * (1.0 - sandWeight);
+    float snowBlend  = max(smoothstep(120.0, 180.0, height) * smoothstep(0.5, 0.8, slope) * (1.0 - sandWeight), frostBlend);
+
+    /* rock is default */
+    float rockWeight = clamp(1.0 - max(sandWeight, max(grassBlend, snowBlend)), 0.0, 1.0);
+
+    vec3 mate    = vec3(0.0);
+    outRock = vec3(0.0);
+
+    /* calculate material only when needed */
+    if (rockWeight > 0.001)
+    {
+        outRock = getMaterialRock(mat_noise);
+        mate   += outRock * rockWeight;
+    }
+
+    if (grassBlend > 0.001)
+    {
+        mate += getMaterialGrass(mat_noise) * grassBlend;
+    }
+
+    if (snowBlend > 0.001)
+    {
+        mate += getMaterialSnow(mat_noise) * snowBlend;
+    }
+
+    if (sandWeight > 0.001)
+    {
+        mate += getMaterialSand(mat_noise) * sandWeight;
+    }
+
+    mate *= mix(0.94, 1.06, mat_noise.b); // mix with fine detail
+
+    outGrassBlend = grassBlend;
+    outSnowBlend  = snowBlend;
+
+    return mate;
+}
+
 void main()
 {
     /* Base data */
-    vec3 normal  = texture(u_normalmap, vec3(v_uv, v_texture_array_layer)).rgb * 2.0 - 1.0;
-    float slope  = normal.y;
-    float height = v_worldPos.y;
-
-    vec2 matUV = v_worldPos.xz / u_tile_size;
-    vec4 matNoise = texture(u_noisemap, matUV);
-
-    vec3 matGrass = getMaterialGrass(matNoise);
-    vec3 matRock  = getMaterialRock(matNoise);
-    vec3 matSnow  = getMaterialSnow(matNoise);
-    vec3 matSand  = getMaterialSand(matNoise);
+    vec3 normal    = texture(u_normalmap, vec3(v_uv, v_texture_array_layer)).rgb * 2.0 - 1.0;
+    float slope    = normal.y;
+    float height   = v_worldPos.y;
     
-    vec3 mate = matRock;
-
-    float grassBlend = smoothstep(0.6, 0.8, slope);
-    float snowBlend  = smoothstep(120.0, 180.0, height) * smoothstep(0.5, 0.8, slope);
-    float frostBlend = smoothstep(220.0, 260.0, height);
-    float detail     = matNoise.b;
-
-    snowBlend = max(snowBlend, frostBlend);
-
-    mate = mix(mate, matGrass, grassBlend);
-    mate = mix(mate, matSnow, snowBlend);
-    mate = mix(mate, matSand, 1.0 - smoothstep(-1.0, 1.0, height));
-    mate *= mix(0.94, 1.06, detail);
+    /* Get material color */
+    vec3 matRock     = vec3(0.0);
+    float grassBlend = 0.0;
+    float snowBlend  = 0.0;
+    vec3 mate        = getMaterial(height, slope, matRock, snowBlend, grassBlend);
 
     float dayAmount = clamp(sunDir.y * 0.5 + 0.5, 0.0, 1.0);
     float sunsetAmount = exp(-abs(sunDir.y) * 7.0);
