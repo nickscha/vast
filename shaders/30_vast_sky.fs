@@ -12,7 +12,7 @@ uniform vec3   sunDir;
 uniform sampler2D u_noisemap; // tileable noise texture: R=macro, G=coarse, B=fine, A=micro
 
 const vec3  wind_dir    = vec3(1.0, 0.0, 1.0);   
-const float wind_speed  = 0.04;
+const float wind_speed  = 30.0;
 const float cloudHeight = 1200.0;
 
 float hash3D(vec3 p) {
@@ -36,7 +36,7 @@ vec4 getClouds(vec3 ro, vec3 rd) {
     vec2 windOffset = windDir2D * iTime * wind_speed;
 
     vec3 cloudPos = ro + rd * t;
-    vec2 uv = cloudPos.xz * 0.0012 + windOffset;
+    vec2 uv = (cloudPos.xz + windOffset) * 0.0003;
 
     vec4 n0 = texture(u_noisemap, uv);
     float rawDensity = n0.r * 0.60 + n0.g * 0.28 + n0.b * 0.12;

@@ -80,7 +80,7 @@ vec3 getFogColor(vec3 rd)
 }
 
 const vec3  wind_dir    = vec3(1.0, 0.0, 1.0);   
-const float wind_speed  = 0.04;
+const float wind_speed  = 30.0;
 const float cloudHeight = 1200.0;
 
 float getCloudShadow(vec3 pos, vec3 sun_dir, float time) {
@@ -94,7 +94,7 @@ float getCloudShadow(vec3 pos, vec3 sun_dir, float time) {
     vec2 windOffset = windDir2D * iTime * wind_speed;
 
     vec3 cloudPos = pos + sun_dir * t;
-    vec2 uv = cloudPos.xz * 0.0012 + windOffset;
+    vec2 uv = (cloudPos.xz + windOffset) * 0.0003;
 
     vec4 n = texture(u_noisemap, uv);
     float rawDensity = n.r * 0.65 + n.g * 0.35;
