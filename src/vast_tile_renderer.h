@@ -83,6 +83,7 @@ typedef struct vast_tile_shader_water
     i32 loc_sun_dir;
     i32 loc_camera;
     i32 loc_texture_size;
+    i32 loc_lod;
 
 } vast_tile_shader_water;
 
@@ -219,6 +220,7 @@ VAST_API void vast_tile_shader_water_load(vast_platform_state *state, vast_state
         water_shader->loc_sun_dir = gl->glGetUniformLocation(water_shader->header.program, "sunDir");
         water_shader->loc_camera = gl->glGetUniformLocation(water_shader->header.program, "iCamera");
         water_shader->loc_texture_size = gl->glGetUniformLocation(water_shader->header.program, "u_texture_size");
+        water_shader->loc_lod = gl->glGetUniformLocation(water_shader->header.program, "u_lod");
     }
     else
     {
@@ -1241,6 +1243,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 }
 
                 gl->glUniform1f(water_shader.loc_grid_res, (f32)grid_res);
+                gl->glUniform1i(water_shader.loc_lod, (i32)lod);
 
                 gl->glActiveTexture(GL_TEXTURE0);
                 gl->glBindTexture(GL_TEXTURE_2D_ARRAY, lod_heightmap_arrays[lod]);

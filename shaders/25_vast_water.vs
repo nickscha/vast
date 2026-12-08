@@ -8,6 +8,7 @@ layout (location = 3) in vec3  a_instance_data; /* texture_array_layer, is_dirty
 uniform mat4  u_vp;
 uniform float u_tile_size;
 uniform float u_water_level;
+uniform int   u_lod;
 uniform float iTime;
 
 out vec2       v_uv;
@@ -35,7 +36,8 @@ void main()
     vec2 world_pos = local_pos + (a_instance_offset * u_tile_size);
 
     float waveH = 0.0;
-    if (a_is_skirt < 0.5)
+
+    if (a_is_skirt < 0.5 && u_lod < 2)
     {
         float edgeDist = min(min(a_uv.x, 1.0 - a_uv.x), min(a_uv.y, 1.0 - a_uv.y));
         float edgeFade = smoothstep(0.0, 0.05, edgeDist);
