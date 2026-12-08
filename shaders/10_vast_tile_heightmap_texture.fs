@@ -62,11 +62,8 @@ float Terrain(vec2 p)
 
 void main()
 {
-    vec2 tile_uv = (gl_FragCoord.xy - vec2(0.5)) / max(u_texture_size - 1.0, 1.0);
-    vec2 worldPos =
-        ((gl_FragCoord.xy - vec2(0.5)) /
-        (u_texture_size - 1.0) - vec2(0.5) +
-        u_tile_offset) * u_tile_size;
+    vec2 tile_uv  = (gl_FragCoord.xy - vec2(0.5)) / max(u_texture_size - 1.0, 1.0);
+    vec2 worldPos = (tile_uv - vec2(0.5) + u_tile_offset) * u_tile_size;
 
     float stamp_h = texture(u_stamp_map, clamp(tile_uv, vec2(0.0), vec2(1.0))).r;
     

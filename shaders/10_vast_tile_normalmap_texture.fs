@@ -108,21 +108,25 @@ float SampleStampSmooth(sampler2D tex, vec2 uv)
 
 float StampedTerrain(vec2 p, vec2 uv)
 {
-    //float stamp_h = texture(u_stamp_map, clamp(uv, vec2(0.0), vec2(1.0))).r;
     float stamp_h = SampleStampSmooth(u_stamp_map, uv);
     return Terrain(p) + stamp_h;
 }
 
 void main() {
-    vec2 worldPos = u_tile_offset * u_tile_size + (v_uv - vec2(0.5)) * u_tile_size;
+    vec2 tile_uv  = (gl_FragCoord.xy - vec2(0.5)) / max(u_texture_size - 1.0, 1.0);
+    vec2 worldPos = (tile_uv - vec2(0.5) + u_tile_offset) * u_tile_size;
 
-    vec2 e = vec2(u_tile_size / u_texture_size, 0.0);
-    float uv_step = 1.0 / max(u_texture_size, 1.0);
+    float texel_step = 1.0 / max(u_texture_size - 1.0, 1.0);
 
-    float hx = StampedTerrain(worldPos + e.xy, v_uv + vec2(uv_step, 0.0))
-             - StampedTerrain(worldPos - e.xy, v_uv - vec2(uv_step, 0.0));
-    float hz = StampedTerrain(worldPos + e.yx, v_uv + vec2(0.0, uv_step))
-             - StampedTerrain(worldPos - e.yx, v_uv - vec2(0.0, uv_step));
+    vec2 e = vec2(u_tile_size * texel_step, 0.0);
+
+    float hx =
+        StampedTerrain(worldPos + e.xy, tile_uv + vec2(texel_step, 0.0)) -
+        StampedTerrain(worldPos - e.xy, tile_uv - vec2(texel_step, 0.0));
+
+    float hz =
+        StampedTerrain(worldPos + e.yx, tile_uv + vec2(0.0, texel_step)) -
+        StampedTerrain(worldPos - e.yx, tile_uv - vec2(0.0, texel_step));
 
     vec3 normal = normalize(vec3(-hx, 2.0 * e.x, -hz));
 
