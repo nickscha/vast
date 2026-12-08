@@ -228,7 +228,7 @@ vec3 getMaterialSand(vec4 n)
     return sand;
 }
 
-vec3 getMaterial(float height, float slope, out vec3 outRock, out float outSnowBlend, out float outGrassBlend) 
+vec3 getMaterial(float height, float slope, out vec3 outRock, out float outSnowBlend) 
 {
     vec2 mat_uv    = v_worldPos.xz / u_tile_size;
     vec4 mat_noise = texture(u_noisemap, mat_uv); // R=macro, G=coarse, B=fine, A=micro
@@ -268,7 +268,6 @@ vec3 getMaterial(float height, float slope, out vec3 outRock, out float outSnowB
 
     mate *= mix(0.94, 1.06, mat_noise.b); // mix with fine detail
 
-    outGrassBlend = grassBlend;
     outSnowBlend  = snowBlend;
 
     return mate;
@@ -283,9 +282,8 @@ void main()
     
     /* Get material color */
     vec3 matRock     = vec3(0.0);
-    float grassBlend = 0.0;
     float snowBlend  = 0.0;
-    vec3 mate        = getMaterial(height, slope, matRock, snowBlend, grassBlend);
+    vec3 mate        = getMaterial(height, slope, matRock, snowBlend);
 
     float dayAmount = clamp(sunDir.y * 0.5 + 0.5, 0.0, 1.0);
     float sunsetAmount = exp(-abs(sunDir.y) * 7.0);
@@ -344,9 +342,7 @@ void main()
     float specAmount = pow(max(dot(normal, halfVector), 0.0), 16.0); // 16.0 = shininess
     float rockSpec = matRock.r * 0.5;
     float snowSpec = snowBlend * 0.8;
-    float grassSpec = 0.0;           
-    float totalSpec = mix(rockSpec, rockSpec, grassBlend);
-    totalSpec = mix(totalSpec, snowSpec, snowBlend);
+    float totalSpec = mix(rockSpec, snowSpec, snowBlend);
     light += specAmount * totalSpec * sunLightCol * cloudShadow;
     
     // Fog calculation
