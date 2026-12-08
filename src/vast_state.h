@@ -68,6 +68,7 @@ typedef struct vast_state
     f32 ui_font_advancement_factor;
 
     /* Noisemap Data */
+    u32 texture_id_noisemap;
     i32 resolution_base_noisemap;
 
     /* Tile data */

@@ -26,6 +26,7 @@ typedef struct shader_sky
     i32 loc_camera;
     i32 loc_camera_basis;
     i32 loc_sun_dir;
+    i32 loc_noisemap;
 
 } shader_sky;
 
@@ -76,6 +77,7 @@ VAST_API void vast_sky_render(vast_platform_state *platform_state, vast_state *s
             sky_shader.loc_camera = gl->glGetUniformLocation(sky_shader.header.program, "cameraPos");
             sky_shader.loc_camera_basis = gl->glGetUniformLocation(sky_shader.header.program, "cameraBasis");
             sky_shader.loc_sun_dir = gl->glGetUniformLocation(sky_shader.header.program, "sunDir");
+            sky_shader.loc_noisemap = gl->glGetUniformLocation(sky_shader.header.program, "u_noisemap");
         }
         else
         {
@@ -119,6 +121,10 @@ VAST_API void vast_sky_render(vast_platform_state *platform_state, vast_state *s
     gl->glUniform3f(sky_shader.loc_sun_dir, state->sun_direction.x, state->sun_direction.y, state->sun_direction.z);
     gl->glUniform3f(sky_shader.loc_camera, state->camera.position.x, state->camera.position.y, state->camera.position.z);
     gl->glUniformMatrix3fv(sky_shader.loc_camera_basis, 1, GL_FALSE, camera_basis);
+    gl->glUniform1i(sky_shader.loc_noisemap, 0);
+
+    gl->glActiveTexture(GL_TEXTURE0);
+    gl->glBindTexture(GL_TEXTURE_2D, state->texture_id_noisemap);
 
     gl->glDrawArrays(GL_TRIANGLES, 0, 3);
 

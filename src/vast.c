@@ -185,6 +185,56 @@ VAST_API VAST_INLINE void vast_update_movement_sun(vast_platform_state *platform
     state->sun_direction = sun_dir;
 }
 
+/* #############################################################################
+ * # [SECTION] Procedural Tileable Material Texture
+ * #############################################################################
+ */
+VAST_API u32 vast_noisemap_generate(vast_platform_state *platform_state, vast_state *state)
+{
+    static vast_shader_noisemap noisemap_shader = {0};
+    static u32 scratch_vao;
+    static u32 scratch_fbo;
+    static u32 noisemap_texture_id;
+
+    vast_opengl_api *gl = &platform_state->graphics.opengl;
+
+    /* tileable noise texture: R=macro, G=coarse, B=fine, A=micro */
+    vast_tile_shader_noisemap_load(platform_state, state, &noisemap_shader);
+
+    /* Dummy vertex and framebuffer object */
+    gl->glGenVertexArrays(1, &scratch_vao);
+    gl->glGenFramebuffers(1, &scratch_fbo);
+
+    gl->glGenTextures(1, &noisemap_texture_id);
+    gl->glBindTexture(GL_TEXTURE_2D, noisemap_texture_id);
+    gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, (i32)state->resolution_base_noisemap, (i32)state->resolution_base_noisemap, 0, GL_RGBA, GL_UNSIGNED_BYTE, VAST_NULL);
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+
+    gl->glBindFramebuffer(GL_FRAMEBUFFER, scratch_fbo);
+    gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, noisemap_texture_id, 0);
+
+    gl->glBindVertexArray(scratch_vao);
+
+    /* Material Render (R=macro, G=coarse, B=fine, A=micro) */
+    gl->glViewport(0, 0, (i32)state->resolution_base_noisemap, (i32)state->resolution_base_noisemap);
+    gl->glUseProgram(noisemap_shader.header.program);
+    gl->glDrawArrays(GL_TRIANGLES, 0, 3);
+    gl->glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+    gl->glBindTexture(GL_TEXTURE_2D, noisemap_texture_id);
+    gl->glGenerateMipmap(GL_TEXTURE_2D);
+
+    /* Reset Window state */
+    gl->glViewport(0, 0, (i32)platform_state->window.width, (i32)platform_state->window.height);
+
+    state->memory_vram_usage += (u32)(state->resolution_base_noisemap * state->resolution_base_noisemap * 4);
+
+    return noisemap_texture_id;
+}
+
 VAST_API VAST_INLINE void vast_scene(vast_platform_state *platform_state, vast_state *state)
 {
     static u8 scene_initialized = 0;
@@ -201,6 +251,9 @@ VAST_API VAST_INLINE void vast_scene(vast_platform_state *platform_state, vast_s
 
         /* Mouse setup */
         state->mouse_sensitivity = 0.1f;
+
+        /* Noisemap setup */
+        state->texture_id_noisemap = vast_noisemap_generate(platform_state, state);
 
         scene_initialized = 1;
     }

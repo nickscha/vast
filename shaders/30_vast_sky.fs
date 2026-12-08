@@ -9,6 +9,7 @@ uniform float  iTime;
 uniform vec3   cameraPos;
 uniform mat3   cameraBasis; /* right, up, forward */
 uniform vec3   sunDir;
+uniform sampler2D u_noisemap; // tileable noise texture: R=macro, G=coarse, B=fine, A=micro
 
 const vec3 wind_dir    = vec3(1.0, 0.0, 1.0);   
 const float wind_speed = 0.04;
@@ -21,33 +22,7 @@ float hash(vec2 p) {
     return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
-float valueNoise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-
-    vec2 u = f * f * (3.0 - 2.0 * f);
-
-    return mix(
-        mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), 
-        u.y
-    );
-}
-
-float cloudFbm(vec2 p) {
-    float v = 0.0;
-    float a = 0.5;
-    mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
-    
-    for (int i = 0; i < 3; i++) {
-        v += a * valueNoise(p);
-        p = rot * p * 2.02;
-        a *= 0.5;
-    }
-    return v;
-}
-
-vec4 getClouds(vec3 ro, vec3 rd, vec3 skyBg) {
+vec4 getClouds(vec3 ro, vec3 rd) {
     if (rd.y < 0.001) return vec4(0.0);
 
     float dayVisibility = smoothstep(-0.1, 0.2, sunDir.y);
@@ -55,38 +30,42 @@ vec4 getClouds(vec3 ro, vec3 rd, vec3 skyBg) {
 
     float cloudHeight = 1200.0;
     float t = (cloudHeight - ro.y) / rd.y;
-    
     if (t < 0.0) return vec4(0.0);
-
-    vec3 cloudPos = ro + rd * t;
 
     vec2 windDir2D = normalize(wind_dir.xz);
     float windSpeed = wind_speed; 
     vec2 windOffset = windDir2D * iTime * windSpeed;
 
+    vec3 cloudPos = ro + rd * t;
     vec2 uv = cloudPos.xz * 0.0012 + windOffset;
 
-    float density = cloudFbm(uv);
-    density = smoothstep(0.38, 0.75, density);
-
+    vec4 n0 = texture(u_noisemap, uv);
+    float rawDensity = n0.r * 0.60 + n0.g * 0.28 + n0.b * 0.12;
+    float density = smoothstep(0.42, 0.78, rawDensity);
     if (density <= 0.001) return vec4(0.0);
 
     vec2 sunOffset = sunDir.xz * 0.08;
-    float densityTowardsSun = cloudFbm(uv + sunOffset);
+    vec4 nSun = texture(u_noisemap, uv + sunOffset);
+    float densityTowardsSun = smoothstep(0.42, 0.78, nSun.r * 0.60 + nSun.g * 0.28 + nSun.b * 0.12);
+
     float lightAbsorption = clamp((density - densityTowardsSun) * 3.5, 0.0, 1.0);
     float dayAmount = clamp(sunDir.y * 0.5 + 0.5, 0.0, 1.0);
     float sunsetAmount = exp(-abs(sunDir.y) * 7.0);
+
     vec3 sunColor = mix(vec3(1.0, 0.95, 0.85), vec3(1.0, 0.45, 0.20), sunsetAmount);
     vec3 ambientDark = mix(vec3(0.02, 0.03, 0.05), vec3(0.20, 0.25, 0.35), dayAmount);
-    vec3 cloudLit   = sunColor * mix(0.5, 1.2, dayAmount);
+    vec3 cloudLit = sunColor * mix(0.5, 1.2, dayAmount);
     vec3 cloudColor = mix(cloudLit, ambientDark, lightAbsorption);
+
     float sunDot = max(dot(rd, sunDir), 0.0);
-    float silverLining = pow(sunDot, 8.0) * (1.0 - lightAbsorption);
+    float s2 = sunDot * sunDot;
+    float s4 = s2 * s2;
+    float s8 = s4 * s4;
+    float silverLining = s8 * (1.0 - lightAbsorption);
     cloudColor += sunColor * silverLining * 0.8;
 
     float horizonFade = smoothstep(0.02, 0.25, rd.y);
     float distFade = exp(-t * 0.00008);
-
     float finalAlpha = density * horizonFade * distFade * dayVisibility;
 
     return vec4(cloudColor, finalAlpha);
@@ -195,7 +174,7 @@ vec3 getSky(vec3 rd)
     }
 
     /* Clouds */
-    vec4 clouds = getClouds(cameraPos, rd, sky);
+    vec4 clouds = getClouds(cameraPos, rd);
     sky = mix(sky, clouds.rgb, clouds.a);
         
     return sky;
