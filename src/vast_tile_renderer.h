@@ -735,6 +735,8 @@ VAST_API u32 vast_material_generate(vast_platform_state *platform_state, vast_st
     /* Reset Window state */
     gl->glViewport(0, 0, (i32)platform_state->window.width, (i32)platform_state->window.height);
 
+    state->memory_vram_usage += (u32)(state->resolution_base_material * state->resolution_base_material * 4);
+
     return material_texture_id;
 }
 
