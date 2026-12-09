@@ -165,7 +165,7 @@ VAST_API u8 win32_file_mod_signature(s8 *filename, u32 *file_mod_signature)
   uli.u.HighPart = fad.ftLastWriteTime.dwHighDateTime;
 
   /* fold quad part (64 bit) to 32 bit */
-  *file_mod_signature = (u32)(uli.QuadPart ^ (uli.QuadPart >> 32));
+  *file_mod_signature = (u32)(uli.QuadPart ^ (uli.QuadPart >> 32)) ^ fad.nFileSizeLow;
 
   return 1;
 }
