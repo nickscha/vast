@@ -112,21 +112,21 @@ typedef struct vast_tile_instance_data
  * # [SECTION] Material Shader
  * #############################################################################
  */
-VAST_API void vast_tile_shader_noisemap_load(vast_platform_state *state, vast_state *vstate, vast_shader_noisemap *material_shader)
+VAST_API void vast_tile_shader_noisemap_load(vast_platform_state *platform_state, vast_state *state, vast_shader_noisemap *material_shader)
 {
-    vast_opengl_api *gl = &state->graphics.opengl;
+    vast_opengl_api *gl = &platform_state->graphics.opengl;
 
-    vast_asset asset_vertex = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
-    vast_asset asset_fragment = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_NOISEMAP);
+    vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
+    vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_NOISEMAP);
 
     if (!asset_vertex.data || !asset_fragment.data)
     {
         return;
     }
 
-    if (!opengl_shader_load(&material_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, state->api.io_print, gl))
+    if (!opengl_shader_load(&material_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, platform_state->api.io_print, gl))
     {
-        state->api.io_print("Cannot compile noisemap shaders!\n");
+        platform_state->api.io_print("Cannot compile noisemap shaders!\n");
     }
 }
 
@@ -134,19 +134,19 @@ VAST_API void vast_tile_shader_noisemap_load(vast_platform_state *state, vast_st
  * # [SECTION] Tile Renderer
  * #############################################################################
  */
-VAST_API void vast_tile_shader_heightmap_load(vast_platform_state *state, vast_state *vstate, vast_tile_shader_heightmap *tiles_hm_shader)
+VAST_API void vast_tile_shader_heightmap_load(vast_platform_state *platform_state, vast_state *state, vast_tile_shader_heightmap *tiles_hm_shader)
 {
-    vast_opengl_api *gl = &state->graphics.opengl;
+    vast_opengl_api *gl = &platform_state->graphics.opengl;
 
-    vast_asset asset_vertex = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
-    vast_asset asset_fragment = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_HEIGHTMAP);
+    vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
+    vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_HEIGHTMAP);
 
     if (!asset_vertex.data || !asset_fragment.data)
     {
         return;
     }
 
-    if (opengl_shader_load(&tiles_hm_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, state->api.io_print, gl))
+    if (opengl_shader_load(&tiles_hm_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, platform_state->api.io_print, gl))
     {
         tiles_hm_shader->loc_tile_offset = gl->glGetUniformLocation(tiles_hm_shader->header.program, "u_tile_offset");
         tiles_hm_shader->loc_tile_size = gl->glGetUniformLocation(tiles_hm_shader->header.program, "u_tile_size");
@@ -156,23 +156,23 @@ VAST_API void vast_tile_shader_heightmap_load(vast_platform_state *state, vast_s
     }
     else
     {
-        state->api.io_print("Cannot compile tile heightmap shaders!\n");
+        platform_state->api.io_print("Cannot compile tile heightmap shaders!\n");
     }
 }
 
-VAST_API void vast_tile_shader_normalmap_load(vast_platform_state *state, vast_state *vstate, vast_tile_shader_normalmap *tiles_nm_shader)
+VAST_API void vast_tile_shader_normalmap_load(vast_platform_state *platform_state, vast_state *state, vast_tile_shader_normalmap *tiles_nm_shader)
 {
-    vast_opengl_api *gl = &state->graphics.opengl;
+    vast_opengl_api *gl = &platform_state->graphics.opengl;
 
-    vast_asset asset_vertex = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
-    vast_asset asset_fragment = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_NORMALMAP);
+    vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
+    vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_NORMALMAP);
 
     if (!asset_vertex.data || !asset_fragment.data)
     {
         return;
     }
 
-    if (opengl_shader_load(&tiles_nm_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, state->api.io_print, gl))
+    if (opengl_shader_load(&tiles_nm_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, platform_state->api.io_print, gl))
     {
         tiles_nm_shader->loc_tile_offset = gl->glGetUniformLocation(tiles_nm_shader->header.program, "u_tile_offset");
         tiles_nm_shader->loc_tile_size = gl->glGetUniformLocation(tiles_nm_shader->header.program, "u_tile_size");
@@ -182,23 +182,23 @@ VAST_API void vast_tile_shader_normalmap_load(vast_platform_state *state, vast_s
     }
     else
     {
-        state->api.io_print("Cannot compile tile normal map shaders!\n");
+        platform_state->api.io_print("Cannot compile tile normal map shaders!\n");
     }
 }
 
-VAST_API void vast_tile_shader_final_load(vast_platform_state *state, vast_state *vstate, vast_tile_shader_final *tiles_shader)
+VAST_API void vast_tile_shader_final_load(vast_platform_state *platform_state, vast_state *state, vast_tile_shader_final *tiles_shader)
 {
-    vast_opengl_api *gl = &state->graphics.opengl;
+    vast_opengl_api *gl = &platform_state->graphics.opengl;
 
-    vast_asset asset_vertex = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_TILE_RENDER);
-    vast_asset asset_fragment = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_TILE_RENDER);
+    vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_TILE_RENDER);
+    vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_TILE_RENDER);
 
     if (!asset_vertex.data || !asset_fragment.data)
     {
         return;
     }
 
-    if (opengl_shader_load(&tiles_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, state->api.io_print, gl))
+    if (opengl_shader_load(&tiles_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, platform_state->api.io_print, gl))
     {
         tiles_shader->loc_tile_offset = gl->glGetUniformLocation(tiles_shader->header.program, "u_tile_offset");
         tiles_shader->loc_view_projection = gl->glGetUniformLocation(tiles_shader->header.program, "u_vp");
@@ -220,23 +220,23 @@ VAST_API void vast_tile_shader_final_load(vast_platform_state *state, vast_state
     }
     else
     {
-        state->api.io_print("Cannot compile tiles shaders!\n");
+        platform_state->api.io_print("Cannot compile tiles shaders!\n");
     }
 }
 
-VAST_API void vast_tile_shader_water_load(vast_platform_state *state, vast_state *vstate, vast_tile_shader_water *water_shader)
+VAST_API void vast_tile_shader_water_load(vast_platform_state *platform_state, vast_state *state, vast_tile_shader_water *water_shader)
 {
-    vast_opengl_api *gl = &state->graphics.opengl;
+    vast_opengl_api *gl = &platform_state->graphics.opengl;
 
-    vast_asset asset_vertex = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_WATER);
-    vast_asset asset_fragment = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_WATER);
+    vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_WATER);
+    vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_WATER);
 
     if (!asset_vertex.data || !asset_fragment.data)
     {
         return;
     }
 
-    if (opengl_shader_load(&water_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, state->api.io_print, gl))
+    if (opengl_shader_load(&water_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, platform_state->api.io_print, gl))
     {
         water_shader->loc_tile_offset = gl->glGetUniformLocation(water_shader->header.program, "u_tile_offset");
         water_shader->loc_view_projection = gl->glGetUniformLocation(water_shader->header.program, "u_vp");
@@ -255,82 +255,9 @@ VAST_API void vast_tile_shader_water_load(vast_platform_state *state, vast_state
     }
     else
     {
-        state->api.io_print("Cannot compile water shaders!\n");
+        platform_state->api.io_print("Cannot compile water shaders!\n");
     }
 }
-
-#ifndef VAST_RELEASE
-VAST_API void vast_tile_shader_hot_reload(
-    vast_platform_state *state,
-    vast_state *vstate,
-    vast_tiles *tiles,
-    vast_tile_shader_final *tiles_shader,
-    vast_tile_shader_heightmap *tiles_hm_shader,
-    vast_tile_shader_normalmap *tiles_nm_shader,
-    f32 camera_position_x, f32 camera_position_z)
-{
-    static f64 hot_reload_accum = 0.0;
-
-    hot_reload_accum += state->timing.time_delta;
-
-    if (hot_reload_accum >= 2.0)
-    {
-        static u8 hot_reload_initialized = 0;
-
-        static s8 *tile_shader_heightmap = "shaders/10_vast_tile_heightmap_texture.fs";
-        static s8 *tile_shader_normalmap = "shaders/10_vast_tile_normalmap_texture.fs";
-        static s8 *tile_shader_final = "shaders/20_vast_tile_render.fs";
-        static u32 tile_shader_heightmap_last = 0;
-        static u32 tile_shader_normalmap_last = 0;
-        static u32 tile_shader_final_last = 0;
-
-        u32 tile_shader_heightmap_now = 0;
-        u32 tile_shader_normalmap_now = 0;
-        u32 tile_shader_final_now = 0;
-
-        hot_reload_accum = 0.0;
-
-        VAST_PROFILER_BEGIN(tile_shader_hot_reload);
-
-        /* Get initial modifcation dates of shaders for hot reloading */
-        if (!hot_reload_initialized)
-        {
-            state->api.io_file_mod_signature(tile_shader_heightmap, &tile_shader_heightmap_last);
-            state->api.io_file_mod_signature(tile_shader_normalmap, &tile_shader_normalmap_last);
-            state->api.io_file_mod_signature(tile_shader_final, &tile_shader_final_last);
-
-            hot_reload_initialized = 1;
-        }
-
-        /* Get current modification timestamp of files */
-        state->api.io_file_mod_signature(tile_shader_heightmap, &tile_shader_heightmap_now);
-        state->api.io_file_mod_signature(tile_shader_normalmap, &tile_shader_normalmap_now);
-        state->api.io_file_mod_signature(tile_shader_final, &tile_shader_final_now);
-
-        if (tile_shader_heightmap_now != tile_shader_heightmap_last)
-        {
-            vast_tile_shader_heightmap_load(state, vstate, tiles_hm_shader);
-            vast_tiles_init(tiles, camera_position_x, camera_position_z, tiles->world_size); /* Regenerate terrain fully */
-            tile_shader_heightmap_last = tile_shader_heightmap_now;
-        }
-
-        if (tile_shader_normalmap_now != tile_shader_normalmap_last)
-        {
-            vast_tile_shader_normalmap_load(state, vstate, tiles_nm_shader);
-            vast_tiles_init(tiles, camera_position_x, camera_position_z, tiles->world_size); /* Regenerate terrain fully */
-            tile_shader_normalmap_last = tile_shader_normalmap_now;
-        }
-
-        if (tile_shader_final_now != tile_shader_final_last)
-        {
-            vast_tile_shader_final_load(state, vstate, tiles_shader);
-            tile_shader_final_last = tile_shader_final_now;
-        }
-
-        VAST_PROFILER_END(tile_shader_hot_reload);
-    }
-}
-#endif
 
 /* #############################################################################
  * # [SECTION] Texture Pool Slot Allocations and Ownership Tracking
@@ -892,8 +819,47 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         tiles_initialized = 1;
     }
 
+/* Hot reload */
 #ifndef VAST_RELEASE
-    vast_tile_shader_hot_reload(platform_state, state, &state->tiles, &tiles_shader, &tiles_hm_shader, &tiles_nm_shader, state->camera.position.x, state->camera.position.z);
+    {
+        static f64 hot_reload_accum = 0.0;
+
+        hot_reload_accum += platform_state->timing.time_delta;
+
+        if (hot_reload_accum >= 2.0)
+        {
+            hot_reload_accum = 0.0;
+
+            VAST_PROFILER_BEGIN(tile_shader_hot_reload);
+            {
+                vast_asset asset_height = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_HEIGHTMAP);
+                vast_asset asset_normal = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_NORMALMAP);
+                vast_asset asset_tile = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_TILE_RENDER);
+
+                if (asset_height.changed)
+                {
+                    vast_tile_shader_heightmap_load(platform_state, state, &tiles_hm_shader);
+                }
+
+                if (asset_normal.changed)
+                {
+                    vast_tile_shader_normalmap_load(platform_state, state, &tiles_nm_shader);
+                }
+
+                if (asset_tile.changed)
+                {
+                    vast_tile_shader_final_load(platform_state, state, &tiles_shader);
+                }
+
+                /* Regenerate terrain fully */
+                if (asset_height.changed || asset_normal.changed)
+                {
+                    vast_tiles_init(&state->tiles, state->camera.position.x, state->camera.position.z, state->tile_world_size);
+                }
+            }
+            VAST_PROFILER_END(tile_shader_hot_reload);
+        }
+    }
 #endif
 
     /* Test camera movement tile change */

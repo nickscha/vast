@@ -147,7 +147,6 @@ VAST_API vast_asset vast_asset_get(vast_platform_state *platform_state, vast_pla
     VAST_ASSERT(asset_id < VAST_ASSET_ID_COUNT);
 
     asset = &vast_assets[asset_id];
-    asset->changed = 0;
 
     /* Check if needs to be hot reloaded */
     {
@@ -159,6 +158,10 @@ VAST_API vast_asset vast_asset_get(vast_platform_state *platform_state, vast_pla
             asset->changed = 1;
             asset->loaded = 0;
             asset->last_mod_time = current_mod_time;
+        }
+        else
+        {
+            asset->changed = 0;
         }
     }
 
