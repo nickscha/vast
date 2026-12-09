@@ -16,40 +16,9 @@ uniform vec3           iCamera;
 
 out vec4 FragColor;
 
-float hash21(vec2 p)
-{
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-}
-
-float noise2D(vec2 p)
-{
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-
-    float a = hash21(i);
-    float b = hash21(i + vec2(1.0, 0.0));
-    float c = hash21(i + vec2(0.0, 1.0));
-    float d = hash21(i + vec2(1.0, 1.0));
-
-    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
-
-float fbm2(vec2 p)
-{
-    mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
-    float v = 0.0;
-    float a = 0.55;
-    for (int i = 0; i < 2; i++)
-    {
-        v += a * noise2D(p);
-        p = rot * p * 2.07;
-        a *= 0.45;
-    }
-    return v;
-}
+const vec3  wind_dir    = vec3(1.0, 0.0, 1.0);
+const float wind_speed  = 30.0;
+const float cloudHeight = 1200.0;
 
 float sampleSmoothHeight(sampler2DArray tex, vec2 uv, float layer, float texSize)
 {
@@ -109,28 +78,25 @@ vec3 getFogColor(vec3 rd, vec3 sDir)
     return sky;
 }
 
-const vec3  wind_dir    = vec3(1.0, 0.0, 1.0);   
-const float wind_speed  = 30.0;
-const float cloudHeight = 1200.0;
-
-float getCloudShadow(vec3 pos, vec3 sun_dir, float time) {
+float getCloudShadow(vec3 pos, vec3 sun_dir, float time)
+{
     if (sun_dir.y < 0.15) return 1.0;
 
     float safeSunY = max(sun_dir.y, 0.05);
     float t = (cloudHeight - pos.y) / safeSunY;
     if (t < 0.0) return 1.0;
 
-    vec2 windDir2D = normalize(wind_dir.xz);
-    vec2 windOffset = windDir2D * iTime * wind_speed;
+    vec2 windDir2D  = normalize(wind_dir.xz);
+    vec2 windOffset = windDir2D * time * wind_speed;
 
     vec3 cloudPos = pos + sun_dir * t;
-    vec2 uv = (cloudPos.xz + windOffset) * 0.0003;
+    vec2 uv       = (cloudPos.xz + windOffset) * 0.0003;
 
-    vec4 n = texture(u_noisemap, uv);
+    vec4 n           = texture(u_noisemap, uv);
     float rawDensity = n.r * 0.65 + n.g * 0.35;
 
-    float density = smoothstep(0.42, 0.78, rawDensity);
-    float shadowMask = smoothstep(0.0, 0.4, density);
+    float density     = smoothstep(0.42, 0.78, rawDensity);
+    float shadowMask  = smoothstep(0.0, 0.4, density);
     float horizonFade = smoothstep(0.0, 0.15, sun_dir.y);
 
     return mix(1.0, 0.5, shadowMask * horizonFade);
@@ -139,20 +105,23 @@ float getCloudShadow(vec3 pos, vec3 sun_dir, float time) {
 float waterWaveField(vec2 xz, float time, float detailFade)
 {
     vec2 swellCoord = xz * 0.035 - vec2(time * 0.45, time * 0.30);
-    float swell = sin(swellCoord.x + cos(swellCoord.y * 1.15)) * 0.5 + 0.5;
+    float swell     = sin(swellCoord.x + cos(swellCoord.y * 1.15)) * 0.5 + 0.5;
 
     if (detailFade <= 0.001)
     {
         return swell * 0.4;
     }
 
-    vec2 c1 = xz * 0.075 - vec2(time * 0.85, time * 0.60);
-    vec2 c2 = xz * 0.190 + vec2(time * 0.65, -time * 0.95);
+    vec2 uv1 = xz * 0.006 - vec2(time * 0.0035, time * 0.0025);
+    vec2 uv2 = xz * 0.016 + vec2(time * 0.0028, -time * 0.0040);
 
-    float n1 = fbm2(c1);
-    float n2 = fbm2(c2);
+    vec4 n1 = texture(u_noisemap, uv1);
+    vec4 n2 = texture(u_noisemap, uv2);
 
-    return (swell * 0.35 + (n1 * 0.6 + n2 * 0.4) * 0.65) * detailFade;
+    float wave1 = mix(n1.g, n1.b, 0.55);
+    float wave2 = mix(n2.b, n2.a, 0.45);
+
+    return (swell * 0.35 + (wave1 * 0.6 + wave2 * 0.4) * 0.65) * detailFade;
 }
 
 vec3 getAnimatedWaterNormal(vec2 xz, float time, float dist)
@@ -178,15 +147,20 @@ void main()
     if (v_is_skirt > 0.001)
     {
         discard;
-
     }
-    vec3 cameraToFrag   = v_worldPos - iCamera;
-    float dist          = length(cameraToFrag);
+
+    vec3 cameraToFrag = v_worldPos - iCamera;
+    float dist        = length(cameraToFrag);
 
     float terrainHeight = sampleSmoothHeight(u_heightmap, v_uv, v_texture_array_layer, u_texture_size);
     float waterDepth    = v_worldPos.y - terrainHeight;
+
+    // Smoother shoreline contour using macro + coarse noise
     float shoreFade     = 1.0 - smoothstep(40.0, 220.0, dist);
-    float shoreWarp     = (noise2D(v_worldPos.xz * 0.14 + vec2(iTime * 0.18, -iTime * 0.14)) - 0.5) * 0.85 * shoreFade;
+    vec2  shoreUV       = v_worldPos.xz * 0.005 + vec2(iTime * 0.0020, -iTime * 0.0014);
+    vec4  shoreSample   = texture(u_noisemap, shoreUV);
+    float shoreSignal   = shoreSample.r * 0.45 + shoreSample.g * 0.40 + shoreSample.b * 0.15;
+    float shoreWarp     = (shoreSignal - 0.5) * 0.65 * shoreFade;
     float perturbedDep  = waterDepth + shoreWarp;
 
     if (perturbedDep <= 0.0)
@@ -194,9 +168,9 @@ void main()
         discard;
     }
 
-    vec3 rayDir       = cameraToFrag / max(dist, 0.0001);
-    vec3 viewDir      = -rayDir;
-    vec3 sDir         = normalize(sunDir);
+    vec3 rayDir  = cameraToFrag / max(dist, 0.0001);
+    vec3 viewDir = -rayDir;
+    vec3 sDir    = normalize(sunDir);
 
     vec3 normal = getAnimatedWaterNormal(v_worldPos.xz, iTime, dist);
 
@@ -207,19 +181,22 @@ void main()
     float depthFactor = 1.0 - exp(-max(waterDepth, 0.0) * 0.22);
     vec3 mate = mix(shallowCol, deepWater, depthFactor);
 
-    // Foam
-    float animPhase  = iTime * 1.6;
-    float rippleRing = 0.5 + 0.5 * sin(perturbedDep * 7.5 - animPhase);
-    float fNoise     = fbm2(v_worldPos.xz * 0.22 + vec2(iTime * 0.25, iTime * 0.17));
-    float shoreBand  = (1.0 - smoothstep(0.05, 1.6, perturbedDep)) * (0.45 + 0.55 * fNoise);
-    float lapBand    = (1.0 - smoothstep(0.4, 2.6, perturbedDep)) * smoothstep(0.55, 0.92, rippleRing * (0.5 + 0.7 * fNoise));
-    float crestFoam  = smoothstep(0.18, 0.42, v_waveHeight) * smoothstep(0.58, 0.85, fNoise) * smoothstep(0.5, 2.5, waterDepth) * 0.35;
+    // Softer, wider foam using broader noise channels and wider smoothstep ramps
+    vec2 foamUV     = v_worldPos.xz * 0.008 + vec2(iTime * 0.0022, iTime * 0.0016);
+    vec4 foamSample = texture(u_noisemap, foamUV);
+    float fNoise    = smoothstep(0.25, 0.78, foamSample.r * 0.35 + foamSample.g * 0.45 + foamSample.b * 0.20);
+
+    float animPhase  = iTime * 1.3;
+    float rippleRing = 0.5 + 0.5 * sin(perturbedDep * 5.2 - animPhase);
+    float shoreBand  = (1.0 - smoothstep(0.02, 2.1, perturbedDep)) * (0.35 + 0.65 * fNoise) * 0.80;
+    float lapBand    = (1.0 - smoothstep(0.3, 3.2, perturbedDep)) * smoothstep(0.35, 0.95, rippleRing * (0.45 + 0.65 * fNoise)) * 0.55;
+    float crestFoam  = smoothstep(0.20, 0.45, v_waveHeight) * smoothstep(0.45, 0.88, fNoise) * smoothstep(0.5, 2.5, waterDepth) * 0.28;
     float foamFade   = 1.0 - smoothstep(120.0, 340.0, dist);
-    float foamMask   = clamp((shoreBand + lapBand * 0.75 + crestFoam) * foamFade, 0.0, 1.0);
+    float foamMask   = clamp((shoreBand + lapBand + crestFoam) * foamFade, 0.0, 1.0);
 
     mate = mix(mate, foamColor, foamMask);
 
-    // Ligthning
+    // Lighting
     float dayAmount    = clamp(sDir.y * 0.5 + 0.5, 0.0, 1.0);
     float sunsetAmount = exp(-abs(sDir.y) * 7.0);
     float wrap         = 0.25;
@@ -231,7 +208,7 @@ void main()
     vec3 zenith        = mix(vec3(0.005, 0.010, 0.020), vec3(0.08, 0.30, 0.80), dayAmount);
     zenith             = mix(zenith, vec3(0.70, 0.25, 0.35), sunsetAmount);
 
-    // Cloud Shadow
+    // Cloud shadow
     float cloudShadow = getCloudShadow(v_worldPos, sDir, iTime);
 
     vec3 light = vec3(0.0);
@@ -277,7 +254,7 @@ void main()
     col = col / (col + vec3(1.0));
     col = pow(col, vec3(0.4545));
 
-    float alpha = smoothstep(0.0, 0.8, perturbedDep) * 0.78 + foamMask * 0.22;
+    float alpha = smoothstep(0.0, 1.1, perturbedDep) * 0.78 + foamMask * 0.22;
     alpha = clamp(alpha, 0.0, 1.0);
 
     FragColor = vec4(col, alpha);
