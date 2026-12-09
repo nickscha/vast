@@ -21,6 +21,10 @@ uniform vec3  iViewDir;
 
 out vec4 FragColor;
 
+const vec3  wind_dir    = vec3(1.0, 0.0, 1.0);   
+const float wind_speed  = 30.0;
+const float cloudHeight = 1200.0;
+
 float hash(int n) {
     n = (n << 13) ^ n;
     return float((n * (n * n * 15731 + 789221) + 1376312589) & 0x7fffffff) / 2147483647.0;
@@ -78,10 +82,6 @@ vec3 getFogColor(vec3 rd)
 
     return sky;
 }
-
-const vec3  wind_dir    = vec3(1.0, 0.0, 1.0);   
-const float wind_speed  = 30.0;
-const float cloudHeight = 1200.0;
 
 float getCloudShadow(vec3 pos, vec3 sun_dir, float time) {
     if (sun_dir.y < 0.15) return 1.0;
