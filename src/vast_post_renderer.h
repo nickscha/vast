@@ -7,6 +7,7 @@
  */
 #include "vast_types.h"               /* Basic types (u8, u32, ...)    */
 #include "vast.h"                     /* Platform State                */
+#include "vast_assets.h"              /* Asset Loading                 */
 #include "vast_state.h"               /* Vast state struct             */
 #include "vast_math_linear_algebra.h" /* Linear Algebra                */
 #include "vast_opengl.h"              /* OpenGL functions              */
@@ -85,14 +86,14 @@ VAST_API void vast_post_render_begin(vast_platform_state *platform_state, vast_s
 
         /* Load shader */
         {
-            u8 *shader_data_fragment = (u8 *)vast_io_file_read_to_memory(&platform_state->api, &state->memory_region_transient, "shaders/40_vast_post.fs");
+            vast_asset asset_fragment = vast_assets_get(platform_state, &state->memory_region_transient, "shaders/40_vast_post.fs");
 
-            if (!shader_data_fragment)
+            if (!asset_fragment.data)
             {
                 return;
             }
 
-            if (opengl_shader_load(&post_processing_shader.header, post_processing_shader_vertex_code, (s8 *)shader_data_fragment, platform_state->api.io_print, gl))
+            if (opengl_shader_load(&post_processing_shader.header, post_processing_shader_vertex_code, (s8 *)asset_fragment.data, platform_state->api.io_print, gl))
             {
                 post_processing_shader.loc_scene_texture = gl->glGetUniformLocation(post_processing_shader.header.program, "u_scene_tex");
                 post_processing_shader.loc_iResolution = gl->glGetUniformLocation(post_processing_shader.header.program, "iResolution");
@@ -112,7 +113,6 @@ VAST_API void vast_post_render_begin(vast_platform_state *platform_state, vast_s
 
     if (last_width != (i32)platform_state->window.width || last_height != (i32)platform_state->window.height)
     {
-
         last_width = (i32)platform_state->window.width;
         last_height = (i32)platform_state->window.height;
 
@@ -121,45 +121,6 @@ VAST_API void vast_post_render_begin(vast_platform_state *platform_state, vast_s
 
         gl->glBindRenderbuffer(GL_RENDERBUFFER, depth_rbo);
         gl->glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, (i32)platform_state->window.width, (i32)platform_state->window.height);
-    }
-
-    if (platform_state->timing.frame_count % 30 == 0)
-    {
-        static u8 hot_reload_initialized = 0;
-        static u32 post_processing_shader_heightmap_last = 0;
-
-        u32 post_processing_shader_heightmap_now = 0;
-
-        if (!hot_reload_initialized)
-        {
-            platform_state->api.io_file_mod_signature("shaders/40_vast_post.fs", &post_processing_shader_heightmap_last);
-
-            hot_reload_initialized = 1;
-        }
-
-        platform_state->api.io_file_mod_signature("shaders/40_vast_post.fs", &post_processing_shader_heightmap_now);
-
-        if (post_processing_shader_heightmap_now != post_processing_shader_heightmap_last)
-        {
-            u8 *shader_data_fragment = (u8 *)vast_io_file_read_to_memory(&platform_state->api, &state->memory_region_transient, "shaders/40_vast_post.fs");
-
-            if (!shader_data_fragment)
-            {
-                return;
-            }
-
-            if (opengl_shader_load(&post_processing_shader.header, post_processing_shader_vertex_code, (s8 *)shader_data_fragment, platform_state->api.io_print, gl))
-            {
-                post_processing_shader.loc_scene_texture = gl->glGetUniformLocation(post_processing_shader.header.program, "u_scene_tex");
-                post_processing_shader.loc_iResolution = gl->glGetUniformLocation(post_processing_shader.header.program, "iResolution");
-                post_processing_shader.loc_iTime = gl->glGetUniformLocation(post_processing_shader.header.program, "iTime");
-                post_processing_shader.loc_sunScreenPos = gl->glGetUniformLocation(post_processing_shader.header.program, "u_sunScreenPos");
-            }
-            else
-            {
-                platform_state->api.io_print("Cannot compile post processing shaders!\n");
-            }
-        }
     }
 
     gl->glBindFramebuffer(GL_FRAMEBUFFER, state->post_framebuffer_object_id);

@@ -7,6 +7,7 @@
  */
 #include "vast_types.h"               /* Basic types (u8, u32, ...)    */
 #include "vast.h"                     /* Platform State                */
+#include "vast_assets.h"              /* Asset Loading                 */
 #include "vast_state.h"               /* Vast state struct             */
 #include "vast_ui.h"                  /* Immediate Mode UI API         */
 #include "vast_profiler.h"            /* Profiler metrics              */
@@ -399,14 +400,14 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
 
     if (!ui_initialized)
     {
-        u8 *shader_data_vertex = (u8 *)vast_io_file_read_to_memory(&platform_state->api, &state->memory_region_transient, "shaders/50_vast_ui.vs");
-        u8 *shader_data_fragment = (u8 *)vast_io_file_read_to_memory(&platform_state->api, &state->memory_region_transient, "shaders/50_vast_ui.fs");
-        u8 *font_data = (u8 *)vast_io_file_read_to_memory(&platform_state->api, &state->memory_region_transient, "assets/font.raw");
+        vast_asset asset_vertex = vast_assets_get(platform_state, &state->memory_region_transient, "shaders/50_vast_ui.vs");
+        vast_asset asset_fragment = vast_assets_get(platform_state, &state->memory_region_transient, "shaders/50_vast_ui.fs");
+        vast_asset asset_font = vast_assets_get(platform_state, &state->memory_region_transient, "assets/font.raw");
 
 #define INSTANCE_DATA_COUNT 2048
         static vast_ui_instance_data instance_data[INSTANCE_DATA_COUNT];
 
-        if (!shader_data_vertex || !shader_data_fragment || !font_data)
+        if (!asset_vertex.data || !asset_fragment.data || !asset_font.data)
         {
             return;
         }
@@ -417,7 +418,7 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
         ui_ctx.instances_size = INSTANCE_DATA_COUNT;
 
         /* Load Shader */
-        if (opengl_shader_load(&ui_shader.header, (s8 *)shader_data_vertex, (s8 *)shader_data_fragment, platform_state->api.io_print, gl))
+        if (opengl_shader_load(&ui_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, platform_state->api.io_print, gl))
         {
             ui_shader.loc_iResolution = gl->glGetUniformLocation(ui_shader.header.program, "iResolution");
             ui_shader.loc_iTime = gl->glGetUniformLocation(ui_shader.header.program, "iTime");
@@ -438,7 +439,7 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
         gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         gl->glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-        gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, (i32)font_texture_width, (i32)font_texture_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, font_data);
+        gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, (i32)font_texture_width, (i32)font_texture_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, asset_font.data);
         gl->glGenerateMipmap(GL_TEXTURE_2D);
         gl->glActiveTexture(GL_TEXTURE0);
 

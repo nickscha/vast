@@ -7,6 +7,7 @@
  */
 #include "vast_types.h"               /* Basic types (u8, u32, ...)    */
 #include "vast.h"                     /* Platform State                */
+#include "vast_assets.h"              /* Asset Loading                 */
 #include "vast_state.h"               /* Vast state struct             */
 #include "vast_profiler.h"            /* Profiler metrics              */
 #include "vast_camera.h"              /* Camera                        */
@@ -63,14 +64,14 @@ VAST_API void vast_sky_render(vast_platform_state *platform_state, vast_state *s
             "    gl_Position = vec4(p, 1.0, 1.0);\n"
             "}";
 
-        u8 *shader_data_fragment = (u8 *)vast_io_file_read_to_memory(&platform_state->api, &state->memory_region_transient, "shaders/30_vast_sky.fs");
+        vast_asset asset = vast_assets_get(platform_state, &state->memory_region_transient, "shaders/30_vast_sky.fs");
 
-        if (!shader_data_fragment)
+        if (!asset.data)
         {
             return;
         }
 
-        if (opengl_shader_load(&sky_shader.header, shader_code_vertex, (s8 *)shader_data_fragment, platform_state->api.io_print, gl))
+        if (opengl_shader_load(&sky_shader.header, shader_code_vertex, (s8 *)asset.data, platform_state->api.io_print, gl))
         {
             sky_shader.loc_iResolution = gl->glGetUniformLocation(sky_shader.header.program, "iResolution");
             sky_shader.loc_iTime = gl->glGetUniformLocation(sky_shader.header.program, "iTime");
