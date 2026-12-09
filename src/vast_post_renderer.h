@@ -86,7 +86,7 @@ VAST_API void vast_post_render_begin(vast_platform_state *platform_state, vast_s
 
         /* Load shader */
         {
-            vast_asset asset_fragment = vast_assets_get(platform_state, &state->memory_region_transient, "shaders/40_vast_post.fs");
+            vast_asset asset_fragment = vast_assets_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_POST);
 
             if (!asset_fragment.data)
             {

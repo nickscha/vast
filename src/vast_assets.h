@@ -21,6 +21,42 @@ typedef struct vast_asset
 
 } vast_asset;
 
+typedef enum vast_asset_id
+{
+    VAST_ASSET_ID_FONT,
+    VAST_ASSET_ID_SHADER_FRAG_NOISEMAP,
+    VAST_ASSET_ID_SHADER_FRAG_HEIGHTMAP,
+    VAST_ASSET_ID_SHADER_FRAG_NORMALMAP,
+    VAST_ASSET_ID_SHADER_FRAG_TILE_RENDER,
+    VAST_ASSET_ID_SHADER_VERT_TILE_RENDER,
+    VAST_ASSET_ID_SHADER_FRAG_WATER,
+    VAST_ASSET_ID_SHADER_VERT_WATER,
+    VAST_ASSET_ID_SHADER_FRAG_SKY,
+    VAST_ASSET_ID_SHADER_FRAG_POST,
+    VAST_ASSET_ID_SHADER_FRAG_UI,
+    VAST_ASSET_ID_SHADER_VERT_UI,
+    VAST_ASSET_ID_COUNT
+
+} vast_asset_id;
+
+/* clang-format off */
+static vast_asset vast_assets[VAST_ASSET_ID_COUNT] =
+{
+    {"assets/font.raw",                           0, (u8 *)VAST_NULL},
+    {"shaders/00_vast_noisemap.fs",               0, (u8 *)VAST_NULL},
+    {"shaders/10_vast_tile_heightmap_texture.fs", 0, (u8 *)VAST_NULL},
+    {"shaders/10_vast_tile_normalmap_texture.fs", 0, (u8 *)VAST_NULL},
+    {"shaders/20_vast_tile_render.fs",            0, (u8 *)VAST_NULL},
+    {"shaders/20_vast_tile_render.vs",            0, (u8 *)VAST_NULL},
+    {"shaders/25_vast_water.fs",                  0, (u8 *)VAST_NULL},
+    {"shaders/25_vast_water.vs",                  0, (u8 *)VAST_NULL},
+    {"shaders/30_vast_sky.fs",                    0, (u8 *)VAST_NULL},
+    {"shaders/40_vast_post.fs",                   0, (u8 *)VAST_NULL},
+    {"shaders/50_vast_ui.fs",                     0, (u8 *)VAST_NULL},
+    {"shaders/50_vast_ui.vs",                     0, (u8 *)VAST_NULL}
+};
+/* clang-format on */
+
 /* #############################################################################
  * # [SECTION] Helpers
  * #############################################################################
@@ -95,12 +131,11 @@ VAST_API u8 vast_asset_load(vast_platform_state *platform_state, vast_platform_m
  * # [SECTION] Asset API
  * #############################################################################
  */
-VAST_API vast_asset vast_assets_get(vast_platform_state *platform_state, vast_platform_memory *memory_region, s8 *path)
+VAST_API vast_asset vast_assets_get(vast_platform_state *platform_state, vast_platform_memory *memory_region, vast_asset_id asset_id)
 {
     vast_platform_api *api = &platform_state->api;
 
-    vast_asset asset = {0};
-    asset.path = path;
+    vast_asset asset = vast_assets[asset_id];
 
     if (vast_asset_load(platform_state, memory_region, &asset))
     {
