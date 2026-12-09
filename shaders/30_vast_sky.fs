@@ -70,6 +70,50 @@ vec4 getClouds(vec3 ro, vec3 rd) {
     return vec4(cloudColor, finalAlpha);
 }
 
+vec3 getNightSky(vec3 rd, vec3 skyBg, float nightAmount)
+{
+    if (nightAmount <= 0.001 || rd.y <= 0.01) 
+    {
+        return vec3(0.0);
+    }
+
+    float s = sin(iTime * 0.003);
+    float c = cos(iTime * 0.003);
+
+    vec3 dir = vec3(
+        rd.x * c - rd.z * s,
+        rd.y,
+        rd.x * s + rd.z * c
+    );
+
+    float horizonFade = smoothstep(0.01, 0.22, rd.y);
+    float skyLuma = dot(skyBg, vec3(0.2126, 0.7152, 0.0722));
+    float visibility = nightAmount * horizonFade * clamp(1.0 - skyLuma * 4.0, 0.0, 1.0);
+    
+    if (visibility <= 0.001) {
+        return vec3(0.0);
+    }
+
+    vec3 mwNormal = normalize(vec3(-0.35, 0.86, 0.37));
+    float planeDist = abs(dot(dir, mwNormal));
+    float mwBand = exp(-planeDist * planeDist * 18.0);
+
+    vec2 mwUV1 = dir.xz * 0.55 + vec2(0.13, 0.27);
+    vec2 mwUV2 = dir.zy * 0.85 + vec2(0.61, 0.49);
+    vec4 mwN1 = texture(u_noisemap, mwUV1);
+    vec4 mwN2 = texture(u_noisemap, mwUV2);
+
+    float mwClouds = smoothstep(0.30, 0.85, mwN1.r * 0.60 + mwN1.g * 0.40);
+    float dustLane = 1.0 - smoothstep(0.45, 0.78, mwN2.g * 0.65 + mwN2.b * 0.35) * 0.65;
+    float mwStrength = mwBand * (0.25 + 0.75 * mwClouds) * dustLane;
+
+    vec3 mwWarm = vec3(0.16, 0.13, 0.10);
+    vec3 mwCool = vec3(0.09, 0.13, 0.22);
+    vec3 milkyWayCol = mix(mwWarm, mwCool, clamp(mwN1.g, 0.0, 1.0)) * mwStrength * 0.55;
+
+    return milkyWayCol * visibility;
+}
+
 vec3 getSky(vec3 rd)
 {
     float skyDomeRadius = 5000.0; 
@@ -130,47 +174,9 @@ vec3 getSky(vec3 rd)
     float horizonGlow = pow(1.0 - h, 8.0);
     sky += sunsetHorizon * horizonGlow * sunsetAmount * 0.5;
 
-    /* Stars */
+    /* Night Sky */
     float trueNightAmount = smoothstep(0.0, -0.2, sunDir.y);
-
-    if (trueNightAmount > 0.001) {
-        vec3 starZ = normalize(-sunDir);
-
-        vec3 refUp = abs(starZ.y) > 0.99
-            ? vec3(1.0, 0.0, 0.0)
-            : vec3(0.0, 1.0, 0.0);
-
-        vec3 starX = normalize(cross(refUp, starZ));
-        vec3 starY = cross(starZ, starX);
-
-        mat3 celestialRotation = mat3(starX, starY, starZ);
-        vec3 rotatedRd = rd * celestialRotation;
-
-        float gridScale = 500.0; 
-        vec3 starGrid = floor(rotatedRd * gridScale); 
-        
-        float starHash = hash3D(starGrid);
-        float starIntensity = 0.0;
-
-        if (starHash > 0.998) {
-            float normalizedHash = (starHash - 0.992) / (1.0 - 0.992);
-            starIntensity = pow(normalizedHash, 2.0) * trueNightAmount;
-        }
-
-        if (starIntensity > 0.0) {
-            vec3 cellCenter = normalize((starGrid + 0.5) / gridScale);
-            float angleDist = 1.0 - dot(rotatedRd, cellCenter);
-
-            float starSize = 0.000002; 
-            starIntensity *= smoothstep(starSize, 0.0, angleDist);
-            starIntensity *= smoothstep(0.0, 0.1, skyDir.y); 
-
-            float skyLuminance = dot(sky, vec3(0.2126, 0.7152, 0.0722));
-            starIntensity *= max(1.0 - skyLuminance * 4.0, 0.0); 
-
-            sky += vec3(starIntensity * 0.9, starIntensity * 0.95, starIntensity * 1.0);
-        }
-    }
+    sky += getNightSky(rd, sky, trueNightAmount);
 
     /* Clouds */
     vec4 clouds = getClouds(cameraPos, rd);
