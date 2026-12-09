@@ -17,6 +17,9 @@ typedef struct vast_asset
 {
     s8 *path;
     u32 size;
+    u32 last_mod_time;
+    u8 loaded;
+    u8 changed;
     u8 *data;
 
 } vast_asset;
@@ -42,18 +45,18 @@ typedef enum vast_asset_id
 /* clang-format off */
 static vast_asset vast_assets[VAST_ASSET_ID_COUNT] =
 {
-    {"assets/font.raw",                           0, (u8 *)VAST_NULL},
-    {"shaders/00_vast_noisemap.fs",               0, (u8 *)VAST_NULL},
-    {"shaders/10_vast_tile_heightmap_texture.fs", 0, (u8 *)VAST_NULL},
-    {"shaders/10_vast_tile_normalmap_texture.fs", 0, (u8 *)VAST_NULL},
-    {"shaders/20_vast_tile_render.fs",            0, (u8 *)VAST_NULL},
-    {"shaders/20_vast_tile_render.vs",            0, (u8 *)VAST_NULL},
-    {"shaders/25_vast_water.fs",                  0, (u8 *)VAST_NULL},
-    {"shaders/25_vast_water.vs",                  0, (u8 *)VAST_NULL},
-    {"shaders/30_vast_sky.fs",                    0, (u8 *)VAST_NULL},
-    {"shaders/40_vast_post.fs",                   0, (u8 *)VAST_NULL},
-    {"shaders/50_vast_ui.fs",                     0, (u8 *)VAST_NULL},
-    {"shaders/50_vast_ui.vs",                     0, (u8 *)VAST_NULL}
+    {"assets/font.raw",                           0, 0, 0, 0, (u8 *)VAST_NULL},
+    {"shaders/00_vast_noisemap.fs",               0, 0, 0, 0, (u8 *)VAST_NULL},
+    {"shaders/10_vast_tile_heightmap_texture.fs", 0, 0, 0, 0, (u8 *)VAST_NULL},
+    {"shaders/10_vast_tile_normalmap_texture.fs", 0, 0, 0, 0, (u8 *)VAST_NULL},
+    {"shaders/20_vast_tile_render.fs",            0, 0, 0, 0, (u8 *)VAST_NULL},
+    {"shaders/20_vast_tile_render.vs",            0, 0, 0, 0, (u8 *)VAST_NULL},
+    {"shaders/25_vast_water.fs",                  0, 0, 0, 0, (u8 *)VAST_NULL},
+    {"shaders/25_vast_water.vs",                  0, 0, 0, 0, (u8 *)VAST_NULL},
+    {"shaders/30_vast_sky.fs",                    0, 0, 0, 0, (u8 *)VAST_NULL},
+    {"shaders/40_vast_post.fs",                   0, 0, 0, 0, (u8 *)VAST_NULL},
+    {"shaders/50_vast_ui.fs",                     0, 0, 0, 0, (u8 *)VAST_NULL},
+    {"shaders/50_vast_ui.vs",                     0, 0, 0, 0, (u8 *)VAST_NULL}
 };
 /* clang-format on */
 
@@ -124,6 +127,8 @@ VAST_API u8 vast_asset_load(vast_platform_state *platform_state, vast_platform_m
         return 0;
     }
 
+    asset->loaded = 1;
+
     return 1;
 }
 
@@ -135,25 +140,42 @@ VAST_API vast_asset vast_asset_get(vast_platform_state *platform_state, vast_pla
 {
     vast_platform_api *api = &platform_state->api;
 
-    vast_asset asset;
+    vast_asset *asset;
 
     VAST_ASSERT(asset_id < VAST_ASSET_ID_COUNT);
 
-    asset = vast_assets[asset_id];
+    asset = &vast_assets[asset_id];
+    asset->changed = 0;
 
-    if (vast_asset_load(platform_state, memory_region, &asset))
+    /* Check if needs to be hot reloaded */
     {
-        s8 buffer[11];
-        s8 *size_string = vast_assets_u32_to_s8(asset.size, buffer);
+        u32 current_mod_time = 0;
+        api->io_file_mod_signature(asset->path, &current_mod_time);
 
-        api->io_print("[asset] \"");
-        api->io_print(asset.path);
-        api->io_print("\", ");
-        api->io_print(size_string);
-        api->io_print(" bytes\n");
+        if (current_mod_time != asset->last_mod_time)
+        {
+            asset->changed = 1;
+            asset->loaded = 0;
+            asset->last_mod_time = current_mod_time;
+        }
     }
 
-    return asset;
+    if (!asset->loaded && vast_asset_load(platform_state, memory_region, asset))
+    {
+        s8 buffer[11];
+        s8 *size_string = vast_assets_u32_to_s8(asset->size, buffer);
+        s8 *mod_signature = vast_assets_u32_to_s8(asset->last_mod_time, buffer);
+
+        api->io_print("[asset] \"");
+        api->io_print(asset->path);
+        api->io_print("\", ");
+        api->io_print(size_string);
+        api->io_print(" bytes, ");
+        api->io_print(mod_signature);
+        api->io_print(" mod_signature\n");
+    }
+
+    return *asset;
 }
 
 #endif /* VAST_ASSETS_H */
