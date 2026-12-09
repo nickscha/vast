@@ -46,32 +46,16 @@ VAST_API void vast_sky_render(vast_platform_state *platform_state, vast_state *s
 
     if (!sky_initialized)
     {
-        static s8 *shader_code_vertex =
-            "#version 330 core\n"
-            "\n"
-            "out vec2 vUV;\n"
-            "\n"
-            "const vec2 verts[3] = vec2[](\n"
-            "    vec2(-1.0, -1.0),\n"
-            "    vec2( 3.0, -1.0),\n"
-            "    vec2(-1.0,  3.0)\n"
-            ");\n"
-            "\n"
-            "void main()\n"
-            "{\n"
-            "    vec2 p = verts[gl_VertexID];\n"
-            "    vUV = p * 0.5 + 0.5;\n"
-            "    gl_Position = vec4(p, 1.0, 1.0);\n"
-            "}";
 
+        vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
         vast_asset asset = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_SKY);
 
-        if (!asset.data)
+        if (!asset_vertex.data || !asset.data)
         {
             return;
         }
 
-        if (opengl_shader_load(&sky_shader.header, shader_code_vertex, (s8 *)asset.data, platform_state->api.io_print, gl))
+        if (opengl_shader_load(&sky_shader.header, (s8 *)asset_vertex.data, (s8 *)asset.data, platform_state->api.io_print, gl))
         {
             sky_shader.loc_iResolution = gl->glGetUniformLocation(sky_shader.header.program, "iResolution");
             sky_shader.loc_iTime = gl->glGetUniformLocation(sky_shader.header.program, "iTime");

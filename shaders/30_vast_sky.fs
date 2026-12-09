@@ -1,6 +1,6 @@
 #version 330 core
 
-in vec2 vUV;
+in vec2 v_uv;
 
 out vec4 FragColor;
 

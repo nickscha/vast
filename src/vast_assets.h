@@ -27,6 +27,7 @@ typedef struct vast_asset
 typedef enum vast_asset_id
 {
     VAST_ASSET_ID_FONT,
+    VAST_ASSET_ID_SHADER_VERT_BASE,
     VAST_ASSET_ID_SHADER_FRAG_NOISEMAP,
     VAST_ASSET_ID_SHADER_FRAG_HEIGHTMAP,
     VAST_ASSET_ID_SHADER_FRAG_NORMALMAP,
@@ -46,6 +47,7 @@ typedef enum vast_asset_id
 static vast_asset vast_assets[VAST_ASSET_ID_COUNT] =
 {
     {"assets/font.raw",                           0, 0, 0, 0, (u8 *)VAST_NULL},
+    {"shaders/00_vast_base_fullscreen.vs",        0, 0, 0, 0, (u8 *)VAST_NULL},
     {"shaders/00_vast_noisemap.fs",               0, 0, 0, 0, (u8 *)VAST_NULL},
     {"shaders/10_vast_tile_heightmap_texture.fs", 0, 0, 0, 0, (u8 *)VAST_NULL},
     {"shaders/10_vast_tile_normalmap_texture.fs", 0, 0, 0, 0, (u8 *)VAST_NULL},

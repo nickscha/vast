@@ -108,17 +108,6 @@ typedef struct vast_tile_instance_data
 
 } vast_tile_instance_data;
 
-static s8 *vast_tile_texture_vertex_data =
-    "#version 330 core\n"
-    "out vec2 v_uv;\n"
-    "vec2 verts[3] = vec2[](vec2(-1.0, -1.0),vec2( 3.0, -1.0),vec2(-1.0,  3.0));\n"
-    "void main()\n"
-    "{\n"
-    "  vec2 p = verts[gl_VertexID];\n"
-    "  v_uv = p * 0.5 + 0.5;\n"
-    "  gl_Position = vec4(p, 0.0, 1.0);\n"
-    "}";
-
 /* #############################################################################
  * # [SECTION] Material Shader
  * #############################################################################
@@ -127,14 +116,15 @@ VAST_API void vast_tile_shader_noisemap_load(vast_platform_state *state, vast_st
 {
     vast_opengl_api *gl = &state->graphics.opengl;
 
+    vast_asset asset_vertex = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
     vast_asset asset_fragment = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_NOISEMAP);
 
-    if (!asset_fragment.data)
+    if (!asset_vertex.data || !asset_fragment.data)
     {
         return;
     }
 
-    if (!opengl_shader_load(&material_shader->header, vast_tile_texture_vertex_data, (s8 *)asset_fragment.data, state->api.io_print, gl))
+    if (!opengl_shader_load(&material_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, state->api.io_print, gl))
     {
         state->api.io_print("Cannot compile noisemap shaders!\n");
     }
@@ -148,14 +138,15 @@ VAST_API void vast_tile_shader_heightmap_load(vast_platform_state *state, vast_s
 {
     vast_opengl_api *gl = &state->graphics.opengl;
 
+    vast_asset asset_vertex = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
     vast_asset asset_fragment = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_HEIGHTMAP);
 
-    if (!asset_fragment.data)
+    if (!asset_vertex.data || !asset_fragment.data)
     {
         return;
     }
 
-    if (opengl_shader_load(&tiles_hm_shader->header, vast_tile_texture_vertex_data, (s8 *)asset_fragment.data, state->api.io_print, gl))
+    if (opengl_shader_load(&tiles_hm_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, state->api.io_print, gl))
     {
         tiles_hm_shader->loc_tile_offset = gl->glGetUniformLocation(tiles_hm_shader->header.program, "u_tile_offset");
         tiles_hm_shader->loc_tile_size = gl->glGetUniformLocation(tiles_hm_shader->header.program, "u_tile_size");
@@ -173,14 +164,15 @@ VAST_API void vast_tile_shader_normalmap_load(vast_platform_state *state, vast_s
 {
     vast_opengl_api *gl = &state->graphics.opengl;
 
+    vast_asset asset_vertex = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
     vast_asset asset_fragment = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_NORMALMAP);
 
-    if (!asset_fragment.data)
+    if (!asset_vertex.data || !asset_fragment.data)
     {
         return;
     }
 
-    if (opengl_shader_load(&tiles_nm_shader->header, vast_tile_texture_vertex_data, (s8 *)asset_fragment.data, state->api.io_print, gl))
+    if (opengl_shader_load(&tiles_nm_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, state->api.io_print, gl))
     {
         tiles_nm_shader->loc_tile_offset = gl->glGetUniformLocation(tiles_nm_shader->header.program, "u_tile_offset");
         tiles_nm_shader->loc_tile_size = gl->glGetUniformLocation(tiles_nm_shader->header.program, "u_tile_size");

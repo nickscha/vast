@@ -1,6 +1,6 @@
 #version 330 core
 
-in vec2 vUV;
+in vec2 v_uv;
 
 uniform sampler2D u_scene_tex;
 uniform vec3      iResolution;
@@ -63,16 +63,16 @@ void main()
 {   
     // FXAA
     vec2 texelSize = 1.0 / iResolution.xy;
-    vec3 col = fxaa(u_scene_tex, vUV, texelSize).rgb;
+    vec3 col = fxaa(u_scene_tex, v_uv, texelSize).rgb;
 
     // Vignette
-    vec2 vigUV = vUV * (1.0 - vUV.yx);
+    vec2 vigUV = v_uv * (1.0 - v_uv.yx);
     float vig = vigUV.x * vigUV.y * 15.0;
     vig = pow(clamp(vig, 0.0, 1.0), 0.25);
     col *= mix(1.0, vig, 0.25);          
 
     // Grain
-    col += grain(vUV, iTime) * 0.025;
+    col += grain(v_uv, iTime) * 0.025;
 
     // Cinematic Letterbox
     float targetAspect  = 2.39; // 21:9
@@ -82,13 +82,13 @@ void main()
     float ease          = t * t * (3.0 - 2.0 * t);
     float barHeight     = maxBarHeight * (1.0 - ease);
 
-    if (vUV.y < barHeight || vUV.y > 1.0 - barHeight) 
+    if (v_uv.y < barHeight || v_uv.y > 1.0 - barHeight) 
     {
         col = vec3(0.0);
     }
 
     FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
   
-    //vec3 col = texture(u_scene_tex, vUV).rgb;
+    //vec3 col = texture(u_scene_tex, v_uv).rgb;
     //FragColor = vec4(col, 1.0);
 }

@@ -31,24 +31,6 @@ static shader_post_processing post_processing_shader = {0};
 static u32 post_processing_color_texture;
 static u32 post_processing_vao;
 
-static s8 *post_processing_shader_vertex_code =
-    "#version 330 core\n"
-    "\n"
-    "out vec2 vUV;\n"
-    "\n"
-    "const vec2 verts[3] = vec2[](\n"
-    "    vec2(-1.0, -1.0),\n"
-    "    vec2( 3.0, -1.0),\n"
-    "    vec2(-1.0,  3.0)\n"
-    ");\n"
-    "\n"
-    "void main()\n"
-    "{\n"
-    "    vec2 p = verts[gl_VertexID];\n"
-    "    vUV = p * 0.5 + 0.5;\n"
-    "    gl_Position = vec4(p, 1.0, 1.0);\n"
-    "}";
-
 /* #############################################################################
  * # [SECTION] Post Processing Renderer
  * #############################################################################
@@ -86,14 +68,15 @@ VAST_API void vast_post_render_begin(vast_platform_state *platform_state, vast_s
 
         /* Load shader */
         {
+            vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
             vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_POST);
 
-            if (!asset_fragment.data)
+            if (!asset_vertex.data || !asset_fragment.data)
             {
                 return;
             }
 
-            if (opengl_shader_load(&post_processing_shader.header, post_processing_shader_vertex_code, (s8 *)asset_fragment.data, platform_state->api.io_print, gl))
+            if (opengl_shader_load(&post_processing_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, platform_state->api.io_print, gl))
             {
                 post_processing_shader.loc_scene_texture = gl->glGetUniformLocation(post_processing_shader.header.program, "u_scene_tex");
                 post_processing_shader.loc_iResolution = gl->glGetUniformLocation(post_processing_shader.header.program, "iResolution");
