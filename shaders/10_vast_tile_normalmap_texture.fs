@@ -4,15 +4,15 @@ in vec2 v_uv;
 
 layout(location = 0) out vec3 outNormal;
 
-uniform vec2  u_tile_offset;  /* where the tile starts                   */
-uniform float u_tile_size;    /* size of a tile (e.g 256.0f world units) */
-uniform float u_texture_size; /* size of the output normal map           */
-uniform sampler2D u_stamp_map; /* the terrain modification stamp map      */
-uniform float u_stamp_core_size;
+uniform vec2      u_tile_offset;  /* where the tile starts                   */
+uniform float     u_tile_size;    /* size of a tile (e.g 256.0f world units) */
+uniform float     u_texture_size; /* size of the output normal map           */
+uniform sampler2D u_stamp_map;    /* the terrain modification stamp map      */
+uniform float     u_stamp_core_size;
 
 #define HASHSCALE1 0.1031
 
-const vec2 add = vec2(1.0, 0.0);
+const vec2 add      = vec2(1.0, 0.0);
 const mat2 rotate2D = mat2(1.3623, 1.7531, -1.7131, 1.4623);
 
 float Hash12(vec2 p)
@@ -44,7 +44,7 @@ float Terrain(vec2 p)
     w = 66.0 * w * w;
 
     /* 6 octaves which the low res heightmap use */
-    for(int i = 0; i < 6; i++)
+    for(int i = 0; i < 6; ++i)
     {
         float n = Noise(pos);
         
@@ -59,7 +59,7 @@ float Terrain(vec2 p)
     f  += ff * ff * 280.0 - 5.0;
 
     /* add 6 more octaves of detail for high res normal map */
-	for (int i = 0; i < 6; i++)
+	for (int i = 0; i < 6; ++i)
 	{
 		f  += w * Noise(pos);
 		w   = -w * 0.4;
@@ -81,9 +81,9 @@ vec2 StampUV(vec2 tile_uv)
 float SampleStampSmooth(sampler2D tex, vec2 uv)
 {
     vec2 tex_size = vec2(textureSize(tex, 0));
-    vec2 tc = uv * tex_size - vec2(0.5);
-    vec2 f = fract(tc);
-    vec2 base = floor(tc);
+    vec2 tc       = uv * tex_size - vec2(0.5);
+    vec2 f        = fract(tc);
+    vec2 base     = floor(tc);
 
     vec2 f2 = f * f;
     vec2 f3 = f2 * f;
@@ -93,13 +93,14 @@ float SampleStampSmooth(sampler2D tex, vec2 uv)
     vec2 w2 = -1.5 * f3 + 2.0 * f2 + 0.5 * f;
     vec2 w3 =  0.5 * f3 - 0.5 * f2;
 
-    float sum = 0.0;
+    float sum  = 0.0;
     float wsum = 0.0;
 
-    for (int y = -1; y <= 2; y++)
+    for (int y = -1; y <= 2; ++y)
     {
         float wy = (y == -1) ? w0.y : (y == 0) ? w1.y : (y == 1) ? w2.y : w3.y;
-        for (int x = -1; x <= 2; x++)
+
+        for (int x = -1; x <= 2; ++x)
         {
             float wx = (x == -1) ? w0.x : (x == 0) ? w1.x : (x == 1) ? w2.x : w3.x;
             float w = wx * wy;

@@ -4,26 +4,29 @@ in vec2 vUV;
 
 out vec4 FragColor;
 
-uniform vec3   iResolution;
-uniform float  iTime;
-uniform vec3   cameraPos;
-uniform mat3   cameraBasis; /* right, up, forward */
-uniform vec3   sunDir;
+uniform vec3      iResolution;
+uniform float     iTime;
+uniform vec3      cameraPos;
+uniform mat3      cameraBasis; /* right, up, forward */
+uniform vec3      sunDir;
 uniform sampler2D u_noisemap; // tileable noise texture: R=macro, G=coarse, B=fine, A=micro
 
 const vec3  wind_dir    = vec3(1.0, 0.0, 1.0);   
 const float wind_speed  = 30.0;
 const float cloudHeight = 1200.0;
 
-float hash3D(vec3 p) {
+float hash3D(vec3 p) 
+{
     return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453123);
 }
 
-float hash(vec2 p) {
+float hash(vec2 p) 
+{
     return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
-vec4 getClouds(vec3 ro, vec3 rd) {
+vec4 getClouds(vec3 ro, vec3 rd) 
+{
     if (rd.y < 0.001) return vec4(0.0);
 
     float dayVisibility = smoothstep(-0.1, 0.2, sunDir.y);
@@ -90,7 +93,8 @@ vec3 getNightSky(vec3 rd, vec3 skyBg, float nightAmount)
     float skyLuma = dot(skyBg, vec3(0.2126, 0.7152, 0.0722));
     float visibility = nightAmount * horizonFade * clamp(1.0 - skyLuma * 4.0, 0.0, 1.0);
     
-    if (visibility <= 0.001) {
+    if (visibility <= 0.001) 
+    {
         return vec3(0.0);
     }
 

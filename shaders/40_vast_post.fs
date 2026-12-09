@@ -31,14 +31,15 @@ vec4 fxaa(sampler2D tex, vec2 uv, vec2 texelSz)
     float lumaMin = min(lumaCC, min(min(luma00, luma10), min(luma01, luma11)));
     float lumaMax = max(lumaCC, max(max(luma00, luma10), max(luma01, luma11)));
     
-    float lumaRange = lumaMax - lumaMin;
+    float lumaRange     = lumaMax - lumaMin;
     float lumaThreshold = max(0.05, lumaMax * 0.12);
     
-    if (lumaRange < lumaThreshold) {
+    if (lumaRange < lumaThreshold) 
+    {
         return vec4(rgbCC, 1.0);
     }
 
-    vec2 dir = vec2((luma01 + luma11) - (luma00 + luma10), (luma00 + luma01) - (luma10 + luma11));
+    vec2  dir       = vec2((luma01 + luma11) - (luma00 + luma10), (luma00 + luma01) - (luma10 + luma11));
     float dirReduce = max((luma00 + luma10 + luma01 + luma11) * reduce_mul, reduce_min);
 
     float rcpDir = 1.0 / (min(abs(dir.x), abs(dir.y)) + dirReduce);
@@ -74,14 +75,15 @@ void main()
     col += grain(vUV, iTime) * 0.025;
 
     // Cinematic Letterbox
-    float targetAspect = 2.39; // 21:9
+    float targetAspect  = 2.39; // 21:9
     float currentAspect = iResolution.x / iResolution.y;
-    float maxBarHeight = max(0.0, (1.0 - (currentAspect / targetAspect)) * 0.5);
-    float t = clamp((iTime - 5.0) / 3.0, 0.0, 1.0);
-    float ease = t * t * (3.0 - 2.0 * t);
-    float barHeight = maxBarHeight * (1.0 - ease);
+    float maxBarHeight  = max(0.0, (1.0 - (currentAspect / targetAspect)) * 0.5);
+    float t             = clamp((iTime - 5.0) / 3.0, 0.0, 1.0);
+    float ease          = t * t * (3.0 - 2.0 * t);
+    float barHeight     = maxBarHeight * (1.0 - ease);
 
-    if (vUV.y < barHeight || vUV.y > 1.0 - barHeight) {
+    if (vUV.y < barHeight || vUV.y > 1.0 - barHeight) 
+    {
         col = vec3(0.0);
     }
 

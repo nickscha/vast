@@ -29,7 +29,8 @@ void main()
     float height = texelFetch(u_heightmap, ivec3(v_x, v_z, int(a_instance_data.x)), 0).r;
 
     // LOD High to Low: Slowly transition from coarse mesh to finer version
-    if (a_instance_data.z < 1.0) {
+    if (a_instance_data.z < 1.0) 
+    {
         int coarse_x1 = (v_x / 2) * 2;
         int coarse_x2 = min(coarse_x1 + 2, int(u_grid_res - 1));
         

@@ -1,14 +1,14 @@
 // Creates tileable noise which is used for macro -> mirco materials
 #version 330 core
 
-in vec2 v_uv;
+in  vec2 v_uv;
 out vec4 FragColor;
 
-const int   MACRO_PERIOD     = 2;
-const int   MACRO_OCTAVES    = 2;
-const float MACRO_LACUNARITY = 2.0;
-const float MACRO_GAIN       = 0.55;
-const int   MACRO_SEED       = 101;
+const int   MACRO_PERIOD      = 2;
+const int   MACRO_OCTAVES     = 2;
+const float MACRO_LACUNARITY  = 2.0;
+const float MACRO_GAIN        = 0.55;
+const int   MACRO_SEED        = 101;
 
 const int   COARSE_PERIOD     = 8;
 const int   COARSE_OCTAVES    = 3;
@@ -16,17 +16,17 @@ const float COARSE_LACUNARITY = 2.0;
 const float COARSE_GAIN       = 0.50;
 const int   COARSE_SEED       = 202;
 
-const int   FINE_PERIOD     = 32;
-const int   FINE_OCTAVES    = 3;
-const float FINE_LACUNARITY = 2.0;
-const float FINE_GAIN       = 0.50;
-const int   FINE_SEED       = 303;
+const int   FINE_PERIOD       = 32;
+const int   FINE_OCTAVES      = 3;
+const float FINE_LACUNARITY   = 2.0;
+const float FINE_GAIN         = 0.50;
+const int   FINE_SEED         = 303;
 
-const int   MICRO_PERIOD     = 64;
-const int   MICRO_OCTAVES    = 1;
-const float MICRO_LACUNARITY = 2.0;
-const float MICRO_GAIN       = 0.45;
-const int   MICRO_SEED       = 404;
+const int   MICRO_PERIOD      = 64;
+const int   MICRO_OCTAVES     = 1;
+const float MICRO_LACUNARITY  = 2.0;
+const float MICRO_GAIN        = 0.45;
+const int   MICRO_SEED        = 404;
 
 float periodicHash21(ivec2 cell, int period, int seed) 
 {
@@ -68,7 +68,8 @@ float sampleLayer(vec2 uv, int basePeriod, int octaves, float lacunarity, float 
     int period = max(1, basePeriod);
     int oct = clamp(octaves, 1, 8);
 
-    if (oct == 1) {
+    if (oct == 1) 
+    {
         return tileableValueNoise(uv, period, seed);
     }
 
@@ -77,7 +78,7 @@ float sampleLayer(vec2 uv, int basePeriod, int octaves, float lacunarity, float 
     float norm = 0.0;
     float freqScale = 1.0;
 
-    for (int o = 0; o < oct; o++) 
+    for (int o = 0; o < oct; ++o) 
     {
         int octavePeriod = max(1, int(round(float(period) * freqScale)));
         sum += amp * tileableValueNoise(uv, octavePeriod, seed + o * 7919);

@@ -18,7 +18,7 @@ void main()
 
     ndc.y = -ndc.y;
 
-     // rectangle solid fill
+    // rectangle solid fill
     if (a_glyph_index == 424242u)
     {
         v_isSolid = 1u;
@@ -30,9 +30,9 @@ void main()
         float row = float(15u - (a_glyph_index >> 4u));
 
         v_isSolid = 0u;
-        v_uv = (vec2(col, row) + vec2(corner.x, 1.0 - corner.y)) / 16.0;
+        v_uv      = (vec2(col, row) + vec2(corner.x, 1.0 - corner.y)) / 16.0;
     }
 
-    v_color = a_color;
+    v_color     = a_color;
     gl_Position = vec4(ndc, 0.0, 1.0);
 }

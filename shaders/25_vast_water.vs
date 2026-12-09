@@ -41,7 +41,8 @@ void main()
     {
         float edgeDist = min(min(a_uv.x, 1.0 - a_uv.x), min(a_uv.y, 1.0 - a_uv.y));
         float edgeFade = smoothstep(0.0, 0.05, edgeDist);
-        waveH    = calcSurfaceWave(world_pos, iTime) * edgeFade;
+        
+        waveH = calcSurfaceWave(world_pos, iTime) * edgeFade;
     }
 
     v_texture_array_layer = a_instance_data.x;

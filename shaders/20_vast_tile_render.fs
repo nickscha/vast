@@ -25,12 +25,14 @@ const vec3  wind_dir    = vec3(1.0, 0.0, 1.0);
 const float wind_speed  = 30.0;
 const float cloudHeight = 1200.0;
 
-float hash(int n) {
+float hash(int n) 
+{
     n = (n << 13) ^ n;
     return float((n * (n * n * 15731 + 789221) + 1376312589) & 0x7fffffff) / 2147483647.0;
 }
 
-vec3 hsv2rgb(vec3 c) {
+vec3 hsv2rgb(vec3 c) 
+{
     vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
     vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
     return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
@@ -83,7 +85,8 @@ vec3 getFogColor(vec3 rd)
     return sky;
 }
 
-float getCloudShadow(vec3 pos, vec3 sun_dir, float time) {
+float getCloudShadow(vec3 pos, vec3 sun_dir, float time) 
+{
     if (sun_dir.y < 0.15) return 1.0;
 
     float safeSunY = max(sun_dir.y, 0.05);
@@ -215,8 +218,8 @@ vec3 getMaterial(float height, float slope, out vec3 outRock, out float outSnowB
     /* rock is default */
     float rockWeight = clamp(1.0 - max(sandWeight, max(grassBlend, snowBlend)), 0.0, 1.0);
 
-    vec3 mate    = vec3(0.0);
-    outRock = vec3(0.0);
+    vec3 mate = vec3(0.0);
+    outRock   = vec3(0.0);
 
     /* calculate material only when needed */
     if (rockWeight > 0.001)
@@ -259,7 +262,7 @@ void main()
     float snowBlend  = 0.0;
     vec3 mate        = getMaterial(height, slope, matRock, snowBlend);
 
-    float dayAmount = clamp(sunDir.y * 0.5 + 0.5, 0.0, 1.0);
+    float dayAmount    = clamp(sunDir.y * 0.5 + 0.5, 0.0, 1.0);
     float sunsetAmount = exp(-abs(sunDir.y) * 7.0);
 
     vec3 sDir = sunDir;
@@ -267,22 +270,24 @@ void main()
 
     float wrap = 0.2; 
     float sunDif = max(dot(normal, sDir) + wrap, 0.0) / (1.0 + wrap);
+
     sunDif = pow(sunDif, 1.5); 
     
     float moonDif = max(dot(normal, mDir), 0.0);
 
     // make sun facing material sligthly warmer
     float sunFacing = sunDif * sunDif;
+
     mate *= 1.0 + sunFacing * 0.08;
 
-    vec3 sunLightCol = mix(vec3(1.30, 1.15, 0.90), vec3(1.0, 0.45, 0.20), sunsetAmount);
+    vec3 sunLightCol  = mix(vec3(1.30, 1.15, 0.90), vec3(1.0, 0.45, 0.20), sunsetAmount);
     vec3 moonLightCol = vec3(0.08, 0.12, 0.18); 
 
     vec3 zenith = mix(vec3(0.005, 0.010, 0.020), vec3(0.08, 0.30, 0.80), dayAmount);
     zenith = mix(zenith, vec3(0.70, 0.25, 0.35), sunsetAmount);
 
-    float skyDome = smoothstep(-0.2, 0.2, normal.y);
-    float bounce = max(dot(normal, vec3(-sDir.x, 0.0, -sDir.z)), 0.0);
+    float skyDome  = smoothstep(-0.2, 0.2, normal.y);
+    float bounce   = max(dot(normal, vec3(-sDir.x, 0.0, -sDir.z)), 0.0);
     float cavityAO = smoothstep(-0.2, 0.8, normal.y);
 
     float cloudShadow = getCloudShadow(v_worldPos, sDir, iTime);
@@ -293,16 +298,17 @@ void main()
 
     vec3 light = vec3(0.0);
 
-    light += sunDif * fakeShadow * sunLightCol * cloudShadow; 
+    light += sunDif  * fakeShadow * sunLightCol * cloudShadow; 
     light += moonDif * moonLightCol;
     light += skyDome * zenith * 0.6 * cavityAO;
-    light += bounce * zenith * 0.2;
+    light += bounce  * zenith * 0.2;
 
     /* Ground bounce coloring */
-    float up = max(normal.y, 0.0);
-    float down = max(-normal.y, 0.0);
-    vec3 skyLight = mix(vec3(0.03, 0.035, 0.04), zenith, up);
-    vec3 groundBounce = vec3(0.025, 0.018, 0.012) * down;
+    float up           = max(normal.y, 0.0);
+    float down         = max(-normal.y, 0.0);
+    vec3  skyLight     = mix(vec3(0.03, 0.035, 0.04), zenith, up);
+    vec3  groundBounce = vec3(0.025, 0.018, 0.012) * down;
+
     light += skyLight * 0.6;
     light += groundBounce;
 
@@ -311,27 +317,29 @@ void main()
     float dist = length(cameraToFragment);
 
     // Specular highlighting
-    vec3 viewDir = -rayDir;
-    vec3 halfVector = normalize(sDir + viewDir);
+    vec3  viewDir    = -rayDir;
+    vec3  halfVector = normalize(sDir + viewDir);
     float specAmount = pow(max(dot(normal, halfVector), 0.0), 16.0); // 16.0 = shininess
-    float rockSpec = matRock.r * 0.5;
-    float snowSpec = snowBlend * 0.8;
-    float totalSpec = mix(rockSpec, snowSpec, snowBlend);
+    float rockSpec   = matRock.r * 0.5;
+    float snowSpec   = snowBlend * 0.8;
+    float totalSpec  = mix(rockSpec, snowSpec, snowBlend);
+    
     light += specAmount * totalSpec * sunLightCol * cloudShadow;
     
     // Fog calculation
-    vec3 fogCol = getFogColor(rayDir);
-    float distFog = 1.0 - exp(-dist * 0.00015);
+    vec3  fogCol    = getFogColor(rayDir);
+    float distFog   = 1.0 - exp(-dist * 0.00015);
     float heightFog = exp(-v_worldPos.y * 0.015);
-    float totalFog = clamp(distFog * heightFog, 0.0, 1.0);
+    float totalFog  = clamp(distFog * heightFog, 0.0, 1.0);
 
     vec3 col = mate * light;
 
     col = mix(col, fogCol, totalFog);
 
     // Far terrain less saturated
-    float distant = smoothstep(100.0, 500.0, dist);
-    float luminance =  dot(col, vec3(0.299, 0.587, 0.114));
+    float distant   = smoothstep(100.0, 500.0, dist);
+    float luminance = dot(col, vec3(0.299, 0.587, 0.114));
+    
     col = mix(col, vec3(luminance), distant * 0.15);
 
     // Tone mapping & Gamma collection
@@ -339,20 +347,30 @@ void main()
     col = col / (col + vec3(1.0));
     col = pow(col, vec3(0.4545));
 
-    if (u_visualization_mode == 0) {
+    if (u_visualization_mode == 0) 
+    {
         FragColor = vec4(col, 1.0);
-    } else if (u_visualization_mode  == 1) {
+    } 
+    else if (u_visualization_mode  == 1) 
+    {
         FragColor = vec4(normal * 0.5 + 0.5, 1.0); /* map normal to 0 - 1 range */
-    }  else if (u_visualization_mode == 2) {
+    }  
+    else if (u_visualization_mode == 2) 
+    {
         FragColor = v_is_dirty_pass > 0.5 ? vec4(1.0, 0.1, 0.1, 1.0) : vec4(col, 1.0);
-    }  else if (u_visualization_mode == 3) {
+    }  
+    else if (u_visualization_mode == 3) 
+    {
         FragColor = vec4(cloudShadow, cloudShadow, cloudShadow, 1.0);
-    } else if (u_visualization_mode == 4) {
-        float hue = hash(gl_PrimitiveID + 42);
-        vec3 hsv = vec3(hue, 0.70, 0.85);
-        vec3 color = hsv2rgb(hsv);
+    } 
+    else if (u_visualization_mode == 4) 
+    {
+        float hue   = hash(gl_PrimitiveID + 42);
+        vec3  hsv   = vec3(hue, 0.70, 0.85);
+        vec3  color = hsv2rgb(hsv);
 
-        if(v_is_dirty_pass > 0.5) {
+        if(v_is_dirty_pass > 0.5) 
+        {
             color.r = 1.0;
         }
 
