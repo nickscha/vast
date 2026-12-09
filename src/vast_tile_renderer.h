@@ -84,6 +84,7 @@ typedef struct vast_tile_shader_water
     i32 loc_view_projection;
     i32 loc_heightmap;
     i32 loc_normalmap;
+    i32 loc_noisemap;
     i32 loc_texture_array_layer;
     i32 loc_water_level;
     i32 loc_tile_size;
@@ -244,6 +245,7 @@ VAST_API void vast_tile_shader_water_load(vast_platform_state *state, vast_state
         water_shader->loc_view_projection = gl->glGetUniformLocation(water_shader->header.program, "u_vp");
         water_shader->loc_heightmap = gl->glGetUniformLocation(water_shader->header.program, "u_heightmap");
         water_shader->loc_normalmap = gl->glGetUniformLocation(water_shader->header.program, "u_normalmap");
+        water_shader->loc_noisemap = gl->glGetUniformLocation(water_shader->header.program, "u_noisemap");
         water_shader->loc_texture_array_layer = gl->glGetUniformLocation(water_shader->header.program, "u_texture_array_layer");
         water_shader->loc_water_level = gl->glGetUniformLocation(water_shader->header.program, "u_water_level");
         water_shader->loc_tile_size = gl->glGetUniformLocation(water_shader->header.program, "u_tile_size");
@@ -1234,6 +1236,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             gl->glUniform3f(water_shader.loc_sun_dir, state->sun_direction.x, state->sun_direction.y, state->sun_direction.z);
             gl->glUniform3f(water_shader.loc_camera, state->camera.position.x, state->camera.position.y, state->camera.position.z);
             gl->glUniform1i(water_shader.loc_heightmap, 0);
+            gl->glUniform1i(water_shader.loc_noisemap, 1);
 
             /* Enable alpha blending for transparent water */
             gl->glEnable(GL_BLEND);
@@ -1289,6 +1292,9 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
                 gl->glActiveTexture(GL_TEXTURE0);
                 gl->glBindTexture(GL_TEXTURE_2D_ARRAY, lod_heightmap_arrays[lod]);
+
+                gl->glActiveTexture(GL_TEXTURE1);
+                gl->glBindTexture(GL_TEXTURE_2D, state->texture_id_noisemap);
 
                 gl->glBindBuffer(GL_ARRAY_BUFFER, lod_instance_vbos[lod]);
                 gl->glBufferSubData(GL_ARRAY_BUFFER, 0, instance_count * (i32)sizeof(vast_tile_instance_data), instance_buffer);
