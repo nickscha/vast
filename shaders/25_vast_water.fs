@@ -183,16 +183,20 @@ float waterWaveField(vec2 xz, float time, float detailFade)
 
 vec3 getAnimatedWaterNormal(vec2 xz, float time, float dist)
 {
-    float detailFade = 1.0 - smoothstep(25.0, 260.0, dist);
-    float normalFade = 1.0 - smoothstep(80.0, 600.0, dist);
-    float eps        = max(0.08, dist * 0.0025);
+    float detailFade = 1.0 - smoothstep(15.0, 140.0, dist);
+    float normalFade = 1.0 - smoothstep(50.0, 380.0, dist);
+
+    float eps = max(0.25, dist * 0.008);
 
     float hC = waterWaveField(xz, time, detailFade);
     float hX = waterWaveField(xz + vec2(eps, 0.0), time, detailFade);
     float hZ = waterWaveField(xz + vec2(0.0, eps), time, detailFade);
 
-    float strength = mix(0.45, 0.12, smoothstep(10.0, 180.0, dist)) * normalFade;
-    return normalize(vec3((hC - hX) * strength / eps, 1.0, (hC - hZ) * strength / eps));
+    float strength = mix(0.42, 0.08, smoothstep(10.0, 160.0, dist)) * normalFade;
+    float nx = clamp((hC - hX) * strength / eps, -0.60, 0.60);
+    float nz = clamp((hC - hZ) * strength / eps, -0.60, 0.60);
+
+    return normalize(vec3(nx, 1.0, nz));
 }
 
 void main()
@@ -200,11 +204,15 @@ void main()
     if (v_is_skirt > 0.001)
     {
         discard;
+
     }
+    vec3 cameraToFrag   = v_worldPos - iCamera;
+    float dist          = length(cameraToFrag);
 
     float terrainHeight = sampleSmoothHeight(u_heightmap, v_uv, v_texture_array_layer, u_texture_size);
     float waterDepth    = v_worldPos.y - terrainHeight;
-    float shoreWarp     = (noise2D(v_worldPos.xz * 0.14 + vec2(iTime * 0.18, -iTime * 0.14)) - 0.5) * 0.85;
+    float shoreFade     = 1.0 - smoothstep(40.0, 220.0, dist);
+    float shoreWarp     = (noise2D(v_worldPos.xz * 0.14 + vec2(iTime * 0.18, -iTime * 0.14)) - 0.5) * 0.85 * shoreFade;
     float perturbedDep  = waterDepth + shoreWarp;
 
     if (perturbedDep <= 0.0)
@@ -212,8 +220,6 @@ void main()
         discard;
     }
 
-    vec3 cameraToFrag = v_worldPos - iCamera;
-    float dist        = length(cameraToFrag);
     vec3 rayDir       = cameraToFrag / max(dist, 0.0001);
     vec3 viewDir      = -rayDir;
     vec3 sDir         = normalize(sunDir);
@@ -234,7 +240,7 @@ void main()
     float shoreBand  = (1.0 - smoothstep(0.05, 1.6, perturbedDep)) * (0.45 + 0.55 * fNoise);
     float lapBand    = (1.0 - smoothstep(0.4, 2.6, perturbedDep)) * smoothstep(0.55, 0.92, rippleRing * (0.5 + 0.7 * fNoise));
     float crestFoam  = smoothstep(0.18, 0.42, v_waveHeight) * smoothstep(0.58, 0.85, fNoise) * smoothstep(0.5, 2.5, waterDepth) * 0.35;
-    float foamFade   = 1.0 - smoothstep(120.0, 550.0, dist);
+    float foamFade   = 1.0 - smoothstep(120.0, 340.0, dist);
     float foamMask   = clamp((shoreBand + lapBand * 0.75 + crestFoam) * foamFade, 0.0, 1.0);
 
     mate = mix(mate, foamColor, foamMask);
