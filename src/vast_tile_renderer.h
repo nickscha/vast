@@ -127,7 +127,7 @@ VAST_API void vast_tile_shader_noisemap_load(vast_platform_state *state, vast_st
 {
     vast_opengl_api *gl = &state->graphics.opengl;
 
-    vast_asset asset_fragment = vast_assets_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_NOISEMAP);
+    vast_asset asset_fragment = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_NOISEMAP);
 
     if (!asset_fragment.data)
     {
@@ -148,7 +148,7 @@ VAST_API void vast_tile_shader_heightmap_load(vast_platform_state *state, vast_s
 {
     vast_opengl_api *gl = &state->graphics.opengl;
 
-    vast_asset asset_fragment = vast_assets_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_HEIGHTMAP);
+    vast_asset asset_fragment = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_HEIGHTMAP);
 
     if (!asset_fragment.data)
     {
@@ -173,7 +173,7 @@ VAST_API void vast_tile_shader_normalmap_load(vast_platform_state *state, vast_s
 {
     vast_opengl_api *gl = &state->graphics.opengl;
 
-    vast_asset asset_fragment = vast_assets_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_NORMALMAP);
+    vast_asset asset_fragment = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_NORMALMAP);
 
     if (!asset_fragment.data)
     {
@@ -198,8 +198,8 @@ VAST_API void vast_tile_shader_final_load(vast_platform_state *state, vast_state
 {
     vast_opengl_api *gl = &state->graphics.opengl;
 
-    vast_asset asset_vertex = vast_assets_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_TILE_RENDER);
-    vast_asset asset_fragment = vast_assets_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_TILE_RENDER);
+    vast_asset asset_vertex = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_TILE_RENDER);
+    vast_asset asset_fragment = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_TILE_RENDER);
 
     if (!asset_vertex.data || !asset_fragment.data)
     {
@@ -236,8 +236,8 @@ VAST_API void vast_tile_shader_water_load(vast_platform_state *state, vast_state
 {
     vast_opengl_api *gl = &state->graphics.opengl;
 
-    vast_asset asset_vertex = vast_assets_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_WATER);
-    vast_asset asset_fragment = vast_assets_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_WATER);
+    vast_asset asset_vertex = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_WATER);
+    vast_asset asset_fragment = vast_asset_get(state, &vstate->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_WATER);
 
     if (!asset_vertex.data || !asset_fragment.data)
     {

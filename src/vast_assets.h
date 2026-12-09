@@ -131,11 +131,15 @@ VAST_API u8 vast_asset_load(vast_platform_state *platform_state, vast_platform_m
  * # [SECTION] Asset API
  * #############################################################################
  */
-VAST_API vast_asset vast_assets_get(vast_platform_state *platform_state, vast_platform_memory *memory_region, vast_asset_id asset_id)
+VAST_API vast_asset vast_asset_get(vast_platform_state *platform_state, vast_platform_memory *memory_region, vast_asset_id asset_id)
 {
     vast_platform_api *api = &platform_state->api;
 
-    vast_asset asset = vast_assets[asset_id];
+    vast_asset asset;
+
+    VAST_ASSERT(asset_id < VAST_ASSET_ID_COUNT);
+
+    asset = vast_assets[asset_id];
 
     if (vast_asset_load(platform_state, memory_region, &asset))
     {

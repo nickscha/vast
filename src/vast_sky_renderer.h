@@ -64,7 +64,7 @@ VAST_API void vast_sky_render(vast_platform_state *platform_state, vast_state *s
             "    gl_Position = vec4(p, 1.0, 1.0);\n"
             "}";
 
-        vast_asset asset = vast_assets_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_SKY);
+        vast_asset asset = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_SKY);
 
         if (!asset.data)
         {

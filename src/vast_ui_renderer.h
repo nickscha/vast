@@ -400,9 +400,9 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
 
     if (!ui_initialized)
     {
-        vast_asset asset_vertex = vast_assets_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_UI);
-        vast_asset asset_fragment = vast_assets_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_UI);
-        vast_asset asset_font = vast_assets_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_FONT);
+        vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_UI);
+        vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_UI);
+        vast_asset asset_font = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_FONT);
 
 #define INSTANCE_DATA_COUNT 2048
         static vast_ui_instance_data instance_data[INSTANCE_DATA_COUNT];
