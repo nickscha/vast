@@ -5,10 +5,10 @@
  * # [SECTION] Dependencies
  * #############################################################################
  */
-#include "vast_types.h"          /* Basic types (u8, u32, ...)  */
-#include "vast.h"                /* Platform State              */
-#include "vast_string_builder.h" /* String parsing              */
-#include "vast_opengl.h"         /* OpenGL functions            */
+#include "vast_types.h"  /* Basic types (u8, u32, ...)  */
+#include "vast.h"        /* Platform State              */
+#include "vast_state.h"  /* Platform State              */
+#include "vast_opengl.h" /* OpenGL functions            */
 
 /* #############################################################################
  * # [SECTION] Structs and Data
@@ -57,14 +57,16 @@ static s8 *vast_screen_recording_shader_fragment =
  * #############################################################################
  */
 VAST_API void vast_screen_recording_render(
-    vast_platform_state *state,
+    vast_platform_state *platform_state,
     u8 *framebuffer)
 {
     static u8 screen_recording_initialized = 0;
     static vast_screen_recording_shader recording_shader = {0};
     static u32 screeen_recording_vao;
 
-    vast_opengl_api *gl = &state->graphics.opengl;
+    vast_opengl_api *gl = &platform_state->graphics.opengl;
+
+    (void)vast_vec3_up;
 
     if (!screen_recording_initialized)
     {
@@ -73,7 +75,7 @@ VAST_API void vast_screen_recording_render(
         gl->glBindVertexArray(screeen_recording_vao);
 
         /* Load recording shader */
-        if (opengl_shader_load(&recording_shader.header, vast_screen_recording_shader_vertex, vast_screen_recording_shader_fragment, state->api.io_print, gl))
+        if (opengl_shader_load(platform_state, &recording_shader.header, vast_screen_recording_shader_vertex, vast_screen_recording_shader_fragment))
         {
             recording_shader.loc_iResolution = gl->glGetUniformLocation(recording_shader.header.program, "iRes");
             recording_shader.loc_iTime = gl->glGetUniformLocation(recording_shader.header.program, "iTime");
@@ -85,12 +87,12 @@ VAST_API void vast_screen_recording_render(
     }
 
     /* Readback current image pixels to CPU */
-    gl->glReadPixels(0, 0, (i32)state->window.width, (i32)state->window.height, GL_RGB, GL_UNSIGNED_BYTE, framebuffer);
+    gl->glReadPixels(0, 0, (i32)platform_state->window.width, (i32)platform_state->window.height, GL_RGB, GL_UNSIGNED_BYTE, framebuffer);
 
     /* Render recording indicator */
     gl->glUseProgram(recording_shader.header.program);
-    gl->glUniform3f(recording_shader.loc_iResolution, (f32)state->window.width, (f32)state->window.height, 1.0f);
-    gl->glUniform1f(recording_shader.loc_iTime, (f32)state->timing.time_elapsed);
+    gl->glUniform3f(recording_shader.loc_iResolution, (f32)platform_state->window.width, (f32)platform_state->window.height, 1.0f);
+    gl->glUniform1f(recording_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);
     gl->glBindVertexArray(screeen_recording_vao);
     gl->glDrawArrays(GL_TRIANGLES, 0, 3);
 }

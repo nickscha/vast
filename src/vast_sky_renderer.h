@@ -15,23 +15,6 @@
 #include "vast_opengl.h"              /* OpenGL functions              */
 
 /* #############################################################################
- * # [SECTION] Structs and Data
- * #############################################################################
- */
-typedef struct shader_sky
-{
-    shader_header header;
-
-    i32 loc_iResolution;
-    i32 loc_iTime;
-    i32 loc_camera;
-    i32 loc_camera_basis;
-    i32 loc_sun_dir;
-    i32 loc_noisemap;
-
-} shader_sky;
-
-/* #############################################################################
  * # [SECTION] Sky Renderer
  * #############################################################################
  */
@@ -55,7 +38,7 @@ VAST_API void vast_sky_render(vast_platform_state *platform_state, vast_state *s
             return;
         }
 
-        if (opengl_shader_load(&sky_shader.header, (s8 *)asset_vertex.data, (s8 *)asset.data, platform_state->api.io_print, gl))
+        if (opengl_shader_load(platform_state, &sky_shader.header, (s8 *)asset_vertex.data, (s8 *)asset.data))
         {
             sky_shader.loc_iResolution = gl->glGetUniformLocation(sky_shader.header.program, "iResolution");
             sky_shader.loc_iTime = gl->glGetUniformLocation(sky_shader.header.program, "iTime");

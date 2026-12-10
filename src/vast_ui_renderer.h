@@ -17,20 +17,6 @@
 #include "vast_opengl.h"              /* OpenGL functions              */
 
 /* #############################################################################
- * # [SECTION] Structs and Data
- * #############################################################################
- */
-typedef struct vast_ui_shader
-{
-    shader_header header;
-
-    i32 loc_iResolution;
-    i32 loc_iTime;
-    i32 loc_texture_font;
-
-} vast_ui_shader;
-
-/* #############################################################################
  * # [SECTION] UI Renderer
  * #############################################################################
  */
@@ -466,7 +452,7 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
         ui_ctx.instances_size = INSTANCE_DATA_COUNT;
 
         /* Load Shader */
-        if (opengl_shader_load(&ui_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, platform_state->api.io_print, gl))
+        if (opengl_shader_load(platform_state, &ui_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
         {
             ui_shader.loc_iResolution = gl->glGetUniformLocation(ui_shader.header.program, "iResolution");
             ui_shader.loc_iTime = gl->glGetUniformLocation(ui_shader.header.program, "iTime");

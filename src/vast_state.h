@@ -12,6 +12,126 @@
 #include "vast_tiles.h"               /* Toroidal Tile data         */
 
 /* #############################################################################
+ * # [SECTION] Shader Structs
+ * #############################################################################
+ */
+typedef struct shader_header
+{
+    u32 created;
+    u32 program;
+    u8 had_failure;
+
+} shader_header;
+
+typedef struct vast_shader_noisemap
+{
+    shader_header header;
+
+} vast_shader_noisemap;
+
+typedef struct vast_tile_shader_heightmap
+{
+    shader_header header;
+
+    i32 loc_tile_offset;
+    i32 loc_tile_size;
+    i32 loc_texture_size;
+    i32 loc_stamp_map;
+    i32 loc_stamp_core_size;
+
+} vast_tile_shader_heightmap;
+
+typedef struct vast_tile_shader_normalmap
+{
+    shader_header header;
+
+    i32 loc_tile_offset;
+    i32 loc_tile_size;
+    i32 loc_texture_size;
+    i32 loc_stamp_map;
+    i32 loc_stamp_core_size;
+
+} vast_tile_shader_normalmap;
+
+typedef struct vast_tile_shader_final
+{
+    shader_header header;
+
+    i32 loc_tile_offset;
+    i32 loc_view_projection;
+    i32 loc_is_dirty;
+    i32 loc_heightmap;
+    i32 loc_normalmap;
+    i32 loc_noisemap;
+    i32 loc_texture_array_layer;
+    i32 loc_iResolution;
+    i32 loc_iTime;
+    i32 loc_iMouse;
+    i32 loc_camera;
+    i32 loc_sun_dir;
+    i32 loc_camera_view_dir;
+    i32 loc_tile_size;
+    i32 loc_grid_res;
+    i32 loc_visualization_mode;
+
+} vast_tile_shader_final;
+
+typedef struct vast_tile_shader_water
+{
+    shader_header header;
+
+    i32 loc_tile_offset;
+    i32 loc_view_projection;
+    i32 loc_heightmap;
+    i32 loc_normalmap;
+    i32 loc_noisemap;
+    i32 loc_texture_array_layer;
+    i32 loc_water_level;
+    i32 loc_tile_size;
+    i32 loc_grid_res;
+    i32 loc_iTime;
+    i32 loc_sun_dir;
+    i32 loc_camera;
+    i32 loc_texture_size;
+    i32 loc_lod;
+
+} vast_tile_shader_water;
+
+typedef struct shader_sky
+{
+    shader_header header;
+
+    i32 loc_iResolution;
+    i32 loc_iTime;
+    i32 loc_camera;
+    i32 loc_camera_basis;
+    i32 loc_sun_dir;
+    i32 loc_noisemap;
+
+} shader_sky;
+
+typedef struct shader_post_processing
+{
+    shader_header header;
+
+    i32 loc_scene_texture;
+    i32 loc_iResolution;
+    i32 loc_iTime;
+    i32 loc_sunScreenPos;
+
+} shader_post_processing;
+
+typedef struct vast_ui_shader
+{
+    shader_header header;
+
+    i32 loc_iResolution;
+    i32 loc_iTime;
+    i32 loc_texture_font;
+
+} vast_ui_shader;
+
+/* #############################################################################
  * # [SECTION] State Single source of truth
  * #############################################################################
  */
@@ -81,5 +201,112 @@ typedef struct vast_state
     f32 tile_world_size;
 
 } vast_state;
+
+/* #############################################################################
+ * # [SECTION] OpenGL Shader Compilation and Creation
+ * #############################################################################
+ */
+VAST_API i32 vast_opengl_shader_compile(vast_platform_state *platform_state, s8 *shaderCode, u32 shaderType)
+{
+    vast_opengl_api *opengl = &platform_state->graphics.opengl;
+
+    u32 shaderId = opengl->glCreateShader(shaderType);
+    i32 success;
+
+    opengl->glShaderSource(shaderId, 1, &shaderCode, 0);
+    opengl->glCompileShader(shaderId);
+    opengl->glGetShaderiv(shaderId, GL_COMPILE_STATUS, &success);
+
+    if (!success)
+    {
+        s8 vast_opengl_shader_info_log[1024];
+
+        opengl->glGetShaderInfoLog(shaderId, sizeof(vast_opengl_shader_info_log), 0, vast_opengl_shader_info_log);
+
+        platform_state->api.io_print("[opengl] shader compilation error:\n");
+        platform_state->api.io_print(vast_opengl_shader_info_log);
+        platform_state->api.io_print("\n");
+
+        return -1;
+    }
+
+    return (i32)shaderId;
+}
+
+VAST_API i32 vast_opengl_shader_create(vast_platform_state *platform_state, u32 *shader_program, s8 *shader_vertex_code, s8 *shader_fragment_code)
+{
+    vast_opengl_api *opengl = &platform_state->graphics.opengl;
+
+    i32 vertex_shader_id;
+    i32 fragment_shader_id;
+    i32 success;
+
+    vertex_shader_id = vast_opengl_shader_compile(platform_state, shader_vertex_code, GL_VERTEX_SHADER);
+
+    if (vertex_shader_id == -1)
+    {
+        return 0;
+    }
+
+    fragment_shader_id = vast_opengl_shader_compile(platform_state, shader_fragment_code, GL_FRAGMENT_SHADER);
+
+    if (fragment_shader_id == -1)
+    {
+        return 0;
+    }
+
+    *shader_program = opengl->glCreateProgram();
+    opengl->glAttachShader(*shader_program, (u32)vertex_shader_id);
+    opengl->glAttachShader(*shader_program, (u32)fragment_shader_id);
+    opengl->glLinkProgram(*shader_program);
+    opengl->glGetProgramiv(*shader_program, GL_LINK_STATUS, &success);
+    opengl->glDeleteShader((u32)vertex_shader_id);
+    opengl->glDeleteShader((u32)fragment_shader_id);
+
+    if (!success)
+    {
+        s8 vast_opengl_shader_info_log[1024];
+
+        opengl->glGetProgramInfoLog(*shader_program, sizeof(vast_opengl_shader_info_log), 0, vast_opengl_shader_info_log);
+
+        platform_state->api.io_print("[opengl] program creation error:\n");
+        platform_state->api.io_print(vast_opengl_shader_info_log);
+        platform_state->api.io_print("\n");
+
+        return 0;
+    }
+
+    return 1;
+}
+
+VAST_API u32 opengl_shader_load(vast_platform_state *platform_state, shader_header *shader, s8 *shader_code_vertex, s8 *shader_code_fragment)
+{
+    vast_opengl_api *opengl = &platform_state->graphics.opengl;
+
+    u32 new_program;
+
+    if (!vast_opengl_shader_create(platform_state, &new_program, shader_code_vertex, shader_code_fragment))
+    {
+        platform_state->api.io_print("[opengl] compile failed, keeping old shader is present\n");
+        shader->had_failure = 1;
+        return 0;
+    }
+
+    shader->had_failure = 0;
+
+    /* If there has been already a shader created delete the old one */
+    if (shader->created)
+    {
+        opengl->glDeleteProgram(shader->program);
+    }
+
+    shader->program = new_program;
+
+    opengl->glUseProgram(shader->program);
+
+    shader->created = 1;
+
+    return 1;
+}
 
 #endif /* VAST_STATE_H */

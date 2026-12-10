@@ -18,86 +18,11 @@
 #include "vast_geometry.h"            /* Calc. Grid with Skirts        */
 #include "vast_math_linear_algebra.h" /* Linear Algebra                */
 #include "vast_opengl_api.h"          /* OpenGL Flags                  */
-#include "vast_opengl.h"              /* TODO(nickscha): Only shader_header */
 
 /* #############################################################################
  * # [SECTION] Structs and Data
  * #############################################################################
  */
-typedef struct vast_shader_noisemap
-{
-    shader_header header;
-
-} vast_shader_noisemap;
-
-typedef struct vast_tile_shader_heightmap
-{
-    shader_header header;
-
-    i32 loc_tile_offset;
-    i32 loc_tile_size;
-    i32 loc_texture_size;
-    i32 loc_stamp_map;
-    i32 loc_stamp_core_size;
-
-} vast_tile_shader_heightmap;
-
-typedef struct vast_tile_shader_normalmap
-{
-    shader_header header;
-
-    i32 loc_tile_offset;
-    i32 loc_tile_size;
-    i32 loc_texture_size;
-    i32 loc_stamp_map;
-    i32 loc_stamp_core_size;
-
-} vast_tile_shader_normalmap;
-
-typedef struct vast_tile_shader_final
-{
-    shader_header header;
-
-    i32 loc_tile_offset;
-    i32 loc_view_projection;
-    i32 loc_is_dirty;
-    i32 loc_heightmap;
-    i32 loc_normalmap;
-    i32 loc_noisemap;
-    i32 loc_texture_array_layer;
-    i32 loc_iResolution;
-    i32 loc_iTime;
-    i32 loc_iMouse;
-    i32 loc_camera;
-    i32 loc_sun_dir;
-    i32 loc_camera_view_dir;
-    i32 loc_tile_size;
-    i32 loc_grid_res;
-    i32 loc_visualization_mode;
-
-} vast_tile_shader_final;
-
-typedef struct vast_tile_shader_water
-{
-    shader_header header;
-
-    i32 loc_tile_offset;
-    i32 loc_view_projection;
-    i32 loc_heightmap;
-    i32 loc_normalmap;
-    i32 loc_noisemap;
-    i32 loc_texture_array_layer;
-    i32 loc_water_level;
-    i32 loc_tile_size;
-    i32 loc_grid_res;
-    i32 loc_iTime;
-    i32 loc_sun_dir;
-    i32 loc_camera;
-    i32 loc_texture_size;
-    i32 loc_lod;
-
-} vast_tile_shader_water;
-
 typedef struct vast_tile_instance_data
 {
     f32 offset_x;
@@ -114,8 +39,6 @@ typedef struct vast_tile_instance_data
  */
 VAST_API void vast_tile_shader_noisemap_load(vast_platform_state *platform_state, vast_state *state, vast_shader_noisemap *material_shader)
 {
-    vast_opengl_api *gl = &platform_state->graphics.opengl;
-
     vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
     vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_NOISEMAP);
 
@@ -124,7 +47,7 @@ VAST_API void vast_tile_shader_noisemap_load(vast_platform_state *platform_state
         return;
     }
 
-    if (!opengl_shader_load(&material_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, platform_state->api.io_print, gl))
+    if (!opengl_shader_load(platform_state, &material_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
     {
         platform_state->api.io_print("Cannot compile noisemap shaders!\n");
     }
@@ -146,7 +69,7 @@ VAST_API void vast_tile_shader_heightmap_load(vast_platform_state *platform_stat
         return;
     }
 
-    if (opengl_shader_load(&tiles_hm_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, platform_state->api.io_print, gl))
+    if (opengl_shader_load(platform_state, &tiles_hm_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
     {
         tiles_hm_shader->loc_tile_offset = gl->glGetUniformLocation(tiles_hm_shader->header.program, "u_tile_offset");
         tiles_hm_shader->loc_tile_size = gl->glGetUniformLocation(tiles_hm_shader->header.program, "u_tile_size");
@@ -172,7 +95,7 @@ VAST_API void vast_tile_shader_normalmap_load(vast_platform_state *platform_stat
         return;
     }
 
-    if (opengl_shader_load(&tiles_nm_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, platform_state->api.io_print, gl))
+    if (opengl_shader_load(platform_state, &tiles_nm_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
     {
         tiles_nm_shader->loc_tile_offset = gl->glGetUniformLocation(tiles_nm_shader->header.program, "u_tile_offset");
         tiles_nm_shader->loc_tile_size = gl->glGetUniformLocation(tiles_nm_shader->header.program, "u_tile_size");
@@ -198,7 +121,7 @@ VAST_API void vast_tile_shader_final_load(vast_platform_state *platform_state, v
         return;
     }
 
-    if (opengl_shader_load(&tiles_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, platform_state->api.io_print, gl))
+    if (opengl_shader_load(platform_state, &tiles_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
     {
         tiles_shader->loc_tile_offset = gl->glGetUniformLocation(tiles_shader->header.program, "u_tile_offset");
         tiles_shader->loc_view_projection = gl->glGetUniformLocation(tiles_shader->header.program, "u_vp");
@@ -236,7 +159,7 @@ VAST_API void vast_tile_shader_water_load(vast_platform_state *platform_state, v
         return;
     }
 
-    if (opengl_shader_load(&water_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, platform_state->api.io_print, gl))
+    if (opengl_shader_load(platform_state, &water_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
     {
         water_shader->loc_tile_offset = gl->glGetUniformLocation(water_shader->header.program, "u_tile_offset");
         water_shader->loc_view_projection = gl->glGetUniformLocation(water_shader->header.program, "u_vp");

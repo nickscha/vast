@@ -16,17 +16,6 @@
  * # [SECTION] Structs and Data
  * #############################################################################
  */
-typedef struct shader_post_processing
-{
-    shader_header header;
-
-    i32 loc_scene_texture;
-    i32 loc_iResolution;
-    i32 loc_iTime;
-    i32 loc_sunScreenPos;
-
-} shader_post_processing;
-
 static shader_post_processing post_processing_shader = {0};
 static u32 post_processing_color_texture;
 static u32 post_processing_vao;
@@ -76,7 +65,7 @@ VAST_API void vast_post_render_begin(vast_platform_state *platform_state, vast_s
                 return;
             }
 
-            if (opengl_shader_load(&post_processing_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data, platform_state->api.io_print, gl))
+            if (opengl_shader_load(platform_state, &post_processing_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
             {
                 post_processing_shader.loc_scene_texture = gl->glGetUniformLocation(post_processing_shader.header.program, "u_scene_tex");
                 post_processing_shader.loc_iResolution = gl->glGetUniformLocation(post_processing_shader.header.program, "iResolution");
