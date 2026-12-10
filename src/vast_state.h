@@ -29,7 +29,7 @@ typedef struct vast_shader_noisemap
 
 } vast_shader_noisemap;
 
-typedef struct vast_tile_shader_heightmap
+typedef struct vast_shader_tile_heightmap
 {
     shader_header header;
 
@@ -39,9 +39,9 @@ typedef struct vast_tile_shader_heightmap
     i32 loc_stamp_map;
     i32 loc_stamp_core_size;
 
-} vast_tile_shader_heightmap;
+} vast_shader_tile_heightmap;
 
-typedef struct vast_tile_shader_normalmap
+typedef struct vast_shader_tile_normalmap
 {
     shader_header header;
 
@@ -51,9 +51,9 @@ typedef struct vast_tile_shader_normalmap
     i32 loc_stamp_map;
     i32 loc_stamp_core_size;
 
-} vast_tile_shader_normalmap;
+} vast_shader_tile_normalmap;
 
-typedef struct vast_tile_shader_final
+typedef struct vast_shader_tile_final
 {
     shader_header header;
 
@@ -74,9 +74,9 @@ typedef struct vast_tile_shader_final
     i32 loc_grid_res;
     i32 loc_visualization_mode;
 
-} vast_tile_shader_final;
+} vast_shader_tile_final;
 
-typedef struct vast_tile_shader_water
+typedef struct vast_shader_water
 {
     shader_header header;
 
@@ -95,9 +95,9 @@ typedef struct vast_tile_shader_water
     i32 loc_texture_size;
     i32 loc_lod;
 
-} vast_tile_shader_water;
+} vast_shader_water;
 
-typedef struct shader_sky
+typedef struct vast_shader_sky
 {
     shader_header header;
 
@@ -108,9 +108,9 @@ typedef struct shader_sky
     i32 loc_sun_dir;
     i32 loc_noisemap;
 
-} shader_sky;
+} vast_shader_sky;
 
-typedef struct shader_post_processing
+typedef struct vast_shader_post_processing
 {
     shader_header header;
 
@@ -119,7 +119,7 @@ typedef struct shader_post_processing
     i32 loc_iTime;
     i32 loc_sunScreenPos;
 
-} shader_post_processing;
+} vast_shader_post_processing;
 
 typedef struct vast_ui_shader
 {
@@ -160,12 +160,12 @@ typedef struct vast_state
 
     /* Shaders */
     vast_shader_noisemap noisemap_shader;
-    vast_tile_shader_heightmap tiles_hm_shader;
-    vast_tile_shader_normalmap tiles_nm_shader;
-    vast_tile_shader_final tiles_shader;
-    vast_tile_shader_water water_shader;
-    shader_sky sky_shader;
-    shader_post_processing post_processing_shader;
+    vast_shader_tile_heightmap tiles_hm_shader;
+    vast_shader_tile_normalmap tiles_nm_shader;
+    vast_shader_tile_final tiles_shader;
+    vast_shader_water water_shader;
+    vast_shader_sky sky_shader;
+    vast_shader_post_processing post_processing_shader;
     vast_ui_shader ui_shader;
 
     /* Camera */
