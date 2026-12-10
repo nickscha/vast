@@ -158,6 +158,16 @@ typedef struct vast_state
     u32 rendering_draw_calls_post;
     u32 rendering_draw_calls_ui;
 
+    /* Shaders */
+    vast_shader_noisemap noisemap_shader;
+    vast_tile_shader_heightmap tiles_hm_shader;
+    vast_tile_shader_normalmap tiles_nm_shader;
+    vast_tile_shader_final tiles_shader;
+    vast_tile_shader_water water_shader;
+    shader_sky sky_shader;
+    shader_post_processing post_processing_shader;
+    vast_ui_shader ui_shader;
+
     /* Camera */
     vast_camera camera;
     f32 camera_speed;

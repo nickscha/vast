@@ -21,7 +21,6 @@
 VAST_API void vast_sky_render(vast_platform_state *platform_state, vast_state *state)
 {
     static u8 sky_initialized = 0;
-    static shader_sky sky_shader = {0};
     static u32 sky_vao;
     static f32 camera_basis[9];
 
@@ -38,14 +37,14 @@ VAST_API void vast_sky_render(vast_platform_state *platform_state, vast_state *s
             return;
         }
 
-        if (opengl_shader_load(platform_state, &sky_shader.header, (s8 *)asset_vertex.data, (s8 *)asset.data))
+        if (opengl_shader_load(platform_state, &state->sky_shader.header, (s8 *)asset_vertex.data, (s8 *)asset.data))
         {
-            sky_shader.loc_iResolution = gl->glGetUniformLocation(sky_shader.header.program, "iResolution");
-            sky_shader.loc_iTime = gl->glGetUniformLocation(sky_shader.header.program, "iTime");
-            sky_shader.loc_camera = gl->glGetUniformLocation(sky_shader.header.program, "cameraPos");
-            sky_shader.loc_camera_basis = gl->glGetUniformLocation(sky_shader.header.program, "cameraBasis");
-            sky_shader.loc_sun_dir = gl->glGetUniformLocation(sky_shader.header.program, "sunDir");
-            sky_shader.loc_noisemap = gl->glGetUniformLocation(sky_shader.header.program, "u_noisemap");
+            state->sky_shader.loc_iResolution = gl->glGetUniformLocation(state->sky_shader.header.program, "iResolution");
+            state->sky_shader.loc_iTime = gl->glGetUniformLocation(state->sky_shader.header.program, "iTime");
+            state->sky_shader.loc_camera = gl->glGetUniformLocation(state->sky_shader.header.program, "cameraPos");
+            state->sky_shader.loc_camera_basis = gl->glGetUniformLocation(state->sky_shader.header.program, "cameraBasis");
+            state->sky_shader.loc_sun_dir = gl->glGetUniformLocation(state->sky_shader.header.program, "sunDir");
+            state->sky_shader.loc_noisemap = gl->glGetUniformLocation(state->sky_shader.header.program, "u_noisemap");
         }
         else
         {
@@ -81,15 +80,15 @@ VAST_API void vast_sky_render(vast_platform_state *platform_state, vast_state *s
     gl->glDepthMask(GL_FALSE);
     gl->glDepthFunc(GL_LEQUAL);
 
-    gl->glUseProgram(sky_shader.header.program);
+    gl->glUseProgram(state->sky_shader.header.program);
     gl->glBindVertexArray(sky_vao);
 
-    gl->glUniform3f(sky_shader.loc_iResolution, (f32)platform_state->window.width, (f32)platform_state->window.height, 1.0f);
-    gl->glUniform1f(sky_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);
-    gl->glUniform3f(sky_shader.loc_sun_dir, state->sun_direction.x, state->sun_direction.y, state->sun_direction.z);
-    gl->glUniform3f(sky_shader.loc_camera, state->camera.position.x, state->camera.position.y, state->camera.position.z);
-    gl->glUniformMatrix3fv(sky_shader.loc_camera_basis, 1, GL_FALSE, camera_basis);
-    gl->glUniform1i(sky_shader.loc_noisemap, 0);
+    gl->glUniform3f(state->sky_shader.loc_iResolution, (f32)platform_state->window.width, (f32)platform_state->window.height, 1.0f);
+    gl->glUniform1f(state->sky_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);
+    gl->glUniform3f(state->sky_shader.loc_sun_dir, state->sun_direction.x, state->sun_direction.y, state->sun_direction.z);
+    gl->glUniform3f(state->sky_shader.loc_camera, state->camera.position.x, state->camera.position.y, state->camera.position.z);
+    gl->glUniformMatrix3fv(state->sky_shader.loc_camera_basis, 1, GL_FALSE, camera_basis);
+    gl->glUniform1i(state->sky_shader.loc_noisemap, 0);
 
     gl->glActiveTexture(GL_TEXTURE0);
     gl->glBindTexture(GL_TEXTURE_2D, state->texture_id_noisemap);

@@ -423,7 +423,6 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
     static u8 ui_initialized = 0;
 
     static vast_ui_context ui_ctx = {0};
-    static vast_ui_shader ui_shader = {0};
     static u32 ui_vao = 0;
     static u32 ui_vbo = 0;
     static u32 font_texture = 0;
@@ -452,11 +451,11 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
         ui_ctx.instances_size = INSTANCE_DATA_COUNT;
 
         /* Load Shader */
-        if (opengl_shader_load(platform_state, &ui_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
+        if (opengl_shader_load(platform_state, &state->ui_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
         {
-            ui_shader.loc_iResolution = gl->glGetUniformLocation(ui_shader.header.program, "iResolution");
-            ui_shader.loc_iTime = gl->glGetUniformLocation(ui_shader.header.program, "iTime");
-            ui_shader.loc_texture_font = gl->glGetUniformLocation(ui_shader.header.program, "tex_font");
+            state->ui_shader.loc_iResolution = gl->glGetUniformLocation(state->ui_shader.header.program, "iResolution");
+            state->ui_shader.loc_iTime = gl->glGetUniformLocation(state->ui_shader.header.program, "iTime");
+            state->ui_shader.loc_texture_font = gl->glGetUniformLocation(state->ui_shader.header.program, "tex_font");
         }
         else
         {
@@ -716,13 +715,13 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
         gl->glEnable(GL_BLEND);
         gl->glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-        gl->glUseProgram(ui_shader.header.program);
+        gl->glUseProgram(state->ui_shader.header.program);
         gl->glActiveTexture(GL_TEXTURE0);
         gl->glBindTexture(GL_TEXTURE_2D, font_texture);
 
-        gl->glUniform3f(ui_shader.loc_iResolution, (f32)platform_state->window.width, (f32)platform_state->window.height, 1.0f);
-        gl->glUniform1f(ui_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);
-        gl->glUniform1i(ui_shader.loc_texture_font, 0);
+        gl->glUniform3f(state->ui_shader.loc_iResolution, (f32)platform_state->window.width, (f32)platform_state->window.height, 1.0f);
+        gl->glUniform1f(state->ui_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);
+        gl->glUniform1i(state->ui_shader.loc_texture_font, 0);
 
         gl->glBindBuffer(GL_ARRAY_BUFFER, ui_vbo);
         gl->glBufferSubData(GL_ARRAY_BUFFER, 0, (i32)ui_ctx.instances_count * (i32)sizeof(vast_ui_instance_data), ui_ctx.instances);

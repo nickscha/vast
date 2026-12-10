@@ -57,7 +57,7 @@ VAST_API void vast_tile_shader_noisemap_load(vast_platform_state *platform_state
  * # [SECTION] Tile Renderer
  * #############################################################################
  */
-VAST_API void vast_tile_shader_heightmap_load(vast_platform_state *platform_state, vast_state *state, vast_tile_shader_heightmap *tiles_hm_shader)
+VAST_API void vast_tile_shader_heightmap_load(vast_platform_state *platform_state, vast_state *state)
 {
     vast_opengl_api *gl = &platform_state->graphics.opengl;
 
@@ -69,13 +69,13 @@ VAST_API void vast_tile_shader_heightmap_load(vast_platform_state *platform_stat
         return;
     }
 
-    if (opengl_shader_load(platform_state, &tiles_hm_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
+    if (opengl_shader_load(platform_state, &state->tiles_hm_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
     {
-        tiles_hm_shader->loc_tile_offset = gl->glGetUniformLocation(tiles_hm_shader->header.program, "u_tile_offset");
-        tiles_hm_shader->loc_tile_size = gl->glGetUniformLocation(tiles_hm_shader->header.program, "u_tile_size");
-        tiles_hm_shader->loc_texture_size = gl->glGetUniformLocation(tiles_hm_shader->header.program, "u_texture_size");
-        tiles_hm_shader->loc_stamp_map = gl->glGetUniformLocation(tiles_hm_shader->header.program, "u_stamp_map");
-        tiles_hm_shader->loc_stamp_core_size = gl->glGetUniformLocation(tiles_hm_shader->header.program, "u_stamp_core_size");
+        state->tiles_hm_shader.loc_tile_offset = gl->glGetUniformLocation(state->tiles_hm_shader.header.program, "u_tile_offset");
+        state->tiles_hm_shader.loc_tile_size = gl->glGetUniformLocation(state->tiles_hm_shader.header.program, "u_tile_size");
+        state->tiles_hm_shader.loc_texture_size = gl->glGetUniformLocation(state->tiles_hm_shader.header.program, "u_texture_size");
+        state->tiles_hm_shader.loc_stamp_map = gl->glGetUniformLocation(state->tiles_hm_shader.header.program, "u_stamp_map");
+        state->tiles_hm_shader.loc_stamp_core_size = gl->glGetUniformLocation(state->tiles_hm_shader.header.program, "u_stamp_core_size");
     }
     else
     {
@@ -83,7 +83,7 @@ VAST_API void vast_tile_shader_heightmap_load(vast_platform_state *platform_stat
     }
 }
 
-VAST_API void vast_tile_shader_normalmap_load(vast_platform_state *platform_state, vast_state *state, vast_tile_shader_normalmap *tiles_nm_shader)
+VAST_API void vast_tile_shader_normalmap_load(vast_platform_state *platform_state, vast_state *state)
 {
     vast_opengl_api *gl = &platform_state->graphics.opengl;
 
@@ -95,13 +95,13 @@ VAST_API void vast_tile_shader_normalmap_load(vast_platform_state *platform_stat
         return;
     }
 
-    if (opengl_shader_load(platform_state, &tiles_nm_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
+    if (opengl_shader_load(platform_state, &state->tiles_nm_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
     {
-        tiles_nm_shader->loc_tile_offset = gl->glGetUniformLocation(tiles_nm_shader->header.program, "u_tile_offset");
-        tiles_nm_shader->loc_tile_size = gl->glGetUniformLocation(tiles_nm_shader->header.program, "u_tile_size");
-        tiles_nm_shader->loc_texture_size = gl->glGetUniformLocation(tiles_nm_shader->header.program, "u_texture_size");
-        tiles_nm_shader->loc_stamp_map = gl->glGetUniformLocation(tiles_nm_shader->header.program, "u_stamp_map");
-        tiles_nm_shader->loc_stamp_core_size = gl->glGetUniformLocation(tiles_nm_shader->header.program, "u_stamp_core_size");
+        state->tiles_nm_shader.loc_tile_offset = gl->glGetUniformLocation(state->tiles_nm_shader.header.program, "u_tile_offset");
+        state->tiles_nm_shader.loc_tile_size = gl->glGetUniformLocation(state->tiles_nm_shader.header.program, "u_tile_size");
+        state->tiles_nm_shader.loc_texture_size = gl->glGetUniformLocation(state->tiles_nm_shader.header.program, "u_texture_size");
+        state->tiles_nm_shader.loc_stamp_map = gl->glGetUniformLocation(state->tiles_nm_shader.header.program, "u_stamp_map");
+        state->tiles_nm_shader.loc_stamp_core_size = gl->glGetUniformLocation(state->tiles_nm_shader.header.program, "u_stamp_core_size");
     }
     else
     {
@@ -109,7 +109,7 @@ VAST_API void vast_tile_shader_normalmap_load(vast_platform_state *platform_stat
     }
 }
 
-VAST_API void vast_tile_shader_final_load(vast_platform_state *platform_state, vast_state *state, vast_tile_shader_final *tiles_shader)
+VAST_API void vast_tile_shader_final_load(vast_platform_state *platform_state, vast_state *state)
 {
     vast_opengl_api *gl = &platform_state->graphics.opengl;
 
@@ -121,25 +121,24 @@ VAST_API void vast_tile_shader_final_load(vast_platform_state *platform_state, v
         return;
     }
 
-    if (opengl_shader_load(platform_state, &tiles_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
+    if (opengl_shader_load(platform_state, &state->tiles_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
     {
-        tiles_shader->loc_tile_offset = gl->glGetUniformLocation(tiles_shader->header.program, "u_tile_offset");
-        tiles_shader->loc_view_projection = gl->glGetUniformLocation(tiles_shader->header.program, "u_vp");
-        tiles_shader->loc_is_dirty = gl->glGetUniformLocation(tiles_shader->header.program, "u_is_dirty");
-        tiles_shader->loc_heightmap = gl->glGetUniformLocation(tiles_shader->header.program, "u_heightmap");
-        tiles_shader->loc_normalmap = gl->glGetUniformLocation(tiles_shader->header.program, "u_normalmap");
-        tiles_shader->loc_noisemap = gl->glGetUniformLocation(tiles_shader->header.program, "u_noisemap");
-        tiles_shader->loc_texture_array_layer = gl->glGetUniformLocation(tiles_shader->header.program, "u_texture_array_layer");
-        tiles_shader->loc_tile_size = gl->glGetUniformLocation(tiles_shader->header.program, "u_tile_size");
-        tiles_shader->loc_grid_res = gl->glGetUniformLocation(tiles_shader->header.program, "u_grid_res");
-        tiles_shader->loc_visualization_mode = gl->glGetUniformLocation(tiles_shader->header.program, "u_visualization_mode");
-
-        tiles_shader->loc_iResolution = gl->glGetUniformLocation(tiles_shader->header.program, "iResolution");
-        tiles_shader->loc_iTime = gl->glGetUniformLocation(tiles_shader->header.program, "iTime");
-        tiles_shader->loc_iMouse = gl->glGetUniformLocation(tiles_shader->header.program, "iMouse");
-        tiles_shader->loc_sun_dir = gl->glGetUniformLocation(tiles_shader->header.program, "sunDir");
-        tiles_shader->loc_camera = gl->glGetUniformLocation(tiles_shader->header.program, "iCamera");
-        tiles_shader->loc_camera_view_dir = gl->glGetUniformLocation(tiles_shader->header.program, "iViewDir");
+        state->tiles_shader.loc_tile_offset = gl->glGetUniformLocation(state->tiles_shader.header.program, "u_tile_offset");
+        state->tiles_shader.loc_view_projection = gl->glGetUniformLocation(state->tiles_shader.header.program, "u_vp");
+        state->tiles_shader.loc_is_dirty = gl->glGetUniformLocation(state->tiles_shader.header.program, "u_is_dirty");
+        state->tiles_shader.loc_heightmap = gl->glGetUniformLocation(state->tiles_shader.header.program, "u_heightmap");
+        state->tiles_shader.loc_normalmap = gl->glGetUniformLocation(state->tiles_shader.header.program, "u_normalmap");
+        state->tiles_shader.loc_noisemap = gl->glGetUniformLocation(state->tiles_shader.header.program, "u_noisemap");
+        state->tiles_shader.loc_texture_array_layer = gl->glGetUniformLocation(state->tiles_shader.header.program, "u_texture_array_layer");
+        state->tiles_shader.loc_tile_size = gl->glGetUniformLocation(state->tiles_shader.header.program, "u_tile_size");
+        state->tiles_shader.loc_grid_res = gl->glGetUniformLocation(state->tiles_shader.header.program, "u_grid_res");
+        state->tiles_shader.loc_visualization_mode = gl->glGetUniformLocation(state->tiles_shader.header.program, "u_visualization_mode");
+        state->tiles_shader.loc_iResolution = gl->glGetUniformLocation(state->tiles_shader.header.program, "iResolution");
+        state->tiles_shader.loc_iTime = gl->glGetUniformLocation(state->tiles_shader.header.program, "iTime");
+        state->tiles_shader.loc_iMouse = gl->glGetUniformLocation(state->tiles_shader.header.program, "iMouse");
+        state->tiles_shader.loc_sun_dir = gl->glGetUniformLocation(state->tiles_shader.header.program, "sunDir");
+        state->tiles_shader.loc_camera = gl->glGetUniformLocation(state->tiles_shader.header.program, "iCamera");
+        state->tiles_shader.loc_camera_view_dir = gl->glGetUniformLocation(state->tiles_shader.header.program, "iViewDir");
     }
     else
     {
@@ -147,7 +146,7 @@ VAST_API void vast_tile_shader_final_load(vast_platform_state *platform_state, v
     }
 }
 
-VAST_API void vast_tile_shader_water_load(vast_platform_state *platform_state, vast_state *state, vast_tile_shader_water *water_shader)
+VAST_API void vast_tile_shader_water_load(vast_platform_state *platform_state, vast_state *state)
 {
     vast_opengl_api *gl = &platform_state->graphics.opengl;
 
@@ -159,22 +158,22 @@ VAST_API void vast_tile_shader_water_load(vast_platform_state *platform_state, v
         return;
     }
 
-    if (opengl_shader_load(platform_state, &water_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
+    if (opengl_shader_load(platform_state, &state->water_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
     {
-        water_shader->loc_tile_offset = gl->glGetUniformLocation(water_shader->header.program, "u_tile_offset");
-        water_shader->loc_view_projection = gl->glGetUniformLocation(water_shader->header.program, "u_vp");
-        water_shader->loc_heightmap = gl->glGetUniformLocation(water_shader->header.program, "u_heightmap");
-        water_shader->loc_normalmap = gl->glGetUniformLocation(water_shader->header.program, "u_normalmap");
-        water_shader->loc_noisemap = gl->glGetUniformLocation(water_shader->header.program, "u_noisemap");
-        water_shader->loc_texture_array_layer = gl->glGetUniformLocation(water_shader->header.program, "u_texture_array_layer");
-        water_shader->loc_water_level = gl->glGetUniformLocation(water_shader->header.program, "u_water_level");
-        water_shader->loc_tile_size = gl->glGetUniformLocation(water_shader->header.program, "u_tile_size");
-        water_shader->loc_grid_res = gl->glGetUniformLocation(water_shader->header.program, "u_grid_res");
-        water_shader->loc_iTime = gl->glGetUniformLocation(water_shader->header.program, "iTime");
-        water_shader->loc_sun_dir = gl->glGetUniformLocation(water_shader->header.program, "sunDir");
-        water_shader->loc_camera = gl->glGetUniformLocation(water_shader->header.program, "iCamera");
-        water_shader->loc_texture_size = gl->glGetUniformLocation(water_shader->header.program, "u_texture_size");
-        water_shader->loc_lod = gl->glGetUniformLocation(water_shader->header.program, "u_lod");
+        state->water_shader.loc_tile_offset = gl->glGetUniformLocation(state->water_shader.header.program, "u_tile_offset");
+        state->water_shader.loc_view_projection = gl->glGetUniformLocation(state->water_shader.header.program, "u_vp");
+        state->water_shader.loc_heightmap = gl->glGetUniformLocation(state->water_shader.header.program, "u_heightmap");
+        state->water_shader.loc_normalmap = gl->glGetUniformLocation(state->water_shader.header.program, "u_normalmap");
+        state->water_shader.loc_noisemap = gl->glGetUniformLocation(state->water_shader.header.program, "u_noisemap");
+        state->water_shader.loc_texture_array_layer = gl->glGetUniformLocation(state->water_shader.header.program, "u_texture_array_layer");
+        state->water_shader.loc_water_level = gl->glGetUniformLocation(state->water_shader.header.program, "u_water_level");
+        state->water_shader.loc_tile_size = gl->glGetUniformLocation(state->water_shader.header.program, "u_tile_size");
+        state->water_shader.loc_grid_res = gl->glGetUniformLocation(state->water_shader.header.program, "u_grid_res");
+        state->water_shader.loc_iTime = gl->glGetUniformLocation(state->water_shader.header.program, "iTime");
+        state->water_shader.loc_sun_dir = gl->glGetUniformLocation(state->water_shader.header.program, "sunDir");
+        state->water_shader.loc_camera = gl->glGetUniformLocation(state->water_shader.header.program, "iCamera");
+        state->water_shader.loc_texture_size = gl->glGetUniformLocation(state->water_shader.header.program, "u_texture_size");
+        state->water_shader.loc_lod = gl->glGetUniformLocation(state->water_shader.header.program, "u_lod");
     }
     else
     {
@@ -332,9 +331,7 @@ VAST_API void vast_export_heightmap_ppm(
 
 VAST_API void vast_render_textures(
     vast_platform_state *platform_state,
-    vast_state *state,
-    vast_tile_shader_heightmap *tiles_hm_shader,
-    vast_tile_shader_normalmap *tiles_nm_shader)
+    vast_state *state)
 {
     vast_opengl_api *gl = &platform_state->graphics.opengl;
 
@@ -404,20 +401,20 @@ VAST_API void vast_render_textures(
     /* Heightmap Render */
     gl->glBindFramebuffer(GL_FRAMEBUFFER, heightmap_framebuffer_id);
     gl->glViewport(0, 0, (i32)heightmap_resolution, (i32)heightmap_resolution);
-    gl->glUseProgram(tiles_hm_shader->header.program);
-    gl->glUniform2f(tiles_hm_shader->loc_tile_offset, tile_offset_x, tile_offset_z);
-    gl->glUniform1f(tiles_hm_shader->loc_texture_size, (f32)heightmap_resolution);
-    gl->glUniform1f(tiles_hm_shader->loc_tile_size, tile_world_size);
+    gl->glUseProgram(state->tiles_hm_shader.header.program);
+    gl->glUniform2f(state->tiles_hm_shader.loc_tile_offset, tile_offset_x, tile_offset_z);
+    gl->glUniform1f(state->tiles_hm_shader.loc_texture_size, (f32)heightmap_resolution);
+    gl->glUniform1f(state->tiles_hm_shader.loc_tile_size, tile_world_size);
     gl->glDrawArrays(GL_TRIANGLES, 0, 3);
     gl->glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
     /* Normalmap Render */
     gl->glBindFramebuffer(GL_FRAMEBUFFER, normalmap_framebuffer_id);
     gl->glViewport(0, 0, (i32)normalmap_resolution, (i32)normalmap_resolution);
-    gl->glUseProgram(tiles_nm_shader->header.program);
-    gl->glUniform2f(tiles_nm_shader->loc_tile_offset, tile_offset_x, tile_offset_z);
-    gl->glUniform1f(tiles_nm_shader->loc_texture_size, (f32)normalmap_resolution);
-    gl->glUniform1f(tiles_nm_shader->loc_tile_size, tile_world_size);
+    gl->glUseProgram(state->tiles_nm_shader.header.program);
+    gl->glUniform2f(state->tiles_nm_shader.loc_tile_offset, tile_offset_x, tile_offset_z);
+    gl->glUniform1f(state->tiles_nm_shader.loc_texture_size, (f32)normalmap_resolution);
+    gl->glUniform1f(state->tiles_nm_shader.loc_tile_size, tile_world_size);
     gl->glDrawArrays(GL_TRIANGLES, 0, 3);
     gl->glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
@@ -552,11 +549,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 {
     static u8 tiles_initialized = 0;
 
-    static vast_tile_shader_heightmap tiles_hm_shader = {0};
-    static vast_tile_shader_normalmap tiles_nm_shader = {0};
-    static vast_tile_shader_final tiles_shader = {0};
-    static vast_tile_shader_water water_shader = {0};
-
     static u32 *grid_vaos;
     static u32 *grid_vbos;
     static u32 *grid_ibos;
@@ -673,10 +665,10 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         }
 
         /* Setup tiles shaders */
-        vast_tile_shader_heightmap_load(platform_state, state, &tiles_hm_shader);
-        vast_tile_shader_normalmap_load(platform_state, state, &tiles_nm_shader);
-        vast_tile_shader_final_load(platform_state, state, &tiles_shader);
-        vast_tile_shader_water_load(platform_state, state, &water_shader);
+        vast_tile_shader_heightmap_load(platform_state, state);
+        vast_tile_shader_normalmap_load(platform_state, state);
+        vast_tile_shader_final_load(platform_state, state);
+        vast_tile_shader_water_load(platform_state, state);
 
         /* Dummy vertex and framebuffer object */
         gl->glGenVertexArrays(1, &scratch_vao);
@@ -761,17 +753,17 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
                 if (asset_height.changed)
                 {
-                    vast_tile_shader_heightmap_load(platform_state, state, &tiles_hm_shader);
+                    vast_tile_shader_heightmap_load(platform_state, state);
                 }
 
                 if (asset_normal.changed)
                 {
-                    vast_tile_shader_normalmap_load(platform_state, state, &tiles_nm_shader);
+                    vast_tile_shader_normalmap_load(platform_state, state);
                 }
 
                 if (asset_tile.changed)
                 {
-                    vast_tile_shader_final_load(platform_state, state, &tiles_shader);
+                    vast_tile_shader_final_load(platform_state, state);
                 }
 
                 /* Regenerate terrain fully */
@@ -926,12 +918,12 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 gl->glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, lod_heightmap_arrays[(u32)tile_lod_required], 0, texture_array_layer);
                 gl->glViewport(0, 0, height_tex_size, height_tex_size);
 
-                gl->glUseProgram(tiles_hm_shader.header.program);
-                gl->glUniform2f(tiles_hm_shader.loc_tile_offset, (f32)state->tiles.tile_x[tile_index], (f32)state->tiles.tile_z[tile_index]);
-                gl->glUniform1f(tiles_hm_shader.loc_texture_size, (f32)height_tex_size);
-                gl->glUniform1f(tiles_hm_shader.loc_tile_size, state->tiles.world_size);
-                gl->glUniform1i(tiles_hm_shader.loc_stamp_map, 2);
-                gl->glUniform1f(tiles_hm_shader.loc_stamp_core_size, (f32)stamp_core_size);
+                gl->glUseProgram(state->tiles_hm_shader.header.program);
+                gl->glUniform2f(state->tiles_hm_shader.loc_tile_offset, (f32)state->tiles.tile_x[tile_index], (f32)state->tiles.tile_z[tile_index]);
+                gl->glUniform1f(state->tiles_hm_shader.loc_texture_size, (f32)height_tex_size);
+                gl->glUniform1f(state->tiles_hm_shader.loc_tile_size, state->tiles.world_size);
+                gl->glUniform1i(state->tiles_hm_shader.loc_stamp_map, 2);
+                gl->glUniform1f(state->tiles_hm_shader.loc_stamp_core_size, (f32)stamp_core_size);
 
                 gl->glDrawArrays(GL_TRIANGLES, 0, 3);
             }
@@ -943,12 +935,12 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 gl->glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, lod_normalmap_arrays[(u32)tile_lod_required], 0, texture_array_layer);
                 gl->glViewport(0, 0, normal_tex_size, normal_tex_size);
 
-                gl->glUseProgram(tiles_nm_shader.header.program);
-                gl->glUniform2f(tiles_nm_shader.loc_tile_offset, (f32)state->tiles.tile_x[tile_index], (f32)state->tiles.tile_z[tile_index]);
-                gl->glUniform1f(tiles_nm_shader.loc_texture_size, (f32)normal_tex_size);
-                gl->glUniform1f(tiles_nm_shader.loc_tile_size, state->tiles.world_size);
-                gl->glUniform1i(tiles_nm_shader.loc_stamp_map, 2);
-                gl->glUniform1f(tiles_nm_shader.loc_stamp_core_size, (f32)stamp_core_size);
+                gl->glUseProgram(state->tiles_nm_shader.header.program);
+                gl->glUniform2f(state->tiles_nm_shader.loc_tile_offset, (f32)state->tiles.tile_x[tile_index], (f32)state->tiles.tile_z[tile_index]);
+                gl->glUniform1f(state->tiles_nm_shader.loc_texture_size, (f32)normal_tex_size);
+                gl->glUniform1f(state->tiles_nm_shader.loc_tile_size, state->tiles.world_size);
+                gl->glUniform1i(state->tiles_nm_shader.loc_stamp_map, 2);
+                gl->glUniform1f(state->tiles_nm_shader.loc_stamp_core_size, (f32)stamp_core_size);
 
                 gl->glDrawArrays(GL_TRIANGLES, 0, 3);
             }
@@ -969,7 +961,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     /* Render Textures to Files */
     if (platform_state->input.keyboard.keys_is_down[VAST_KEYBOARD_KEY_X] && !platform_state->input.keyboard.keys_was_down[VAST_KEYBOARD_KEY_X])
     {
-        vast_render_textures(platform_state, state, &tiles_hm_shader, &tiles_nm_shader);
+        vast_render_textures(platform_state, state);
     }
 
     /* Render Tiles */
@@ -1007,20 +999,20 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         gl->glDepthMask(GL_TRUE);
         gl->glDepthFunc(GL_LESS);
 
-        gl->glUseProgram(tiles_shader.header.program);
-        gl->glUniformMatrix4fv(tiles_shader.loc_view_projection, 1, GL_FALSE, state->view_projection.e);
-        gl->glUniform3f(tiles_shader.loc_iResolution, (f32)platform_state->window.width, (f32)platform_state->window.height, 1.0f);
-        gl->glUniform1f(tiles_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);
-        gl->glUniform3f(tiles_shader.loc_iMouse, (f32)platform_state->input.mouse.x, (f32)platform_state->input.mouse.y, 0.0f);
-        gl->glUniform3f(tiles_shader.loc_camera, state->camera.position.x, state->camera.position.y, state->camera.position.z);
-        gl->glUniform3f(tiles_shader.loc_camera_view_dir, state->camera.forward.x, state->camera.forward.y, state->camera.forward.z);
-        gl->glUniform3f(tiles_shader.loc_sun_dir, state->sun_direction.x, state->sun_direction.y, state->sun_direction.z);
-        gl->glUniform1i(tiles_shader.loc_visualization_mode, (i32)state->tile_visualization_mode);
+        gl->glUseProgram(state->tiles_shader.header.program);
+        gl->glUniformMatrix4fv(state->tiles_shader.loc_view_projection, 1, GL_FALSE, state->view_projection.e);
+        gl->glUniform3f(state->tiles_shader.loc_iResolution, (f32)platform_state->window.width, (f32)platform_state->window.height, 1.0f);
+        gl->glUniform1f(state->tiles_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);
+        gl->glUniform3f(state->tiles_shader.loc_iMouse, (f32)platform_state->input.mouse.x, (f32)platform_state->input.mouse.y, 0.0f);
+        gl->glUniform3f(state->tiles_shader.loc_camera, state->camera.position.x, state->camera.position.y, state->camera.position.z);
+        gl->glUniform3f(state->tiles_shader.loc_camera_view_dir, state->camera.forward.x, state->camera.forward.y, state->camera.forward.z);
+        gl->glUniform3f(state->tiles_shader.loc_sun_dir, state->sun_direction.x, state->sun_direction.y, state->sun_direction.z);
+        gl->glUniform1i(state->tiles_shader.loc_visualization_mode, (i32)state->tile_visualization_mode);
 
-        gl->glUniform1f(tiles_shader.loc_tile_size, state->tiles.world_size);
-        gl->glUniform1i(tiles_shader.loc_heightmap, 0);
-        gl->glUniform1i(tiles_shader.loc_normalmap, 1);
-        gl->glUniform1i(tiles_shader.loc_noisemap, 2);
+        gl->glUniform1f(state->tiles_shader.loc_tile_size, state->tiles.world_size);
+        gl->glUniform1i(state->tiles_shader.loc_heightmap, 0);
+        gl->glUniform1i(state->tiles_shader.loc_normalmap, 1);
+        gl->glUniform1i(state->tiles_shader.loc_noisemap, 2);
 
         gl->glPolygonMode(GL_FRONT_AND_BACK, wireframe_enabled ? GL_LINE : GL_FILL);
 
@@ -1088,7 +1080,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 continue;
             }
 
-            gl->glUniform1f(tiles_shader.loc_grid_res, (f32)grid_res);
+            gl->glUniform1f(state->tiles_shader.loc_grid_res, (f32)grid_res);
 
             gl->glActiveTexture(GL_TEXTURE0);
             gl->glBindTexture(GL_TEXTURE_2D_ARRAY, lod_heightmap_arrays[lod]);
@@ -1114,15 +1106,15 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         /* Render Water Pass */
         VAST_PROFILER_BEGIN(water_render);
         {
-            gl->glUseProgram(water_shader.header.program);
-            gl->glUniformMatrix4fv(water_shader.loc_view_projection, 1, GL_FALSE, state->view_projection.e);
-            gl->glUniform1f(water_shader.loc_water_level, state->global_water_level);
-            gl->glUniform1f(water_shader.loc_tile_size, state->tiles.world_size);
-            gl->glUniform1f(water_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);
-            gl->glUniform3f(water_shader.loc_sun_dir, state->sun_direction.x, state->sun_direction.y, state->sun_direction.z);
-            gl->glUniform3f(water_shader.loc_camera, state->camera.position.x, state->camera.position.y, state->camera.position.z);
-            gl->glUniform1i(water_shader.loc_heightmap, 0);
-            gl->glUniform1i(water_shader.loc_noisemap, 1);
+            gl->glUseProgram(state->water_shader.header.program);
+            gl->glUniformMatrix4fv(state->water_shader.loc_view_projection, 1, GL_FALSE, state->view_projection.e);
+            gl->glUniform1f(state->water_shader.loc_water_level, state->global_water_level);
+            gl->glUniform1f(state->water_shader.loc_tile_size, state->tiles.world_size);
+            gl->glUniform1f(state->water_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);
+            gl->glUniform3f(state->water_shader.loc_sun_dir, state->sun_direction.x, state->sun_direction.y, state->sun_direction.z);
+            gl->glUniform3f(state->water_shader.loc_camera, state->camera.position.x, state->camera.position.y, state->camera.position.z);
+            gl->glUniform1i(state->water_shader.loc_heightmap, 0);
+            gl->glUniform1i(state->water_shader.loc_noisemap, 1);
 
             /* Enable alpha blending for transparent water */
             gl->glEnable(GL_BLEND);
@@ -1139,8 +1131,8 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 i32 grid_res = (state->resolution_base_heightmap / (1 << lod)) + 1;
                 i32 height_tex_size = (state->resolution_base_heightmap / (1 << (u32)lod)) + 1; /* Match your terrain height size calculation */
 
-                gl->glUniform1f(water_shader.loc_grid_res, (f32)grid_res);
-                gl->glUniform1f(water_shader.loc_texture_size, (f32)height_tex_size);
+                gl->glUniform1f(state->water_shader.loc_grid_res, (f32)grid_res);
+                gl->glUniform1f(state->water_shader.loc_texture_size, (f32)height_tex_size);
 
                 for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
                 {
@@ -1173,8 +1165,8 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                     continue;
                 }
 
-                gl->glUniform1f(water_shader.loc_grid_res, (f32)grid_res);
-                gl->glUniform1i(water_shader.loc_lod, (i32)lod);
+                gl->glUniform1f(state->water_shader.loc_grid_res, (f32)grid_res);
+                gl->glUniform1i(state->water_shader.loc_lod, (i32)lod);
 
                 gl->glActiveTexture(GL_TEXTURE0);
                 gl->glBindTexture(GL_TEXTURE_2D_ARRAY, lod_heightmap_arrays[lod]);

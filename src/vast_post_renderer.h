@@ -16,7 +16,6 @@
  * # [SECTION] Structs and Data
  * #############################################################################
  */
-static shader_post_processing post_processing_shader = {0};
 static u32 post_processing_color_texture;
 static u32 post_processing_vao;
 
@@ -65,12 +64,12 @@ VAST_API void vast_post_render_begin(vast_platform_state *platform_state, vast_s
                 return;
             }
 
-            if (opengl_shader_load(platform_state, &post_processing_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
+            if (opengl_shader_load(platform_state, &state->post_processing_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
             {
-                post_processing_shader.loc_scene_texture = gl->glGetUniformLocation(post_processing_shader.header.program, "u_scene_tex");
-                post_processing_shader.loc_iResolution = gl->glGetUniformLocation(post_processing_shader.header.program, "iResolution");
-                post_processing_shader.loc_iTime = gl->glGetUniformLocation(post_processing_shader.header.program, "iTime");
-                post_processing_shader.loc_sunScreenPos = gl->glGetUniformLocation(post_processing_shader.header.program, "u_sunScreenPos");
+                state->post_processing_shader.loc_scene_texture = gl->glGetUniformLocation(state->post_processing_shader.header.program, "u_scene_tex");
+                state->post_processing_shader.loc_iResolution = gl->glGetUniformLocation(state->post_processing_shader.header.program, "iResolution");
+                state->post_processing_shader.loc_iTime = gl->glGetUniformLocation(state->post_processing_shader.header.program, "iTime");
+                state->post_processing_shader.loc_sunScreenPos = gl->glGetUniformLocation(state->post_processing_shader.header.program, "u_sunScreenPos");
             }
             else
             {
@@ -107,11 +106,11 @@ VAST_API void vast_post_render_end(vast_platform_state *platform_state, vast_sta
     gl->glViewport(0, 0, (i32)platform_state->window.width, (i32)platform_state->window.height);
     gl->glDisable(GL_DEPTH_TEST);
 
-    gl->glUseProgram(post_processing_shader.header.program);
-    gl->glUniform1i(post_processing_shader.loc_scene_texture, 0);
-    gl->glUniform3f(post_processing_shader.loc_iResolution, (f32)platform_state->window.width, (f32)platform_state->window.height, 1.0f);
-    gl->glUniform1f(post_processing_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);
-    gl->glUniform2f(post_processing_shader.loc_sunScreenPos, state->sun_screen_position.x, state->sun_screen_position.y);
+    gl->glUseProgram(state->post_processing_shader.header.program);
+    gl->glUniform1i(state->post_processing_shader.loc_scene_texture, 0);
+    gl->glUniform3f(state->post_processing_shader.loc_iResolution, (f32)platform_state->window.width, (f32)platform_state->window.height, 1.0f);
+    gl->glUniform1f(state->post_processing_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);
+    gl->glUniform2f(state->post_processing_shader.loc_sunScreenPos, state->sun_screen_position.x, state->sun_screen_position.y);
 
     gl->glActiveTexture(GL_TEXTURE0);
     gl->glBindTexture(GL_TEXTURE_2D, post_processing_color_texture);
