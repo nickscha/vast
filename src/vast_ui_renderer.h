@@ -75,7 +75,7 @@ VAST_API VAST_INLINE u32 vast_ui_color_darken(u32 color, f32 factor)
     return a | ((b & 0xFFu) << 16) | ((g & 0xFFu) << 8) | (r & 0xFFu);
 }
 
-VAST_API void vast_ui_window_profiler(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx, f32 font_size)
+VAST_API void vast_ui_window_profiler(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
 {
     static f32 prof_win_w = 620.0f;
     static f32 prof_win_h = 360.0f;
@@ -83,7 +83,7 @@ VAST_API void vast_ui_window_profiler(vast_platform_state *platform_state, vast_
 
     f32 prof_win_y = (f32)platform_state->window.height - (prof_win_h + prof_win_x);
 
-    vast_ui_result prof_header = vast_ui_drag_header(ui_ctx, 10, &prof_win_x, &prof_win_y, prof_win_w, prof_win_h, font_size);
+    vast_ui_result prof_header = vast_ui_drag_header(ui_ctx, 10, &prof_win_x, &prof_win_y, prof_win_w, prof_win_h, ui_ctx->font_size);
     vast_ui_result prof_panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(prof_win_x, prof_win_y, prof_win_w, prof_win_h));
 
     vast_ui_push_rect(ui_ctx, prof_panel, 0xEE1E1E26);
@@ -93,7 +93,7 @@ VAST_API void vast_ui_window_profiler(vast_platform_state *platform_state, vast_
     (void)state;
 
     /* Space past header */
-    ui_ctx->cursor_y += font_size;
+    ui_ctx->cursor_y += ui_ctx->font_size;
 
     if (vast_profiler_entries_count > 0)
     {
@@ -139,7 +139,7 @@ VAST_API void vast_ui_window_profiler(vast_platform_state *platform_state, vast_
     vast_ui_panel_end(ui_ctx);
 }
 
-VAST_API void vast_ui_window_camera(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx, f32 font_size)
+VAST_API void vast_ui_window_camera(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
 {
     static f32 cam_win_w = 320.0f;
     static f32 cam_win_h = 220.0f;
@@ -147,7 +147,7 @@ VAST_API void vast_ui_window_camera(vast_platform_state *platform_state, vast_st
     static f32 cam_win_y = 0.0f;
     static s8 buffer[64];
 
-    vast_ui_result cam_header = vast_ui_drag_header(ui_ctx, 20, &cam_win_x, &cam_win_y, cam_win_w, cam_win_h, font_size);
+    vast_ui_result cam_header = vast_ui_drag_header(ui_ctx, 20, &cam_win_x, &cam_win_y, cam_win_w, cam_win_h, ui_ctx->font_size);
     vast_ui_result cam_panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(cam_win_x, cam_win_y, cam_win_w, cam_win_h));
 
     vast_sb sb = {0};
@@ -161,7 +161,7 @@ VAST_API void vast_ui_window_camera(vast_platform_state *platform_state, vast_st
     (void)platform_state;
 
     /* Space past header */
-    ui_ctx->cursor_y += font_size;
+    ui_ctx->cursor_y += ui_ctx->font_size;
 
     vast_sb_s8(&sb, "Position: ");
     vast_sb_f64_pad(&sb, (f64)state->camera.position.x, 2, 7, ' ', VAST_SB_PAD_LEFT);
@@ -230,7 +230,7 @@ VAST_API void vast_ui_window_camera(vast_platform_state *platform_state, vast_st
     vast_ui_panel_end(ui_ctx);
 }
 
-VAST_API void vast_ui_window_memory(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx, f32 font_size)
+VAST_API void vast_ui_window_memory(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
 {
     static f32 mem_win_w = 280.0f;
     static f32 mem_win_h = 120.0f;
@@ -239,7 +239,7 @@ VAST_API void vast_ui_window_memory(vast_platform_state *platform_state, vast_st
     f32 mem_win_x = (f32)platform_state->window.width - mem_win_w;
     f32 mem_win_y = 0.0f;
 
-    vast_ui_result mem_header = vast_ui_drag_header(ui_ctx, 30, &mem_win_x, &mem_win_y, mem_win_w, mem_win_h, font_size);
+    vast_ui_result mem_header = vast_ui_drag_header(ui_ctx, 30, &mem_win_x, &mem_win_y, mem_win_w, mem_win_h, ui_ctx->font_size);
     vast_ui_result mem_panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(mem_win_x, mem_win_y, mem_win_w, mem_win_h));
 
     vast_sb sb = {0};
@@ -251,7 +251,7 @@ VAST_API void vast_ui_window_memory(vast_platform_state *platform_state, vast_st
     vast_ui_push_text(ui_ctx, "Memory Information (MB)", mem_header.rect, 0xFFFFFFFF);
 
     /* Space past header */
-    ui_ctx->cursor_y += font_size;
+    ui_ctx->cursor_y += ui_ctx->font_size;
 
     vast_sb_s8_pad(&sb, "Name", 11, ' ', VAST_SB_PAD_RIGHT);
     vast_sb_s8_pad(&sb, "total", 8, ' ', VAST_SB_PAD_LEFT);
@@ -281,7 +281,7 @@ VAST_API void vast_ui_window_memory(vast_platform_state *platform_state, vast_st
     vast_ui_panel_end(ui_ctx);
 }
 
-VAST_API void vast_ui_window_tile(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx, f32 font_size)
+VAST_API void vast_ui_window_tile(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
 {
     static s8 buffer[512];
     vast_sb sb = {sizeof(buffer), 0, buffer};
@@ -293,7 +293,7 @@ VAST_API void vast_ui_window_tile(vast_platform_state *platform_state, vast_stat
     f32 win_x = (f32)platform_state->window.width - win_w;
     f32 win_y = 140.0f;
 
-    vast_ui_result header = vast_ui_drag_header(ui_ctx, 40, &win_x, &win_y, win_w, win_h, font_size);
+    vast_ui_result header = vast_ui_drag_header(ui_ctx, 40, &win_x, &win_y, win_w, win_h, ui_ctx->font_size);
     vast_ui_result panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(win_x, win_y, win_w, win_h));
 
     vast_ui_push_rect(ui_ctx, panel, 0xEE1E1E26);
@@ -303,7 +303,7 @@ VAST_API void vast_ui_window_tile(vast_platform_state *platform_state, vast_stat
     (void)state;
 
     /* Space past header */
-    ui_ctx->cursor_y += font_size;
+    ui_ctx->cursor_y += ui_ctx->font_size;
 
     vast_sb_s8_pad(&sb, "Name", 12, ' ', VAST_SB_PAD_RIGHT);
     vast_sb_s8_pad(&sb, "Value", 10, ' ', VAST_SB_PAD_LEFT);
@@ -382,6 +382,54 @@ VAST_API void vast_ui_window_tile(vast_platform_state *platform_state, vast_stat
     sb.length = 0;
 
     vast_ui_panel_end(ui_ctx);
+}
+
+VAST_API void vast_ui_window_toolbar(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
+{
+    f32 toolbar_x = 0;
+    f32 toolbar_y = (f32)platform_state->window.height - ui_ctx->font_size;
+    f32 toolbar_width = (f32)platform_state->window.width;
+    f32 toolbar_height = ui_ctx->font_size;
+    f32 padding_last = ui_ctx->padding;
+
+    vast_ui_result toolbar;
+
+    ui_ctx->padding = 0.0f;
+
+    toolbar = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(toolbar_x, toolbar_y, toolbar_width, toolbar_height));
+
+    vast_ui_push_rect(ui_ctx, toolbar, 0xEE1E1E26);
+    {
+        static s8 buffer[64];
+
+        vast_sb sb = {0};
+        sb.buffer = buffer;
+        sb.size = sizeof(buffer);
+        sb.length = 0;
+
+        vast_sb_i32_pad(&sb, (i32)platform_state->timing.frame_rate, 4, ' ', VAST_SB_PAD_LEFT);
+        vast_sb_s8(&sb, " fps");
+
+        {
+            vast_ui_result btn = vast_ui_button(ui_ctx, 99, vast_ui_rect_init(0, 0, (f32)(sb.length + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor, ui_ctx->font_size));
+
+            u32 btn_color = 0xFF444444;
+
+            if (btn.state & VAST_UI_STATE_HOVER)
+            {
+                btn_color = vast_ui_color_darken(btn_color, 0.8f);
+            }
+
+            vast_ui_push_rect(ui_ctx, btn, btn_color);
+            vast_ui_push_text(ui_ctx, sb.buffer, btn.rect, 0xFFFFFFFF);
+        }
+    }
+
+    (void)state;
+
+    vast_ui_panel_end(ui_ctx);
+
+    ui_ctx->padding = padding_last;
 }
 
 VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *state)
@@ -498,7 +546,7 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
                       ui_scale, ui_padding,
                       font_size, font_advancement_factor);
 
-        header = vast_ui_drag_header(&ui_ctx, 1, &win_x, &win_y, win_w, win_h, font_size);
+        header = vast_ui_drag_header(&ui_ctx, 1, &win_x, &win_y, win_w, win_h, ui_ctx.font_size);
         panel = vast_ui_panel_begin(&ui_ctx, vast_ui_rect_init(win_x, win_y, win_w, win_h));
         vast_ui_push_rect(&ui_ctx, panel, 0xEE1E1E26);
 
@@ -507,11 +555,11 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
             vast_ui_push_text(&ui_ctx, "Vast UI (F1)", header.rect, 0xFFFFFFFF);
 
             /* Space past header */
-            ui_ctx.cursor_y += font_size;
+            ui_ctx.cursor_y += ui_ctx.font_size;
 
             /* Post Process Button */
             {
-                vast_ui_result btn = vast_ui_button(&ui_ctx, 2, vast_ui_rect_init(0.0f, 0.0f, 17 * font_size * 0.55f, font_size));
+                vast_ui_result btn = vast_ui_button(&ui_ctx, 2, vast_ui_rect_init(0.0f, 0.0f, 17 * ui_ctx.font_size * ui_ctx.font_advance_factor, ui_ctx.font_size));
 
                 u32 btn_color = state->rendering_enabled_post ? 0xFF00AA00 : 0xFF0000AA;
 
@@ -531,7 +579,7 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
 
             /* Scene Render Terrain */
             {
-                vast_ui_result btn = vast_ui_button(&ui_ctx, 2, vast_ui_rect_init(0.0f, 0.0f, 17 * font_size * 0.55f, font_size));
+                vast_ui_result btn = vast_ui_button(&ui_ctx, 2, vast_ui_rect_init(0.0f, 0.0f, 17 * ui_ctx.font_size * ui_ctx.font_advance_factor, ui_ctx.font_size));
 
                 u32 btn_color = state->rendering_enabled_terrain ? 0xFF00AA00 : 0xFF0000AA;
 
@@ -551,7 +599,7 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
 
             /* Scene Render Water */
             {
-                vast_ui_result btn = vast_ui_button(&ui_ctx, 2, vast_ui_rect_init(0.0f, 0.0f, 17 * font_size * 0.55f, font_size));
+                vast_ui_result btn = vast_ui_button(&ui_ctx, 2, vast_ui_rect_init(0.0f, 0.0f, 17 * ui_ctx.font_size * ui_ctx.font_advance_factor, ui_ctx.font_size));
 
                 u32 btn_color = state->rendering_enabled_water ? 0xFF00AA00 : 0xFF0000AA;
 
@@ -571,7 +619,7 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
 
             /* Scene Render Sky */
             {
-                vast_ui_result btn = vast_ui_button(&ui_ctx, 2, vast_ui_rect_init(0.0f, 0.0f, 17 * font_size * 0.55f, font_size));
+                vast_ui_result btn = vast_ui_button(&ui_ctx, 2, vast_ui_rect_init(0.0f, 0.0f, 17 * ui_ctx.font_size * ui_ctx.font_advance_factor, ui_ctx.font_size));
 
                 u32 btn_color = state->rendering_enabled_sky ? 0xFF00AA00 : 0xFF0000AA;
 
@@ -592,8 +640,8 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
 
         /* FPS Setting */
         {
-            vast_ui_result btn_minus = vast_ui_button(&ui_ctx, 3, vast_ui_rect_init(0.0f, 0.0f, 2 * font_size * 0.55f, font_size));
-            vast_ui_result btn_plus = vast_ui_button(&ui_ctx, 4, vast_ui_rect_init(0.0f, 0.0f, 2 * font_size * 0.55f, font_size));
+            vast_ui_result btn_minus = vast_ui_button(&ui_ctx, 3, vast_ui_rect_init(0.0f, 0.0f, 2 * ui_ctx.font_size * ui_ctx.font_advance_factor, ui_ctx.font_size));
+            vast_ui_result btn_plus = vast_ui_button(&ui_ctx, 4, vast_ui_rect_init(0.0f, 0.0f, 2 * ui_ctx.font_size * ui_ctx.font_advance_factor, ui_ctx.font_size));
 
             u32 btn_minus_color = btn_minus.state & VAST_UI_STATE_HOVER ? 0xFF333344 : 0xFF181818;
             u32 btn_plus_color = btn_plus.state & VAST_UI_STATE_HOVER ? 0xFF333344 : 0xFF181818;
@@ -661,10 +709,11 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
         vast_ui_panel_end(&ui_ctx);
         VAST_PROFILER_END(font_update);
 
-        vast_ui_window_profiler(platform_state, state, &ui_ctx, font_size);
-        vast_ui_window_camera(platform_state, state, &ui_ctx, font_size);
-        vast_ui_window_memory(platform_state, state, &ui_ctx, font_size);
-        vast_ui_window_tile(platform_state, state, &ui_ctx, font_size);
+        vast_ui_window_profiler(platform_state, state, &ui_ctx);
+        vast_ui_window_camera(platform_state, state, &ui_ctx);
+        vast_ui_window_memory(platform_state, state, &ui_ctx);
+        vast_ui_window_tile(platform_state, state, &ui_ctx);
+        vast_ui_window_toolbar(platform_state, state, &ui_ctx);
 
         vast_ui_end(&ui_ctx);
     }
