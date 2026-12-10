@@ -418,6 +418,32 @@ VAST_API void vast_ui_window_toolbar(vast_platform_state *platform_state, vast_s
     ui_ctx->padding = padding_last;
 }
 
+/* #############################################################################
+ * # [SECTION] UI Renderer
+ * #############################################################################
+ */
+VAST_API void vast_ui_shader_load(vast_platform_state *platform_state, vast_state *state)
+{
+    vast_opengl_api *gl = &platform_state->graphics.opengl;
+
+    vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_UI);
+    vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_UI);
+
+    VAST_ASSERT(asset_vertex.data);
+    VAST_ASSERT(asset_fragment.data);
+
+    if (opengl_shader_load(platform_state, &state->ui_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
+    {
+        state->ui_shader.loc_iResolution = gl->glGetUniformLocation(state->ui_shader.header.program, "iResolution");
+        state->ui_shader.loc_iTime = gl->glGetUniformLocation(state->ui_shader.header.program, "iTime");
+        state->ui_shader.loc_texture_font = gl->glGetUniformLocation(state->ui_shader.header.program, "tex_font");
+    }
+    else
+    {
+        platform_state->api.io_print("Cannot compile font shaders!\n");
+    }
+}
+
 VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *state)
 {
     static u8 ui_initialized = 0;
@@ -433,34 +459,18 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
 
     if (!ui_initialized)
     {
-        vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_UI);
-        vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_UI);
         vast_asset asset_font = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_FONT);
 
 #define INSTANCE_DATA_COUNT 2048
         static vast_ui_instance_data instance_data[INSTANCE_DATA_COUNT];
 
-        if (!asset_vertex.data || !asset_fragment.data || !asset_font.data)
-        {
-            return;
-        }
+        /* Load Shader */
+        vast_ui_shader_load(platform_state, state);
 
         /* Setup ui context */
         ui_ctx.instances = instance_data;
         ui_ctx.instances_count = 0;
         ui_ctx.instances_size = INSTANCE_DATA_COUNT;
-
-        /* Load Shader */
-        if (opengl_shader_load(platform_state, &state->ui_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
-        {
-            state->ui_shader.loc_iResolution = gl->glGetUniformLocation(state->ui_shader.header.program, "iResolution");
-            state->ui_shader.loc_iTime = gl->glGetUniformLocation(state->ui_shader.header.program, "iTime");
-            state->ui_shader.loc_texture_font = gl->glGetUniformLocation(state->ui_shader.header.program, "tex_font");
-        }
-        else
-        {
-            platform_state->api.io_print("Cannot compile font shaders!\n");
-        }
 
         /* Load Font Texture */
         gl->glGenTextures(1, &font_texture);

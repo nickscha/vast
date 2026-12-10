@@ -18,6 +18,31 @@
  * # [SECTION] Sky Renderer
  * #############################################################################
  */
+VAST_API void vast_sky_shader_load(vast_platform_state *platform_state, vast_state *state)
+{
+    vast_opengl_api *gl = &platform_state->graphics.opengl;
+
+    vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
+    vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_SKY);
+
+    VAST_ASSERT(asset_vertex.data);
+    VAST_ASSERT(asset_fragment.data);
+
+    if (opengl_shader_load(platform_state, &state->sky_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
+    {
+        state->sky_shader.loc_iResolution = gl->glGetUniformLocation(state->sky_shader.header.program, "iResolution");
+        state->sky_shader.loc_iTime = gl->glGetUniformLocation(state->sky_shader.header.program, "iTime");
+        state->sky_shader.loc_camera = gl->glGetUniformLocation(state->sky_shader.header.program, "cameraPos");
+        state->sky_shader.loc_camera_basis = gl->glGetUniformLocation(state->sky_shader.header.program, "cameraBasis");
+        state->sky_shader.loc_sun_dir = gl->glGetUniformLocation(state->sky_shader.header.program, "sunDir");
+        state->sky_shader.loc_noisemap = gl->glGetUniformLocation(state->sky_shader.header.program, "u_noisemap");
+    }
+    else
+    {
+        platform_state->api.io_print("Cannot compile sky shaders!\n");
+    }
+}
+
 VAST_API void vast_sky_render(vast_platform_state *platform_state, vast_state *state)
 {
     static u8 sky_initialized = 0;
@@ -28,28 +53,7 @@ VAST_API void vast_sky_render(vast_platform_state *platform_state, vast_state *s
 
     if (!sky_initialized)
     {
-
-        vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
-        vast_asset asset = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_SKY);
-
-        if (!asset_vertex.data || !asset.data)
-        {
-            return;
-        }
-
-        if (opengl_shader_load(platform_state, &state->sky_shader.header, (s8 *)asset_vertex.data, (s8 *)asset.data))
-        {
-            state->sky_shader.loc_iResolution = gl->glGetUniformLocation(state->sky_shader.header.program, "iResolution");
-            state->sky_shader.loc_iTime = gl->glGetUniformLocation(state->sky_shader.header.program, "iTime");
-            state->sky_shader.loc_camera = gl->glGetUniformLocation(state->sky_shader.header.program, "cameraPos");
-            state->sky_shader.loc_camera_basis = gl->glGetUniformLocation(state->sky_shader.header.program, "cameraBasis");
-            state->sky_shader.loc_sun_dir = gl->glGetUniformLocation(state->sky_shader.header.program, "sunDir");
-            state->sky_shader.loc_noisemap = gl->glGetUniformLocation(state->sky_shader.header.program, "u_noisemap");
-        }
-        else
-        {
-            platform_state->api.io_print("Cannot compile sky shaders!\n");
-        }
+        vast_sky_shader_load(platform_state, state);
 
         gl->glGenVertexArrays(1, &sky_vao);
 
