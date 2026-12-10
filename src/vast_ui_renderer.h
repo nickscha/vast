@@ -408,7 +408,7 @@ VAST_API void vast_ui_window_toolbar(vast_platform_state *platform_state, vast_s
         sb.length = 0;
 
         vast_sb_i32_pad(&sb, (i32)platform_state->timing.frame_rate, 4, ' ', VAST_SB_PAD_LEFT);
-        vast_sb_s8(&sb, " fps");
+        vast_sb_s8(&sb, " FPS");
 
         {
             vast_ui_result btn = vast_ui_button(ui_ctx, 99, vast_ui_rect_init(0, 0, (f32)(sb.length + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor, ui_ctx->font_size));
