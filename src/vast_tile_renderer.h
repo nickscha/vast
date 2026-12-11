@@ -951,6 +951,12 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             gl->glViewport(0, 0, (i32)platform_state->window.width, (i32)platform_state->window.height);
             gl->glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
+            /* CASE 1 coarse to fine */
+            if (tile_lod_required < state->tiles.tile_lod_current[tile_index])
+            {
+                state->tiles.tile_lod_transition_factor[tile_index] = 0.0f;
+            }
+
             state->tiles.tile_lod_current[tile_index] = tile_lod_required;
             state->tiles.dirty_indices_count--;
             updates_per_frame--;
@@ -1061,6 +1067,21 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                       just when the camera is on the edge become 0.0f
 
                     */
+
+                    /* CASE 1 (LOD Coarse to Fine) */
+                    if (state->tiles.tile_lod_transition_factor[tile_index] < 1.0f)
+                    {
+                        state->tiles.tile_lod_transition_factor[tile_index] += (f32)platform_state->timing.time_delta * 8.0f;
+
+                        if (state->tiles.tile_lod_transition_factor[tile_index] > 1.0f)
+                        {
+                            state->tiles.tile_lod_transition_factor[tile_index] = 1.0f;
+                        }
+                    }
+
+                    /* CASE 2 (LOD Fine to Coarse) */
+                    {
+                    }
                 }
 
                 instance_buffer[instance_count].offset_x = (f32)state->tiles.tile_x[tile_index];

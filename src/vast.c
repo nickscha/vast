@@ -385,7 +385,7 @@ void vast_update(vast_platform_state *platform_state)
         /* Assign memory regions */
         {
             u32 state_struct_size = (u32)sizeof(vast_state);
-            u32 perm_additional_size = 1024 * 1024 * 2;
+            u32 perm_additional_size = 1024 * 1024 * 2; /* 2 mb addtional permanent memory */
             u32 perm_total_size = state_struct_size + perm_additional_size;
             u8 *base = (u8 *)platform_state->memory.data;
 
