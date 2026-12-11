@@ -329,6 +329,7 @@ VAST_API void vast_export_heightmap_ppm(
     vast_ppm_p6_write(platform_state, &state->memory_region_transient, filename, rgb_buf, width, height);
 }
 
+/* TODO(nickscha): cleanup */
 VAST_API void vast_render_textures(
     vast_platform_state *platform_state,
     vast_state *state)
