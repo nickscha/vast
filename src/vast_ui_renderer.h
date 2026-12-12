@@ -14,7 +14,6 @@
 #include "vast_math_linear_algebra.h" /* Linear Algebra                */
 #include "vast_camera.h"              /* Camera                        */
 #include "vast_string_builder.h"      /* String parsing                */
-#include "vast_opengl.h"              /* OpenGL functions              */
 
 /* #############################################################################
  * # [SECTION] UI Renderer

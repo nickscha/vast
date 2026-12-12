@@ -12,7 +12,6 @@
 #include "vast_profiler.h"            /* Profiler metrics              */
 #include "vast_camera.h"              /* Camera                        */
 #include "vast_math_linear_algebra.h" /* Linear Algebra                */
-#include "vast_opengl.h"              /* OpenGL functions              */
 
 /* #############################################################################
  * # [SECTION] Sky Renderer

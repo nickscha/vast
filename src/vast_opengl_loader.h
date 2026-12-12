@@ -1,5 +1,5 @@
-#ifndef VAST_OPENGL_H
-#define VAST_OPENGL_H
+#ifndef VAST_OPENGL_LOADER_H
+#define VAST_OPENGL_LOADER_H
 
 /* #############################################################################
  * # [SECTION] Dependencies
@@ -109,4 +109,4 @@ VAST_API VAST_INLINE u8 vast_opengl_load_functions(vast_opengl_function_loader l
     return 1;
 }
 
-#endif /* VAST_OPENGL_H */
+#endif /* VAST_OPENGL_LOADER_H */

@@ -10,7 +10,6 @@
 #include "vast_assets.h"              /* Asset Loading                 */
 #include "vast_state.h"               /* Vast state struct             */
 #include "vast_math_linear_algebra.h" /* Linear Algebra                */
-#include "vast_opengl.h"              /* OpenGL functions              */
 
 /* #############################################################################
  * # [SECTION] Structs and Data

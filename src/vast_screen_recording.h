@@ -5,10 +5,10 @@
  * # [SECTION] Dependencies
  * #############################################################################
  */
-#include "vast_types.h"  /* Basic types (u8, u32, ...)  */
-#include "vast.h"        /* Platform State              */
-#include "vast_state.h"  /* Platform State              */
-#include "vast_opengl.h" /* OpenGL functions            */
+#include "vast_types.h"      /* Basic types (u8, u32, ...)  */
+#include "vast.h"            /* Platform State              */
+#include "vast_state.h"      /* Platform State              */
+#include "vast_opengl_api.h" /* OpenGL function pointers      */
 
 /* #############################################################################
  * # [SECTION] Structs and Data

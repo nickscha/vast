@@ -14,7 +14,7 @@ LICENSE
 #include "vast_types.h" /* Basic types (u8, u32, ...)    */
 #include "vast.h"
 #include "vast_string_builder.h"
-#include "vast_opengl.h"
+#include "vast_opengl_loader.h"
 #include "vast_screen_recording.h"
 
 /* Unfortunaly "modern" compilers sometimes inject memset intrinsics in the generated code
