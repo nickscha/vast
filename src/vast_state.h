@@ -171,6 +171,7 @@ typedef struct vast_state
     /* Camera */
     vast_camera camera;
     f32 camera_speed;
+    f32 camera_tile_backface_factor;
 
     /* Mouse */
     f32 mouse_sensitivity;

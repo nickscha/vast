@@ -546,6 +546,48 @@ VAST_API void vast_render_textures(
  * # [SECTION] Tile Rendering
  * #############################################################################
  */
+VAST_API VAST_INLINE f32 vast_tilie_camera_backface_factor(
+    vast_tiles *t,
+    f32 cam_x,
+    f32 cam_z,
+    f32 fwd_x,
+    f32 fwd_z,
+    f32 morph_margin)
+{
+    vast_vec4 b;
+    f32 dist_edge;
+    f32 u;
+
+    if (!t || morph_margin <= 0.0f)
+    {
+        return 1.0f;
+    }
+
+    b = vast_tile_calculate_bounds(t, cam_x, cam_z);
+
+    if (vast_absf(fwd_x) >= vast_absf(fwd_z))
+    {
+        dist_edge = (fwd_x >= 0.0f) ? (cam_x - b.x) : (b.y - cam_x);
+    }
+    else
+    {
+        dist_edge = (fwd_z >= 0.0f) ? (cam_z - b.z) : (b.w - cam_z);
+    }
+
+    if (dist_edge >= morph_margin)
+    {
+        return 1.0f;
+    }
+
+    if (dist_edge <= 0.0f)
+    {
+        return 0.0f;
+    }
+
+    u = 1.0f - (dist_edge / morph_margin);
+    return 1.0f - (u * u * (3.0f - 2.0f * u));
+}
+
 VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *state)
 {
     static u8 tiles_initialized = 0;
@@ -971,6 +1013,14 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         vast_render_textures(platform_state, state);
     }
 
+    state->camera_tile_backface_factor = vast_tilie_camera_backface_factor(
+        &state->tiles,
+        state->camera.position.x,
+        state->camera.position.z,
+        state->camera.forward.x,
+        state->camera.forward.z,
+        state->tiles.world_size * 0.25f);
+
     /* Render Tiles */
     VAST_PROFILER_BEGIN(tile_render);
     {
@@ -1069,19 +1119,25 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                     */
 
                     /* CASE 1 (LOD Coarse to Fine) */
-                    if (state->tiles.tile_lod_transition_factor[tile_index] < 1.0f)
+                    if (vast_tile_is_on_lod_outer_edge(&state->tiles, tile_index) && state->tiles.tile_lod_transition_factor[tile_index] < 1.0f)
                     {
-                        state->tiles.tile_lod_transition_factor[tile_index] += (f32)platform_state->timing.time_delta * 8.0f;
+                        state->tiles.tile_lod_transition_factor[tile_index] = vast_clampf(state->camera_tile_backface_factor, 0.0f, 1.0f);
+                    }
 
-                        if (state->tiles.tile_lod_transition_factor[tile_index] > 1.0f)
+                    /*
+                    if (!vast_tile_is_dirty(&state->tiles, tile_index))
+                    {
+                        if (vast_tile_is_on_lod_outer_edge(&state->tiles, tile_index) && state->camera_tile_backface_factor < 1.0f)
                         {
-                            state->tiles.tile_lod_transition_factor[tile_index] = 1.0f;
+                            state->tiles.tile_lod_transition_factor[tile_index] = vast_clampf(state->camera_tile_backface_factor, 0.0f, 1.0f);
+                        }
+
+                        if (vast_tile_is_on_lod_inner_edge(&state->tiles, tile_index) && state->camera_tile_backface_factor < 1.0f)
+                        {
+                            state->tiles.tile_lod_transition_factor[tile_index] = vast_clampf(state->camera_tile_backface_factor, 0.0f, 1.0f);
                         }
                     }
-
-                    /* CASE 2 (LOD Fine to Coarse) */
-                    {
-                    }
+                    */
                 }
 
                 instance_buffer[instance_count].offset_x = (f32)state->tiles.tile_x[tile_index];

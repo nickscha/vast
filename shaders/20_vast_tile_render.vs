@@ -29,21 +29,26 @@ void main()
     float height = texelFetch(u_heightmap, ivec3(v_x, v_z, int(a_instance_data.x)), 0).r;
 
     // LOD High to Low: Slowly transition from coarse mesh to finer version
-    if (a_instance_data.z < 1.0) 
+    if (a_instance_data.z < 1.0)
     {
+        int max_idx = int(u_grid_res) - 1;
+
         int coarse_x1 = (v_x / 2) * 2;
-        int coarse_x2 = min(coarse_x1 + 2, int(u_grid_res - 1));
-        
+        int coarse_x2 = min(coarse_x1 + 2, max_idx);
+
         int coarse_z1 = (v_z / 2) * 2;
-        int coarse_z2 = min(coarse_z1 + 2, int(u_grid_res - 1));
+        int coarse_z2 = min(coarse_z1 + 2, max_idx);
 
         float h00 = texelFetch(u_heightmap, ivec3(coarse_x1, coarse_z1, int(a_instance_data.x)), 0).r;
         float h10 = texelFetch(u_heightmap, ivec3(coarse_x2, coarse_z1, int(a_instance_data.x)), 0).r;
         float h01 = texelFetch(u_heightmap, ivec3(coarse_x1, coarse_z2, int(a_instance_data.x)), 0).r;
         float h11 = texelFetch(u_heightmap, ivec3(coarse_x2, coarse_z2, int(a_instance_data.x)), 0).r;
 
-        float fx = float(v_x - coarse_x1) / 2.0;
-        float fz = float(v_z - coarse_z1) / 2.0;
+        int span_x = max(coarse_x2 - coarse_x1, 1);
+        int span_z = max(coarse_z2 - coarse_z1, 1);
+
+        float fx = float(v_x - coarse_x1) / float(span_x);
+        float fz = float(v_z - coarse_z1) / float(span_z);
         float height_coarse = mix(mix(h00, h10, fx), mix(h01, h11, fx), fz);
 
         height = mix(height_coarse, height, a_instance_data.z);

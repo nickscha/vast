@@ -120,6 +120,70 @@ VAST_API VAST_INLINE u32 vast_tile_calc_pool_size(vast_tiles *t, u32 lod)
     return total;
 }
 
+VAST_API VAST_INLINE u8 vast_tile_is_on_lod_outer_edge(vast_tiles *t, u32 tile_idx)
+{
+    i32 current_lod = t->tile_lod_current[tile_idx];
+    i32 x, z;
+    u32 n_idx, e_idx, s_idx, w_idx;
+
+    if (current_lod < 0)
+    {
+        return 0;
+    }
+
+    x = t->tile_x[tile_idx];
+    z = t->tile_z[tile_idx];
+
+    /* Get neighbors */
+    n_idx = vast_tile_index(x, z - 1);
+    e_idx = vast_tile_index(x + 1, z);
+    s_idx = vast_tile_index(x, z + 1);
+    w_idx = vast_tile_index(x - 1, z);
+
+    /* Does a neighbor has a different lod? */
+    if ((t->tile_x[n_idx] == x && t->tile_z[n_idx] == z - 1 && t->tile_lod_current[n_idx] > current_lod) ||
+        (t->tile_x[e_idx] == x + 1 && t->tile_z[e_idx] == z && t->tile_lod_current[e_idx] > current_lod) ||
+        (t->tile_x[s_idx] == x && t->tile_z[s_idx] == z + 1 && t->tile_lod_current[s_idx] > current_lod) ||
+        (t->tile_x[w_idx] == x - 1 && t->tile_z[w_idx] == z && t->tile_lod_current[w_idx] > current_lod))
+    {
+        return 1;
+    }
+
+    return 0;
+}
+
+VAST_API VAST_INLINE u8 vast_tile_is_on_lod_inner_edge(vast_tiles *t, u32 tile_idx)
+{
+    i32 current_lod = t->tile_lod_current[tile_idx];
+    i32 x, z;
+    u32 n_idx, e_idx, s_idx, w_idx;
+
+    if (current_lod < 0)
+    {
+        return 0;
+    }
+
+    x = t->tile_x[tile_idx];
+    z = t->tile_z[tile_idx];
+
+    /* Get neighbors */
+    n_idx = vast_tile_index(x, z - 1);
+    e_idx = vast_tile_index(x + 1, z);
+    s_idx = vast_tile_index(x, z + 1);
+    w_idx = vast_tile_index(x - 1, z);
+
+    /* Does a neighbor has a different lod? */
+    if ((t->tile_x[n_idx] == x && t->tile_z[n_idx] == z - 1 && t->tile_lod_current[n_idx] < current_lod) ||
+        (t->tile_x[e_idx] == x + 1 && t->tile_z[e_idx] == z && t->tile_lod_current[e_idx] < current_lod) ||
+        (t->tile_x[s_idx] == x && t->tile_z[s_idx] == z + 1 && t->tile_lod_current[s_idx] < current_lod) ||
+        (t->tile_x[w_idx] == x - 1 && t->tile_z[w_idx] == z && t->tile_lod_current[w_idx] < current_lod))
+    {
+        return 1;
+    }
+
+    return 0;
+}
+
 VAST_API VAST_INLINE u8 vast_tile_is_dirty(vast_tiles *t, u32 tile_index)
 {
     u16 dirty_index;

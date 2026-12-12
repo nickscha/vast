@@ -128,7 +128,7 @@ VAST_API void vast_ui_window_profiler(vast_platform_state *platform_state, vast_
 VAST_API void vast_ui_window_camera(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
 {
     static f32 cam_win_w = 320.0f;
-    static f32 cam_win_h = 220.0f;
+    static f32 cam_win_h = 240.0f;
     static f32 cam_win_x = 180.0f + 10.0f;
     static f32 cam_win_y = 0.0f;
     static s8 buffer[64];
@@ -209,6 +209,12 @@ VAST_API void vast_ui_window_camera(vast_platform_state *platform_state, vast_st
 
     vast_sb_s8(&sb, "Fov     : ");
     vast_sb_f64_pad(&sb, (f64)state->camera.fov, 2, 7, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "\0");
+    vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
+    sb.length = 0;
+
+    vast_sb_s8(&sb, "Factor  : ");
+    vast_sb_f64_pad(&sb, (f64)state->camera_tile_backface_factor, 2, 7, ' ', VAST_SB_PAD_LEFT);
     vast_sb_s8(&sb, "\0");
     vast_ui_label(ui_ctx, buffer, 0xFFFFFFFF);
     sb.length = 0;
