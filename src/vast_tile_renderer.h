@@ -997,7 +997,9 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             if (tile_lod_required < state->tiles.tile_lod_current[tile_index])
             {
                 state->tiles.tile_lod_transition_factor[tile_index] = 0.0f;
-            } else {
+            }
+            else
+            {
                 state->tiles.tile_lod_transition_factor[tile_index] = 1.0f;
             }
 
@@ -1015,6 +1017,10 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         vast_render_textures(platform_state, state);
     }
 
+    /* Render Tiles */
+    VAST_PROFILER_BEGIN(tile_render);
+
+    /* Calculate how much back of camera is in its tiles 25% border threshold */
     state->camera_tile_backface_factor = vast_tilie_camera_backface_factor(
         &state->tiles,
         state->camera.position.x,
@@ -1023,8 +1029,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         state->camera.forward.z,
         state->tiles.world_size * 0.25f);
 
-    /* Render Tiles */
-    VAST_PROFILER_BEGIN(tile_render);
     {
         static u8 wireframe_enabled = 0;
         static vast_tile_instance_data instance_buffer[VAST_TILES_TOTAL];
@@ -1087,6 +1091,8 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 i32 tile_lod_current = state->tiles.tile_lod_current[tile_index];
                 i32 texture_array_layer = state->tiles.texture_layer[tile_index];
 
+                u8 tile_is_dirty;
+
                 if (tile_lod_current != (i32)lod || texture_array_layer < 0)
                 {
                     continue;
@@ -1099,7 +1105,11 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                     continue;
                 }
 
+                /* Check if tile is dirty */
+                tile_is_dirty = vast_tile_is_dirty(&state->tiles, tile_index);
+
                 /* TODO(nickscha) LOD Geomorphing */
+                if (!tile_is_dirty)
                 {
                     /*
                     Two cases for lod morphing.
@@ -1120,32 +1130,18 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
                     */
 
-                    /* CASE 1 (LOD Coarse to Fine) */
-                    if (vast_tile_is_on_lod_outer_edge(&state->tiles, tile_index) && state->tiles.tile_lod_transition_factor[tile_index] < 1.0f)
+                    /* CASE 1 (LOD Coarse to Fine) - Time animation set by trigger */
+                    if (state->tiles.tile_lod_transition_factor[tile_index] < 1.0f && vast_tile_is_on_lod_outer_edge(&state->tiles, tile_index))
                     {
-                        state->tiles.tile_lod_transition_factor[tile_index] = vast_clampf(state->camera_tile_backface_factor, 0.0f, 1.0f);
+                        state->tiles.tile_lod_transition_factor[tile_index] += (f32)platform_state->timing.time_delta * 8.0f;
+                        state->tiles.tile_lod_transition_factor[tile_index] = vast_clampf(state->tiles.tile_lod_transition_factor[tile_index], 0.0f, 1.0f);
                     }
-
-                    /*
-                    if (!vast_tile_is_dirty(&state->tiles, tile_index))
-                    {
-                        if (vast_tile_is_on_lod_outer_edge(&state->tiles, tile_index) && state->camera_tile_backface_factor < 1.0f)
-                        {
-                            state->tiles.tile_lod_transition_factor[tile_index] = vast_clampf(state->camera_tile_backface_factor, 0.0f, 1.0f);
-                        }
-
-                        if (vast_tile_is_on_lod_inner_edge(&state->tiles, tile_index) && state->camera_tile_backface_factor < 1.0f)
-                        {
-                            state->tiles.tile_lod_transition_factor[tile_index] = vast_clampf(state->camera_tile_backface_factor, 0.0f, 1.0f);
-                        }
-                    }
-                    */
                 }
 
                 instance_buffer[instance_count].offset_x = (f32)state->tiles.tile_x[tile_index];
                 instance_buffer[instance_count].offset_z = (f32)state->tiles.tile_z[tile_index];
                 instance_buffer[instance_count].texture_array_layer = (f32)texture_array_layer;
-                instance_buffer[instance_count].is_dirty = (f32)vast_tile_is_dirty(&state->tiles, tile_index);
+                instance_buffer[instance_count].is_dirty = (f32)tile_is_dirty;
                 instance_buffer[instance_count].transition_factor = state->tiles.tile_lod_transition_factor[tile_index];
                 instance_count++;
             }
