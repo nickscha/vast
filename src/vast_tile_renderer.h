@@ -610,6 +610,8 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
     static u32 lod_count = 0;
 
+    static f32 stamp_strength = 50.0f; /* TODO(nickscha): for testing stmap updates */
+
     vast_opengl_api *gl = &platform_state->graphics.opengl;
 
     if (!tiles_initialized)
@@ -845,6 +847,36 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     vast_tiles_update(&state->tiles, &state->view_frustum, state->camera.position.x, state->camera.position.z);
     VAST_PROFILER_END(tile_update);
 
+
+    /* Simple prototype to dynamically change terrain */
+    if (platform_state->input.keyboard.keys_is_down[VAST_KEYBOARD_KEY_8] && platform_state->input.keyboard.keys_was_down[VAST_KEYBOARD_KEY_8])
+    {
+        i32 camera_tile_x = vast_tile_calculate_camera_tile(&state->tiles, state->camera.position.x);
+        i32 camera_tile_z = vast_tile_calculate_camera_tile(&state->tiles, state->camera.position.z);
+
+        stamp_strength -= 10.0f;
+        vast_tile_mark_dirty(&state->tiles, vast_tile_index(camera_tile_x, camera_tile_z));
+        vast_tile_mark_dirty(&state->tiles, vast_tile_index(camera_tile_x + 1, camera_tile_z));
+        vast_tile_mark_dirty(&state->tiles, vast_tile_index(camera_tile_x - 1, camera_tile_z));
+        vast_tile_mark_dirty(&state->tiles, vast_tile_index(camera_tile_x, camera_tile_z + 1));
+        vast_tile_mark_dirty(&state->tiles, vast_tile_index(camera_tile_x, camera_tile_z - 1));
+        vast_tiles_sort_dirty_by_distance_and_visibility(&state->tiles);
+    }
+
+    if (platform_state->input.keyboard.keys_is_down[VAST_KEYBOARD_KEY_9] && platform_state->input.keyboard.keys_was_down[VAST_KEYBOARD_KEY_9])
+    {
+        i32 camera_tile_x = vast_tile_calculate_camera_tile(&state->tiles, state->camera.position.x);
+        i32 camera_tile_z = vast_tile_calculate_camera_tile(&state->tiles, state->camera.position.z);
+
+        stamp_strength += 10.0f;
+        vast_tile_mark_dirty(&state->tiles, vast_tile_index(camera_tile_x, camera_tile_z));
+        vast_tile_mark_dirty(&state->tiles, vast_tile_index(camera_tile_x + 1, camera_tile_z));
+        vast_tile_mark_dirty(&state->tiles, vast_tile_index(camera_tile_x - 1, camera_tile_z));
+        vast_tile_mark_dirty(&state->tiles, vast_tile_index(camera_tile_x, camera_tile_z + 1));
+        vast_tile_mark_dirty(&state->tiles, vast_tile_index(camera_tile_x, camera_tile_z - 1));
+        vast_tiles_sort_dirty_by_distance_and_visibility(&state->tiles);
+    }
+
     /* Process dirty tiles */
     if (state->tiles.dirty_indices_count > 0)
     {
@@ -919,7 +951,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 f32 stamp_center_x = 80.0f;
                 f32 stamp_center_z = 0.0f;
                 f32 stamp_radius = 100.0f;
-                f32 stamp_strength = 50.0f;
 
                 i32 sx, sz;
 
