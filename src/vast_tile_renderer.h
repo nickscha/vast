@@ -997,6 +997,8 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             if (tile_lod_required < state->tiles.tile_lod_current[tile_index])
             {
                 state->tiles.tile_lod_transition_factor[tile_index] = 0.0f;
+            } else {
+                state->tiles.tile_lod_transition_factor[tile_index] = 1.0f;
             }
 
             state->tiles.tile_lod_current[tile_index] = tile_lod_required;
