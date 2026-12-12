@@ -2436,6 +2436,7 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
       if (state.platform_state.window.title_changed)
       {
         SetWindowTextA(state.window_handle, state.platform_state.window.title);
+        state.platform_state.window.title_changed = 0;
       }
 
       /******************************/
