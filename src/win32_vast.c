@@ -62,10 +62,10 @@ typedef long i64;
 typedef unsigned long u64;
 #endif
 
-#define WIN32_VAST_API_TYPES_STATIC_ASSERT(c, m) typedef s8 win32_vast_api_types_assert_##m[(c) ? 1 : -1]
-WIN32_VAST_API_TYPES_STATIC_ASSERT(sizeof(u64) == 8, u64_size_must_be_8);
-WIN32_VAST_API_TYPES_STATIC_ASSERT(sizeof(i64) == 8, i64_size_must_be_8);
-#undef WIN32_VAST_API_TYPES_STATIC_ASSERT
+#define WIN32_TYPES_STATIC_ASSERT(c, m) typedef s8 win32_vast_api_types_assert_##m[(c) ? 1 : -1]
+WIN32_TYPES_STATIC_ASSERT(sizeof(u64) == 8, u64_size_must_be_8);
+WIN32_TYPES_STATIC_ASSERT(sizeof(i64) == 8, i64_size_must_be_8);
+#undef WIN32_TYPES_STATIC_ASSERT
 
 /* #############################################################################
  * # [SECTION] Win32 "windows.h" substitution for fast compilation
@@ -73,98 +73,82 @@ WIN32_VAST_API_TYPES_STATIC_ASSERT(sizeof(i64) == 8, i64_size_must_be_8);
  */
 #define WIN32_API(r) __declspec(dllimport) r __stdcall
 
-#define INVALID_HANDLE ((void *)-1)
-#define GENERIC_READ (0x80000000L)
-#define GENERIC_WRITE (0x40000000L)
-#define CREATE_ALWAYS 2
-#define FILE_SHARE_READ 0x00000001
-#define FILE_SHARE_WRITE 0x00000002
-#define FILE_SHARE_DELETE 0x00000004
-#define OPEN_EXISTING 3
-#define FILE_ATTRIBUTE_NORMAL 0x00000080
+/* clang-format off */
+#define INVALID_HANDLE            ((void *)-1)
+#define GENERIC_READ              0x80000000L
+#define GENERIC_WRITE             0x40000000L
+#define CREATE_ALWAYS             2
+#define FILE_SHARE_READ           0x00000001
+#define FILE_SHARE_WRITE          0x00000002
+#define FILE_SHARE_DELETE         0x00000004
+#define OPEN_EXISTING             3
+#define FILE_ATTRIBUTE_NORMAL     0x00000080
 #define FILE_FLAG_SEQUENTIAL_SCAN 0x08000000
-
-#define MEM_COMMIT 0x00001000
-#define MEM_RESERVE 0x00002000
-#define MEM_RELEASE 0x00008000
-#define PAGE_READWRITE 0x04
-
-#define WM_ERASEBKGND 0x0014
-#define WM_CREATE 0x0001
-#define WM_CLOSE 0x0010
-#define WM_QUIT 0x0012
-#define WM_SIZE 0x0005
-#define WM_INPUT 0x00FF
-#define WM_MOUSEWHEEL 0x020A
-#define WM_DEVICECHANGE 0x0219
-
-#define WM_LBUTTONDOWN 0x0201
-#define WM_LBUTTONUP 0x0202
-#define WM_MBUTTONDOWN 0x0207
-#define WM_MBUTTONUP 0x0208
-#define WM_RBUTTONDOWN 0x0204
-#define WM_RBUTTONUP 0x0205
-
-#define DBT_DEVICEARRIVAL 0x8000
-#define DBT_DEVICEREMOVECOMPLETE 0x8004
-#define DBT_DEVNODES_CHANGED 0x0007
-
-#define SIZE_MINIMIZED 1
-
-#define CS_OWNDC 0x0020
-
-#define HWND_TOPMOST ((void *)-1)
-#define HWND_TOP ((void *)0)
-
-#define WS_CLIPSIBLINGS 0x04000000
-#define WS_CLIPCHILDREN 0x02000000
-#define WS_THICKFRAME 0x00040000L
-#define WS_MINIMIZEBOX 0x00020000L
-#define WS_MAXIMIZEBOX 0x00010000L
-#define WS_CAPTION 0x00C00000L
-#define WS_SYSMENU 0x00080000L
-#define WS_OVERLAPPED 0x00000000L
-#define WS_OVERLAPPEDWINDOW (WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX)
-
-#define SWP_NOSIZE 0x0001
-#define SWP_NOMOVE 0x0002
-#define SWP_NOZORDER 0x0004
-#define SWP_SHOWWINDOW 0x0040
-#define SWP_NOOWNERZORDER 0x0200
-#define SWP_FRAMECHANGED 0x0020
-#define SW_SHOW 5
-
-#define GWL_STYLE -16
-#define GWLP_USERDATA -21
-
-#define MONITOR_DEFAULTTONEAREST 0x00000002
-
-#define PM_REMOVE 0x0001
-
-#define PFD_DOUBLEBUFFER 0x00000001
-#define PFD_SUPPORT_OPENGL 0x00000020
-#define PFD_DRAW_TO_WINDOW 0x00000004
-#define PFD_TYPE_RGBA 0
-
-#define MAKEINTRESOURCEA(i) ((s8 *)((u32)((u16)(i))))
-#define IDC_ARROW MAKEINTRESOURCEA(32512)
-
-#define RIDEV_INPUTSINK 0x00000100
-#define RID_INPUT 0x10000003
-#define RIM_TYPEMOUSE 0
-#define RIM_TYPEKEYBOARD 1
-#define RI_KEY_BREAK 1
-#define RI_MOUSE_WHEEL 0x0400
-
-#define WHEEL_DELTA 120
-
-#define HIGH_PRIORITY_CLASS 0x80
-#define THREAD_PRIORITY_HIGHEST 2
-#define ES_SYSTEM_REQUIRED ((u32)0x00000001)
-#define ES_DISPLAY_REQUIRED ((u32)0x00000002)
-#define ES_CONTINUOUS ((u32)0x80000000)
-
-#define TH32CS_SNAPTHREAD 0x00000004
+#define MEM_COMMIT                0x00001000
+#define MEM_RESERVE               0x00002000
+#define MEM_RELEASE               0x00008000
+#define PAGE_READWRITE            0x04
+#define WM_ERASEBKGND             0x0014
+#define WM_CREATE                 0x0001
+#define WM_CLOSE                  0x0010
+#define WM_QUIT                   0x0012
+#define WM_SIZE                   0x0005
+#define WM_INPUT                  0x00FF
+#define WM_MOUSEWHEEL             0x020A
+#define WM_DEVICECHANGE           0x0219
+#define WM_LBUTTONDOWN            0x0201
+#define WM_LBUTTONUP              0x0202
+#define WM_MBUTTONDOWN            0x0207
+#define WM_MBUTTONUP              0x0208
+#define WM_RBUTTONDOWN            0x0204
+#define WM_RBUTTONUP              0x0205
+#define DBT_DEVICEARRIVAL         0x8000
+#define DBT_DEVICEREMOVECOMPLETE  0x8004
+#define DBT_DEVNODES_CHANGED      0x0007
+#define SIZE_MINIMIZED            1
+#define CS_OWNDC                  0x0020
+#define HWND_TOPMOST              ((void *)-1)
+#define HWND_TOP                  ((void *)0)
+#define WS_CLIPSIBLINGS           0x04000000
+#define WS_CLIPCHILDREN           0x02000000
+#define WS_THICKFRAME             0x00040000L
+#define WS_MINIMIZEBOX            0x00020000L
+#define WS_MAXIMIZEBOX            0x00010000L
+#define WS_CAPTION                0x00C00000L
+#define WS_SYSMENU                0x00080000L
+#define WS_OVERLAPPED             0x00000000L
+#define WS_OVERLAPPEDWINDOW       (WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX)
+#define SWP_NOSIZE                0x0001
+#define SWP_NOMOVE                0x0002
+#define SWP_NOZORDER              0x0004
+#define SWP_SHOWWINDOW            0x0040
+#define SWP_NOOWNERZORDER         0x0200
+#define SWP_FRAMECHANGED          0x0020
+#define SW_SHOW                   5
+#define GWL_STYLE                 -16
+#define GWLP_USERDATA             -21
+#define MONITOR_DEFAULTTONEAREST  0x00000002
+#define PM_REMOVE                 0x0001
+#define PFD_DOUBLEBUFFER          0x00000001
+#define PFD_SUPPORT_OPENGL        0x00000020
+#define PFD_DRAW_TO_WINDOW        0x00000004
+#define PFD_TYPE_RGBA             0
+#define MAKEINTRESOURCEA(i)       ((s8 *)((u32)((u16)(i))))
+#define IDC_ARROW                 MAKEINTRESOURCEA(32512)
+#define RIDEV_INPUTSINK           0x00000100
+#define RID_INPUT                 0x10000003
+#define RIM_TYPEMOUSE             0
+#define RIM_TYPEKEYBOARD          1
+#define RI_KEY_BREAK              1
+#define RI_MOUSE_WHEEL            0x0400
+#define WHEEL_DELTA               120
+#define HIGH_PRIORITY_CLASS       0x80
+#define THREAD_PRIORITY_HIGHEST   2
+#define ES_SYSTEM_REQUIRED        ((u32)0x00000001)
+#define ES_DISPLAY_REQUIRED       ((u32)0x00000002)
+#define ES_CONTINUOUS             ((u32)0x80000000)
+#define TH32CS_SNAPTHREAD         0x00000004
+/* clang-format on */
 
 typedef i64 (*WNDPROC)(void *, u32, u64, i64);
 
@@ -474,24 +458,26 @@ WIN32_API(i32)    Thread32Next(void* hSnapshot, THREADENTRY32* lpte);
  * # [SECTION] XInput gamepad controller support
  * #############################################################################
  */
-#define XINPUT_USER_MAX_COUNT 4
-#define XINPUT_GAMEPAD_DPAD_UP 0x0001
-#define XINPUT_GAMEPAD_DPAD_DOWN 0x0002
-#define XINPUT_GAMEPAD_DPAD_LEFT 0x0004
-#define XINPUT_GAMEPAD_DPAD_RIGHT 0x0008
-#define XINPUT_GAMEPAD_START 0x0010
-#define XINPUT_GAMEPAD_BACK 0x0020
-#define XINPUT_GAMEPAD_LEFT_THUMB 0x0040
-#define XINPUT_GAMEPAD_RIGHT_THUMB 0x0080
-#define XINPUT_GAMEPAD_LEFT_SHOULDER 0x0100
-#define XINPUT_GAMEPAD_RIGHT_SHOULDER 0x0200
-#define XINPUT_GAMEPAD_A 0x1000
-#define XINPUT_GAMEPAD_B 0x2000
-#define XINPUT_GAMEPAD_X 0x4000
-#define XINPUT_GAMEPAD_Y 0x8000
-#define XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE 7849
+/* clang-format off */
+#define XINPUT_USER_MAX_COUNT               4
+#define XINPUT_GAMEPAD_DPAD_UP              0x0001
+#define XINPUT_GAMEPAD_DPAD_DOWN            0x0002
+#define XINPUT_GAMEPAD_DPAD_LEFT            0x0004
+#define XINPUT_GAMEPAD_DPAD_RIGHT           0x0008
+#define XINPUT_GAMEPAD_START                0x0010
+#define XINPUT_GAMEPAD_BACK                 0x0020
+#define XINPUT_GAMEPAD_LEFT_THUMB           0x0040
+#define XINPUT_GAMEPAD_RIGHT_THUMB          0x0080
+#define XINPUT_GAMEPAD_LEFT_SHOULDER        0x0100
+#define XINPUT_GAMEPAD_RIGHT_SHOULDER       0x0200
+#define XINPUT_GAMEPAD_A                    0x1000
+#define XINPUT_GAMEPAD_B                    0x2000
+#define XINPUT_GAMEPAD_X                    0x4000
+#define XINPUT_GAMEPAD_Y                    0x8000
+#define XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE  7849
 #define XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE 8689
-#define XINPUT_GAMEPAD_TRIGGER_THRESHOLD 30
+#define XINPUT_GAMEPAD_TRIGGER_THRESHOLD    30
+/* clang-format on */
 
 typedef struct XINPUT_GAMEPAD
 {
@@ -565,15 +551,17 @@ VAST_API VAST_INLINE f32 win32_xinput_process_trigger(u8 value)
  * # [SECTION] Direct Sound Declarations
  * #############################################################################
  */
-#define DSERR_BUFFERLOST 0x88780096L
-#define DS_FAILED(hr) (((i32)(hr)) < 0)
-#define DS_SUCCEEDED(hr) (((i32)(hr)) >= 0)
-#define WAVE_FORMAT_PCM 1
-#define DSSCL_PRIORITY 2
-#define DSBCAPS_PRIMARYBUFFER 0x00000001u
-#define DSBCAPS_GLOBALFOCUS 0x00008000u
+/* clang-format off */
+#define DSERR_BUFFERLOST            0x88780096L
+#define DS_FAILED(hr)               (((i32)(hr)) < 0)
+#define DS_SUCCEEDED(hr)            (((i32)(hr)) >= 0)
+#define WAVE_FORMAT_PCM             1
+#define DSSCL_PRIORITY              2
+#define DSBCAPS_PRIMARYBUFFER       0x00000001u
+#define DSBCAPS_GLOBALFOCUS         0x00008000u
 #define DSBCAPS_GETCURRENTPOSITION2 0x00010000u
-#define DSBPLAY_LOOPING 0x00000001u
+#define DSBPLAY_LOOPING             0x00000001u
+/* clang-format on */
 
 typedef struct GUID
 {
@@ -696,26 +684,28 @@ VAST_API u8 win32_direct_sound_load(void)
 }
 
 /* #############################################################################
- * # [SECTION] Win32 OpenGL functions
+ * # [SECTION] Win32 WGL functions
  * #############################################################################
  */
-#define WGL_DRAW_TO_WINDOW_ARB 0x2001
-#define WGL_SUPPORT_OPENGL_ARB 0x2010
-#define WGL_DOUBLE_BUFFER_ARB 0x2011
-#define WGL_PIXEL_TYPE_ARB 0x2013
-#define WGL_TYPE_RGBA_ARB 0x202B
-#define WGL_ACCELERATION_ARB 0x2003
-#define WGL_FULL_ACCELERATION_ARB 0x2027
-#define WGL_COLOR_BITS_ARB 0x2014
-#define WGL_ALPHA_BITS_ARB 0x201B
-#define WGL_DEPTH_BITS_ARB 0x2022
-#define WGL_STENCIL_BITS_ARB 0x2023
-#define WGL_CONTEXT_MAJOR_VERSION_ARB 0x2091
-#define WGL_CONTEXT_MINOR_VERSION_ARB 0x2092
-#define WGL_CONTEXT_PROFILE_MASK_ARB 0x9126
-#define WGL_CONTEXT_CORE_PROFILE_BIT_ARB 0x00000001
-#define WGL_CONTEXT_FLAGS_ARB 0x2094
+/* clang-format off */
+#define WGL_DRAW_TO_WINDOW_ARB                 0x2001
+#define WGL_SUPPORT_OPENGL_ARB                 0x2010
+#define WGL_DOUBLE_BUFFER_ARB                  0x2011
+#define WGL_PIXEL_TYPE_ARB                     0x2013
+#define WGL_TYPE_RGBA_ARB                      0x202B
+#define WGL_ACCELERATION_ARB                   0x2003
+#define WGL_FULL_ACCELERATION_ARB              0x2027
+#define WGL_COLOR_BITS_ARB                     0x2014
+#define WGL_ALPHA_BITS_ARB                     0x201B
+#define WGL_DEPTH_BITS_ARB                     0x2022
+#define WGL_STENCIL_BITS_ARB                   0x2023
+#define WGL_CONTEXT_MAJOR_VERSION_ARB          0x2091
+#define WGL_CONTEXT_MINOR_VERSION_ARB          0x2092
+#define WGL_CONTEXT_PROFILE_MASK_ARB           0x9126
+#define WGL_CONTEXT_CORE_PROFILE_BIT_ARB       0x00000001
+#define WGL_CONTEXT_FLAGS_ARB                  0x2094
 #define WGL_CONTEXT_FORWARD_COMPATIBLE_BIT_ARB 0x00000002
+/* clang-format on */
 
 typedef void *(*PROC)(void);
 
