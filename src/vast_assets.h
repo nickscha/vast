@@ -148,6 +148,7 @@ VAST_API vast_asset vast_asset_get(vast_platform_state *platform_state, vast_pla
 
     asset = &vast_assets[asset_id];
 
+#ifndef VAST_RELEASE
     /* Check if needs to be hot reloaded */
     {
         u32 current_mod_time = 0;
@@ -164,6 +165,7 @@ VAST_API vast_asset vast_asset_get(vast_platform_state *platform_state, vast_pla
             asset->changed = 0;
         }
     }
+#endif /* VAST_RELEASE */
 
     if (!asset->loaded && vast_asset_load(platform_state, memory_region, asset))
     {
