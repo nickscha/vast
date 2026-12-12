@@ -16,10 +16,7 @@ LICENSE
 #include "vast_string_builder.h"
 #include "vast_opengl.h"
 #include "vast_screen_recording.h"
-#include "win32_vast_opengl.h"
 #include "win32_vast_api.h"
-#include "win32_vast_xinput.h"
-#include "win32_vast_direct_sound.h"
 
 /* Unfortunaly "modern" compilers sometimes inject memset intrinsics in the generated code
  * even if the application does not call memset and even with -fno-builtin, ... set.
@@ -44,6 +41,326 @@ void *memset(void *dest, i32 c, u32 count)
  */
 __declspec(dllexport) u32 NvOptimusEnablement = 0x00000001;         /* NVIDIA Force discrete GPU */
 __declspec(dllexport) i32 AmdPowerXpressRequestHighPerformance = 1; /* AMD Force discrete GPU    */
+
+/* #############################################################################
+ * # [SECTION] XInput gamepad controller support
+ * #############################################################################
+ */
+#define XINPUT_USER_MAX_COUNT 4
+#define XINPUT_GAMEPAD_DPAD_UP 0x0001
+#define XINPUT_GAMEPAD_DPAD_DOWN 0x0002
+#define XINPUT_GAMEPAD_DPAD_LEFT 0x0004
+#define XINPUT_GAMEPAD_DPAD_RIGHT 0x0008
+#define XINPUT_GAMEPAD_START 0x0010
+#define XINPUT_GAMEPAD_BACK 0x0020
+#define XINPUT_GAMEPAD_LEFT_THUMB 0x0040
+#define XINPUT_GAMEPAD_RIGHT_THUMB 0x0080
+#define XINPUT_GAMEPAD_LEFT_SHOULDER 0x0100
+#define XINPUT_GAMEPAD_RIGHT_SHOULDER 0x0200
+#define XINPUT_GAMEPAD_A 0x1000
+#define XINPUT_GAMEPAD_B 0x2000
+#define XINPUT_GAMEPAD_X 0x4000
+#define XINPUT_GAMEPAD_Y 0x8000
+#define XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE 7849
+#define XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE 8689
+#define XINPUT_GAMEPAD_TRIGGER_THRESHOLD 30
+
+typedef struct XINPUT_GAMEPAD
+{
+  u16 wButtons;
+  u8 bLeftTrigger;
+  u8 bRightTrigger;
+  i16 sThumbLX;
+  i16 sThumbLY;
+  i16 sThumbRX;
+  i16 sThumbRY;
+
+} XINPUT_GAMEPAD;
+
+typedef struct XINPUT_STATE
+{
+  u32 dwPacketNumber;
+  XINPUT_GAMEPAD Gamepad;
+
+} XINPUT_STATE;
+
+typedef u32(__stdcall *XInputGetStateFunc)(u32 dwUserIndex, XINPUT_STATE *pState);
+
+static XInputGetStateFunc XInputGetState = 0;
+
+VAST_API u8 win32_xinput_load(void)
+{
+  void *xinput_lib = LoadLibraryA("xinput1_4.dll");
+
+  if (!xinput_lib)
+  {
+    xinput_lib = LoadLibraryA("xinput1_3.dll");
+  }
+
+  if (!xinput_lib)
+  {
+    xinput_lib = LoadLibraryA("xinput9_1_0.dll");
+  }
+
+  if (!xinput_lib)
+  {
+    return 0;
+  }
+
+  *(void **)(&XInputGetState) = GetProcAddress(xinput_lib, "XInputGetState");
+
+  return 1;
+}
+
+VAST_API f32 win32_xinput_process_thumbstick(i16 value, i16 deadzone)
+{
+  f32 result = 0.0f;
+
+  if (value > deadzone)
+  {
+    result = (f32)(value - deadzone) / (32767.0f - deadzone);
+  }
+  else if (value < -deadzone)
+  {
+    result = (f32)(value + deadzone) / (32768.0f - deadzone);
+  }
+
+  return result;
+}
+
+VAST_API VAST_INLINE f32 win32_xinput_process_trigger(u8 value)
+{
+  return value > XINPUT_GAMEPAD_TRIGGER_THRESHOLD ? (f32)value / 255.0f : 0.0f;
+}
+
+/* #############################################################################
+ * # [SECTION] Direct Sound Declarations
+ * #############################################################################
+ */
+#define DSERR_BUFFERLOST 0x88780096L
+#define DS_FAILED(hr) (((i32)(hr)) < 0)
+#define DS_SUCCEEDED(hr) (((i32)(hr)) >= 0)
+#define WAVE_FORMAT_PCM 1
+#define DSSCL_PRIORITY 2
+#define DSBCAPS_PRIMARYBUFFER 0x00000001u
+#define DSBCAPS_GLOBALFOCUS 0x00008000u
+#define DSBCAPS_GETCURRENTPOSITION2 0x00010000u
+#define DSBPLAY_LOOPING 0x00000001u
+
+typedef struct GUID
+{
+  u32 Data1;
+  u16 Data2;
+  u16 Data3;
+  u8 Data4[8];
+
+} GUID;
+
+typedef struct WAVEFORMATEX
+{
+  u16 wFormatTag;
+  u16 nChannels;
+  u32 nSamplesPerSec;
+  u32 nAvgBytesPerSec;
+  u16 nBlockAlign;
+  u16 wBitsPerSample;
+  u16 cbSize;
+
+} WAVEFORMATEX;
+
+typedef struct DSBUFFERDESC
+{
+  u32 dwSize;
+  u32 dwFlags;
+  u32 dwBufferBytes;
+  u32 dwReserved;
+  WAVEFORMATEX *lpwfxFormat;
+  GUID guid3DAlgorithm;
+
+} DSBUFFERDESC;
+
+typedef struct IDirectSound IDirectSound;
+typedef struct IDirectSoundBuffer IDirectSoundBuffer;
+
+typedef struct IDirectSoundBufferVtbl
+{
+  /* IUnknown */
+  i32 (*QueryInterface)(IDirectSoundBuffer *This, GUID *riid, void **ppvObj);
+  u32 (*AddRef)(IDirectSoundBuffer *This);
+  u32 (*Release)(IDirectSoundBuffer *This);
+
+  /* IDirectSoundBuffer */
+  i32 (*GetCaps)(IDirectSoundBuffer *This, void *pDSBufferCaps);
+  i32 (*GetCurrentPosition)(IDirectSoundBuffer *This, u32 *pdwCurrentPlayCursor, u32 *pdwCurrentWriteCursor);
+  i32 (*GetFormat)(IDirectSoundBuffer *This, WAVEFORMATEX *pwfxFormat, u32 dwSizeAllocated, u32 *pdwSizeWritten);
+  i32 (*GetVolume)(IDirectSoundBuffer *This, i32 *plVolume);
+  i32 (*GetPan)(IDirectSoundBuffer *This, i32 *plPan);
+  i32 (*GetFrequency)(IDirectSoundBuffer *This, u32 *pdwFrequency);
+  i32 (*GetStatus)(IDirectSoundBuffer *This, u32 *pdwStatus);
+  i32 (*Initialize)(IDirectSoundBuffer *This, IDirectSound *pDirectSound, DSBUFFERDESC *pcDSBufferDesc);
+  i32 (*Lock)(IDirectSoundBuffer *This, u32 dwOffset, u32 dwBytes, void **ppvAudioPtr1, u32 *pdwAudioBytes1, void **ppvAudioPtr2, u32 *pdwAudioBytes2, u32 dwFlags);
+  i32 (*Play)(IDirectSoundBuffer *This, u32 dwReserved1, u32 dwPriority, u32 dwFlags);
+  i32 (*SetCurrentPosition)(IDirectSoundBuffer *This, u32 dwNewPosition);
+  i32 (*SetFormat)(IDirectSoundBuffer *This, WAVEFORMATEX *pcfxFormat);
+  i32 (*SetVolume)(IDirectSoundBuffer *This, i32 lVolume);
+  i32 (*SetPan)(IDirectSoundBuffer *This, i32 lPan);
+  i32 (*SetFrequency)(IDirectSoundBuffer *This, u32 dwFrequency);
+  i32 (*Stop)(IDirectSoundBuffer *This);
+  i32 (*Unlock)(IDirectSoundBuffer *This, void *pvAudioPtr1, u32 dwAudioBytes1, void *pvAudioPtr2, u32 dwAudioBytes2);
+  i32 (*Restore)(IDirectSoundBuffer *This);
+
+} IDirectSoundBufferVtbl;
+
+struct IDirectSoundBuffer
+{
+  IDirectSoundBufferVtbl *lpVtbl;
+};
+
+typedef struct IDirectSoundVtbl
+{
+  /* IUnknown */
+  i32 (*QueryInterface)(IDirectSound *This, GUID *riid, void **ppvObj);
+  u32 (*AddRef)(IDirectSound *This);
+  u32 (*Release)(IDirectSound *This);
+
+  /* IDirectSound */
+  i32 (*CreateSoundBuffer)(IDirectSound *This, DSBUFFERDESC *pcDSBufferDesc, IDirectSoundBuffer **ppDSBuffer, void *pUnkOuter);
+  i32 (*GetCaps)(IDirectSound *This, void *pDSCaps);
+  i32 (*DuplicateSoundBuffer)(IDirectSound *This, IDirectSoundBuffer *pDSBufferOriginal, IDirectSoundBuffer **ppDSBufferDuplicate);
+  i32 (*SetCooperativeLevel)(IDirectSound *This, void *hwnd, u32 dwLevel);
+  i32 (*Compact)(IDirectSound *This);
+  i32 (*GetSpeakerConfig)(IDirectSound *This, u32 *pdwSpeakerConfig);
+  i32 (*SetSpeakerConfig)(IDirectSound *This, u32 dwSpeakerConfig);
+  i32 (*Initialize)(IDirectSound *This, GUID *pcGuidDevice);
+
+} IDirectSoundVtbl;
+
+struct IDirectSound
+{
+  IDirectSoundVtbl *lpVtbl;
+};
+
+/* #############################################################################
+ * # [SECTION] Direct Sound Loader
+ * #############################################################################
+ */
+typedef i32 (*direct_sound_create)(GUID *pcGuidDevice, IDirectSound **ppDS, void *pUnkOuter);
+
+static direct_sound_create DirectSoundCreate = 0;
+
+VAST_API u8 win32_direct_sound_load(void)
+{
+  void *dsound_lib = LoadLibraryA("dsound.dll");
+
+  if (!dsound_lib)
+  {
+    return 0;
+  }
+
+  *(void **)(&DirectSoundCreate) = GetProcAddress(dsound_lib, "DirectSoundCreate");
+
+  if (!DirectSoundCreate)
+  {
+    return 0;
+  }
+
+  return 1;
+}
+
+/* #############################################################################
+ * # [SECTION] Win32 OpenGL functions
+ * #############################################################################
+ */
+#define WGL_DRAW_TO_WINDOW_ARB 0x2001
+#define WGL_SUPPORT_OPENGL_ARB 0x2010
+#define WGL_DOUBLE_BUFFER_ARB 0x2011
+#define WGL_PIXEL_TYPE_ARB 0x2013
+#define WGL_TYPE_RGBA_ARB 0x202B
+#define WGL_ACCELERATION_ARB 0x2003
+#define WGL_FULL_ACCELERATION_ARB 0x2027
+#define WGL_COLOR_BITS_ARB 0x2014
+#define WGL_ALPHA_BITS_ARB 0x201B
+#define WGL_DEPTH_BITS_ARB 0x2022
+#define WGL_STENCIL_BITS_ARB 0x2023
+#define WGL_CONTEXT_MAJOR_VERSION_ARB 0x2091
+#define WGL_CONTEXT_MINOR_VERSION_ARB 0x2092
+#define WGL_CONTEXT_PROFILE_MASK_ARB 0x9126
+#define WGL_CONTEXT_CORE_PROFILE_BIT_ARB 0x00000001
+#define WGL_CONTEXT_FLAGS_ARB 0x2094
+#define WGL_CONTEXT_FORWARD_COMPATIBLE_BIT_ARB 0x00000002
+
+typedef void *(*PROC)(void);
+
+typedef PROC(__stdcall *PFNWGLGETPROCADDRESSPROC)(char *);
+static PFNWGLGETPROCADDRESSPROC wglGetProcAddress;
+
+typedef void *(*PFNWGLCREATECONTEXTPROC)(void *unnamedParam1);
+static PFNWGLCREATECONTEXTPROC wglCreateContext;
+
+typedef i32 (*PFNWGLDELETECONTEXTPROC)(void *unnamedParam1);
+static PFNWGLDELETECONTEXTPROC wglDeleteContext;
+
+typedef i32 (*PFNWGLMAKECURRENTPROC)(void *unnamedParam1, void *unnamedParam2);
+static PFNWGLMAKECURRENTPROC wglMakeCurrent;
+
+typedef i32 (*PFNWGLCHOOSEPIXELFORMATARBPROC)(void *hdc, i32 *piAttribIList, f32 *pfAttribFList, u32 nMaxFormats, i32 *piFormats, u32 *nNumFormats);
+static PFNWGLCHOOSEPIXELFORMATARBPROC wglChoosePixelFormatARB;
+
+typedef void *(*PFNWGLCREATECONTEXTATTRIBSARBPROC)(void *hDC, void *hShareContext, i32 *attribList);
+static PFNWGLCREATECONTEXTATTRIBSARBPROC wglCreateContextAttribsARB;
+
+typedef i32 (*PFNWGLSWAPINTERVALEXTPROC)(i32 interval);
+static PFNWGLSWAPINTERVALEXTPROC wglSwapIntervalEXT;
+
+/* #############################################################################
+ * # [SECTION] WIN32 OpenGL Function Loader
+ * #############################################################################
+ */
+typedef PROC (*win32_vast_opengl_function_loader)(s8 *function_name);
+
+VAST_API VAST_INLINE u8 win32_wgl_load_functions_core(win32_vast_opengl_function_loader load)
+{
+  if (!load)
+  {
+    return 0;
+  }
+
+#ifdef _MSC_VER
+#pragma warning(disable : 4068)
+#endif
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wcast-function-type"
+
+  wglCreateContext = (PFNWGLCREATECONTEXTPROC)load("wglCreateContext");
+  wglDeleteContext = (PFNWGLDELETECONTEXTPROC)load("wglDeleteContext");
+  wglMakeCurrent = (PFNWGLMAKECURRENTPROC)load("wglMakeCurrent");
+
+#pragma GCC diagnostic pop
+
+  return 1;
+}
+
+VAST_API VAST_INLINE u8 win32_wgl_load_functions_context(win32_vast_opengl_function_loader load)
+{
+  if (!load)
+  {
+    return 0;
+  }
+
+#ifdef _MSC_VER
+#pragma warning(disable : 4068)
+#endif
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wcast-function-type"
+
+  wglChoosePixelFormatARB = (PFNWGLCHOOSEPIXELFORMATARBPROC)load("wglChoosePixelFormatARB");
+  wglCreateContextAttribsARB = (PFNWGLCREATECONTEXTATTRIBSARBPROC)load("wglCreateContextAttribsARB");
+  wglSwapIntervalEXT = (PFNWGLSWAPINTERVALEXTPROC)load("wglSwapIntervalEXT");
+
+#pragma GCC diagnostic pop
+
+  return 1;
+}
 
 /* #############################################################################
  * # [SECTION] Structs and Data
@@ -778,12 +1095,12 @@ VAST_API void win32_window_enter_windowed(win32_vast_state *state)
   }
 }
 
-VAST_API u8 win32_direct_sound_load(win32_vast_state *win32_state)
+VAST_API u8 win32_direct_sound_initialize(win32_vast_state *win32_state)
 {
   IDirectSound *DirectSound = 0;
   WAVEFORMATEX WaveFormat = {0};
 
-  if (!direct_sound_load() || !DirectSoundCreate || DS_FAILED(DirectSoundCreate(0, &DirectSound, 0)))
+  if (!win32_direct_sound_load() || !DirectSoundCreate || DS_FAILED(DirectSoundCreate(0, &DirectSound, 0)))
   {
     return 0;
   }
@@ -1079,7 +1396,7 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
   }
 
   /* Load wglCreateContext, wglMakeCurrent first */
-  win32_vast_opengl_load_functions(win32_opengl_load_function, 1);
+  win32_wgl_load_functions_core(win32_opengl_load_function);
 
   fake_rc = wglCreateContext(fake_device_context);
 
@@ -1110,8 +1427,8 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
 
   state->device_context = GetDC(state->window_handle);
 
-  /* Load other wgl functions */
-  win32_vast_opengl_load_functions(win32_opengl_load_function, 0);
+  /* Load other wgl functions for creating the context */
+  win32_wgl_load_functions_context(win32_opengl_load_function);
 
   /* Load common opengl functions (platform independant) */
   vast_opengl_load_functions(win32_opengl_load_function, &state->platform_state.graphics.opengl);
@@ -1335,7 +1652,7 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
   /******************************/
   /* Load XInput Controller     */
   /******************************/
-  if (!xinput_load())
+  if (!win32_xinput_load())
   {
     win32_print("[win32][warning] Could not load XInput (xinput1_4.dll, xinput1_3.dll or xinput9_1_0.dll)! XInput gamepads/controllers (e.g. XBOX) are not functional.\n");
   }
@@ -1359,7 +1676,7 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
     state.sound_output.SecondaryBufferSize = (u32)(state.sound_output.SamplesPerSecond * state.sound_output.BytesPerSample);
     state.sound_output.SafetyBytes = (u32)((state.sound_output.SamplesPerSecond * state.sound_output.BytesPerSample / 10) * 4);
 
-    if (!win32_direct_sound_load(&state))
+    if (!win32_direct_sound_initialize(&state))
     {
       state.platform_state.sound.active = 0;
       win32_print("[win32][warning] Could not load DirectSound (dsound.dll)! Sound playback is not supported.\n");
@@ -1556,14 +1873,14 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
             state.platform_state.input.controller.back = (gp->wButtons & XINPUT_GAMEPAD_BACK) ? 1 : 0;
             state.platform_state.input.controller.stick_left = (gp->wButtons & XINPUT_GAMEPAD_LEFT_THUMB) ? 1 : 0;
             state.platform_state.input.controller.stick_right = (gp->wButtons & XINPUT_GAMEPAD_RIGHT_THUMB) ? 1 : 0;
-            state.platform_state.input.controller.trigger_left_value = xinput_process_trigger(gp->bLeftTrigger);
-            state.platform_state.input.controller.trigger_right_value = xinput_process_trigger(gp->bRightTrigger);
+            state.platform_state.input.controller.trigger_left_value = win32_xinput_process_trigger(gp->bLeftTrigger);
+            state.platform_state.input.controller.trigger_right_value = win32_xinput_process_trigger(gp->bRightTrigger);
             state.platform_state.input.controller.trigger_left = state.platform_state.input.controller.trigger_left_value > 0.0f ? 1 : 0;
             state.platform_state.input.controller.trigger_right = state.platform_state.input.controller.trigger_right_value > 0.0f ? 1 : 0;
-            state.platform_state.input.controller.stick_left_x = xinput_process_thumbstick(gp->sThumbLX, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE);
-            state.platform_state.input.controller.stick_left_y = xinput_process_thumbstick(gp->sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE);
-            state.platform_state.input.controller.stick_right_x = xinput_process_thumbstick(gp->sThumbRX, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE);
-            state.platform_state.input.controller.stick_right_y = xinput_process_thumbstick(gp->sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE);
+            state.platform_state.input.controller.stick_left_x = win32_xinput_process_thumbstick(gp->sThumbLX, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE);
+            state.platform_state.input.controller.stick_left_y = win32_xinput_process_thumbstick(gp->sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE);
+            state.platform_state.input.controller.stick_right_x = win32_xinput_process_thumbstick(gp->sThumbRX, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE);
+            state.platform_state.input.controller.stick_right_y = win32_xinput_process_thumbstick(gp->sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE);
           }
           else
           {
