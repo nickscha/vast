@@ -15,7 +15,6 @@ LICENSE
 #include "vast.h"
 #include "vast_string_builder.h"
 #include "vast_opengl_loader.h"
-#include "vast_screen_recording.h"
 
 /* Unfortunaly "modern" compilers sometimes inject memset intrinsics in the generated code
  * even if the application does not call memset and even with -fno-builtin, ... set.
@@ -86,7 +85,6 @@ WIN32_TYPES_STATIC_ASSERT(sizeof(i64) == 8, i64_size_must_be_8);
 #define FILE_FLAG_SEQUENTIAL_SCAN 0x08000000
 #define MEM_COMMIT                0x00001000
 #define MEM_RESERVE               0x00002000
-#define MEM_RELEASE               0x00008000
 #define PAGE_READWRITE            0x04
 #define WM_ERASEBKGND             0x0014
 #define WM_CREATE                 0x0001
@@ -2479,23 +2477,29 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
       /******************************/
       if (state.platform_state.timing.frame_rate_target > 0)
       {
-        i64 time_end;
+        i64 time_now;
+        i64 remaining_ticks;
 
-        f64 frame_time;
-        f64 remaining;
-        f64 target_frame_time = 1.0 / (f64)state.platform_state.timing.frame_rate_target;
+        f64 target_frame_time = (f64)perf_freq / (f64)state.platform_state.timing.frame_rate_target;
+        i64 target_ticks = (i64)target_frame_time;
 
-        QueryPerformanceCounter(&time_end);
+        time_start_fps_cap += target_ticks;
 
-        frame_time = (f64)(time_end - time_start_fps_cap) / (f64)perf_freq;
-        remaining = target_frame_time - frame_time;
+        QueryPerformanceCounter(&time_now);
 
-        if (remaining > 0.0)
+        remaining_ticks = time_start_fps_cap - time_now;
+
+        if (remaining_ticks > 0)
         {
-          /* Sleep most of it (milliseconds) */
-          if (remaining > 0.001)
+          i64 spin_ticks;
+
+          spin_ticks = (i64)((f64)perf_freq * 0.0015);
+
+          if (remaining_ticks > spin_ticks)
           {
-            u32 sleep_ms = (u32)((remaining - 0.001) * 1000.0);
+            u32 sleep_ms;
+
+            sleep_ms = (u32)((f64)(remaining_ticks - spin_ticks) * 1000.0 / (f64)perf_freq);
 
             if (sleep_ms > 0)
             {
@@ -2503,15 +2507,11 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
             }
           }
 
-          /* Spin for the rest */
           for (;;)
           {
-            QueryPerformanceCounter(&time_end);
+            QueryPerformanceCounter(&time_now);
 
-            frame_time =
-                (f64)(time_end - time_start_fps_cap) / (f64)perf_freq;
-
-            if (frame_time >= target_frame_time)
+            if (time_now >= time_start_fps_cap)
             {
               break;
             }
@@ -2519,11 +2519,13 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
         }
         else
         {
-          QueryPerformanceCounter(&time_end);
-        }
+          QueryPerformanceCounter(&time_now);
 
-        /* Always update the next frame's starting timestamp. */
-        time_start_fps_cap = time_end;
+          if (time_now - time_start_fps_cap > target_ticks)
+          {
+            time_start_fps_cap = time_now;
+          }
+        }
       }
 
       state.platform_state.timing.frame_count++;
