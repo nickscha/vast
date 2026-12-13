@@ -2229,12 +2229,14 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
         state.platform_state.input.mouse.dy = 0;
         state.platform_state.input.mouse.scroll = 0;
 
-        while (PeekMessageA(&message, state.window_handle, 0, 0, PM_REMOVE))
+        while (PeekMessageA(&message, 0, 0, 0, PM_REMOVE))
         {
           if (message.message == WM_QUIT)
           {
             state.platform_state.running = 0;
+            break;
           }
+          
           DispatchMessageA(&message);
         }
       }
