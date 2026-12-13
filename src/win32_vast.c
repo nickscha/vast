@@ -1846,15 +1846,6 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
   /* Load other wgl functions for creating the context */
   win32_wgl_load_functions_context(win32_opengl_load_function);
 
-  /* Load common opengl functions (platform independant) */
-  vast_opengl_load_functions(win32_opengl_load_function, &state->platform_state.graphics.opengl);
-
-  if (win32_opengl_failed_function_load_count > 0)
-  {
-    win32_print("[opengl] Some of the required OpenGL functions are not available on your machine (see log file above)!\n");
-    return 0;
-  }
-
   /* Set Pixel Format */
   {
     i32 pixel_attributes[] = {
@@ -1898,6 +1889,15 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
 
     if (!rc || !wglMakeCurrent(state->device_context, rc))
     {
+      return 0;
+    }
+
+    /* Load common opengl functions (platform independant) */
+    vast_opengl_load_functions(win32_opengl_load_function, &state->platform_state.graphics.opengl);
+
+    if (win32_opengl_failed_function_load_count > 0)
+    {
+      win32_print("[opengl] Some of the required OpenGL functions are not available on your machine (see log file above)!\n");
       return 0;
     }
   }
