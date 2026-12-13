@@ -2092,7 +2092,7 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
     state.sound_output.RunningSampleIndex = 0;
     state.sound_output.BytesPerSample = sizeof(i16) * 2;
     state.sound_output.SecondaryBufferSize = (u32)(state.sound_output.SamplesPerSecond * state.sound_output.BytesPerSample);
-    state.sound_output.SafetyBytes = (u32)((state.sound_output.SamplesPerSecond * state.sound_output.BytesPerSample / 10) * 4);
+    state.sound_output.SafetyBytes = (u32)((state.sound_output.SamplesPerSecond * state.sound_output.BytesPerSample / 10));
 
     if (!win32_direct_sound_initialize(&state))
     {
