@@ -292,6 +292,8 @@ typedef struct vast_platform_graphics
 {
     vast_opengl_api opengl;
 
+    u8 vsync_available;
+
 } vast_platform_graphics;
 
 /* #############################################################################

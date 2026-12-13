@@ -1917,7 +1917,12 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
   /* Disable VSync */
   if (wglSwapIntervalEXT)
   {
-    wglSwapIntervalEXT(0);
+    state->platform_state.graphics.vsync_available = 1;
+    wglSwapIntervalEXT(0); /* Disable VSYNC */
+  }
+  else
+  {
+    state->platform_state.graphics.vsync_available = 0;
   }
 
   /* Get opengl capabilities */
