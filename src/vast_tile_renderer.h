@@ -54,6 +54,46 @@ VAST_API void vast_tile_shader_noisemap_load(vast_platform_state *platform_state
 }
 
 /* #############################################################################
+ * # [SECTION] Stamp System prototype
+ * #############################################################################
+ */
+typedef enum vast_stamp_type
+{
+    VAST_STAMP_TYPE_RAISE,
+    VAST_STAMP_TYPE_DIG,
+    VAST_STAMP_TYPE_FLATTEN
+
+} vast_stamp_type;
+
+typedef struct vast_stamp
+{
+    vast_stamp_type type;
+
+    f32 world_center_x; /* The world center position x of this stamp  */
+    f32 world_center_z; /* The world center position y of this stamp  */
+    f32 radius;         /* The maximum radius that this stamp affects */
+
+    /* RAISE / DIG: magnitude (>= 0.0f); DIG subtracts, RAISE adds
+     * FLATTEN    : target world Y height.
+     */
+    f32 value;
+
+} vast_stamp;
+
+/* TODO(nickscha): Temporary for testing. Should be in the state struct */
+#define VAST_STAMP_MAX 1024
+static vast_stamp vast_stamps[VAST_STAMP_MAX];
+static u32 vast_stamps_count = 0;
+
+VAST_API VAST_INLINE void vast_stamp_apply(vast_platform_state *platform_state, vast_state *state)
+{
+    (void)platform_state;
+    (void)state;
+    (void)vast_stamps;
+    (void)vast_stamps_count;
+}
+
+/* #############################################################################
  * # [SECTION] Tile Renderer
  * #############################################################################
  */
