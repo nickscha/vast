@@ -521,6 +521,12 @@ VAST_API u8 win32_xinput_load(void)
 
   *(void **)(&XInputGetState) = GetProcAddress(xinput_lib, "XInputGetState");
 
+  if (!XInputGetState)
+  {
+    FreeLibrary(xinput_lib);
+    return 0;
+  }
+
   return 1;
 }
 
