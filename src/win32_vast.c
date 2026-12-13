@@ -2440,61 +2440,8 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
       }
 
       /******************************/
-      /* Screen Recording (F2)      */
+      /* Swap Buffers               */
       /******************************/
-      {
-        static u8 *framebuffer;
-        static void *video_file_handle;
-
-        if (state.platform_state.input.keyboard.keys_is_down[VAST_KEYBOARD_KEY_F2] && !state.platform_state.input.keyboard.keys_was_down[VAST_KEYBOARD_KEY_F2])
-        {
-          state.screen_recording_enabled = !state.screen_recording_enabled;
-        }
-
-        if (state.screen_recording_enabled)
-        {
-
-          u32 written = 0;
-
-          if (!state.screen_recording_initialized)
-          {
-            s8 buffer[128];
-            vast_sb t = {0};
-
-            t.size = sizeof(buffer);
-            t.buffer = buffer;
-
-            /* Create recording output file name.
-             * Format:  vast_capture_<window_width>x<window_height>_<platform_state.timing.frame_rate_target>.raw
-             * Example: vast_capture_800x600_60.raw
-             */
-            vast_sb_s8(&t, "vast_capture_");
-            vast_sb_i32(&t, (i32)(state.platform_state.window.width));
-            vast_sb_s8(&t, "x");
-            vast_sb_i32(&t, (i32)(state.platform_state.window.height));
-            vast_sb_s8(&t, "_");
-            vast_sb_i32(&t, (i32)(state.platform_state.timing.frame_rate_target));
-            vast_sb_s8(&t, ".raw");
-
-            framebuffer = VirtualAlloc(0, state.platform_state.window.width * state.platform_state.window.height * 3, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
-            video_file_handle = CreateFileA(t.buffer, GENERIC_WRITE, 0, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
-
-            state.screen_recording_initialized = 1;
-          }
-
-          /* Render Image to framebuffer */
-          vast_screen_recording_render(&state.platform_state, framebuffer);
-
-          WriteFile(video_file_handle, framebuffer, state.platform_state.window.width * state.platform_state.window.height * 3, &written, 0);
-        }
-        else if (state.screen_recording_initialized)
-        {
-          VirtualFree(framebuffer, 0, MEM_RELEASE);
-          CloseHandle(video_file_handle);
-          state.screen_recording_initialized = 0;
-        }
-      }
-
       SwapBuffers(state.device_context);
 
       /* Print FPS */
