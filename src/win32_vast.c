@@ -2236,7 +2236,7 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
             state.platform_state.running = 0;
             break;
           }
-          
+
           DispatchMessageA(&message);
         }
       }
@@ -2565,7 +2565,7 @@ __attribute((externally_visible))
 i32 WinMainCRTStartup(void)
 {
   u8 *cmdline = (u8 *)GetCommandLineA();
-  u8 *argv[8];
+  u8 *argv[9];
   i32 argc = 0;
 
   i32 return_code;
@@ -2584,7 +2584,7 @@ i32 WinMainCRTStartup(void)
       break;
     }
 
-    if (argc < 9)
+    if (argc < 8)
     {
       argv[argc++] = cmdline;
     }
