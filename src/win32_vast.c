@@ -1814,6 +1814,12 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
   /* Load wglCreateContext, wglMakeCurrent first */
   win32_wgl_load_functions_core(win32_opengl_load_function);
 
+  if (win32_opengl_failed_function_load_count > 0)
+  {
+    win32_print("[opengl] Some of the required WGL Core functions are not available on your machine (see log file)!\n");
+    return 0;
+  }
+
   fake_rc = wglCreateContext(fake_device_context);
 
   if (!fake_rc || !wglMakeCurrent(fake_device_context, fake_rc))
@@ -1845,6 +1851,12 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
 
   /* Load other wgl functions for creating the context */
   win32_wgl_load_functions_context(win32_opengl_load_function);
+
+  if (win32_opengl_failed_function_load_count > 0)
+  {
+    win32_print("[opengl] Some of the required WGL Context functions are not available on your machine (see log file)!\n");
+    return 0;
+  }
 
   /* Set Pixel Format */
   {
@@ -1897,7 +1909,7 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
 
     if (win32_opengl_failed_function_load_count > 0)
     {
-      win32_print("[opengl] Some of the required OpenGL functions are not available on your machine (see log file above)!\n");
+      win32_print("[opengl] Some of the required OpenGL functions are not available on your machine (see log file)!\n");
       return 0;
     }
   }
