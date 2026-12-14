@@ -271,7 +271,7 @@ VAST_API VAST_INLINE u8 vast_stamp_fill_for_tile(
                 }
 
                 dist_sq = dx * dx + dz * dz;
-                
+
                 if (dist_sq >= r_sq)
                 {
                     continue;
@@ -1203,7 +1203,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             stamp_flatten.world_center_x = 240.0f;
             stamp_flatten.world_center_z = 0.0f;
             stamp_flatten.radius = 80.0f;
-            stamp_flatten.value = 35.0f; /* Target height */
+            stamp_flatten.value = stamp_strength; /* Target height */
 
             vast_stamps[0] = stamp_delta;
             vast_stamps[1] = stamp_flatten;
