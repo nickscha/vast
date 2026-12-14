@@ -38,6 +38,7 @@ typedef struct vast_shader_tile_heightmap
     i32 loc_texture_size;
     i32 loc_stamp_map;
     i32 loc_stamp_core_size;
+    i32 loc_stamp_available;
 
 } vast_shader_tile_heightmap;
 
@@ -50,6 +51,7 @@ typedef struct vast_shader_tile_normalmap
     i32 loc_texture_size;
     i32 loc_stamp_map;
     i32 loc_stamp_core_size;
+    i32 loc_stamp_available;
 
 } vast_shader_tile_normalmap;
 

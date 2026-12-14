@@ -64,6 +64,7 @@
 #define GL_RGB8                     0x8051
 #define GL_RGBA8                    0x8058
 #define GL_RGB16F                   0x881B
+#define GL_RGB32F                   0x8815
 #define GL_RGBA16F                  0x881A
 #define GL_RED                      0x1903
 #define GL_RED_INTEGER              0x8D94

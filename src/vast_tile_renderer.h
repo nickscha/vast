@@ -183,7 +183,6 @@ VAST_API VAST_INLINE u8 vast_stamp_fill_for_tile(
     i32 float_idx;
 
     u32 stamp_index;
-
     u8 stamp_applied_for_tile = 0;
 
     (void)platform_state;
@@ -203,7 +202,7 @@ VAST_API VAST_INLINE u8 vast_stamp_fill_for_tile(
 
     stamp_texture_size = (i32)(stamp_core_size + stamp_gutter_size * 2u);
     total_texels = stamp_texture_size * stamp_texture_size;
-    total_floats = total_texels * 2;
+    total_floats = total_texels * 3;
 
     for (float_idx = 0; float_idx < total_floats; ++float_idx)
     {
@@ -256,8 +255,6 @@ VAST_API VAST_INLINE u8 vast_stamp_fill_for_tile(
                 f32 dx = wx - stamp->world_center_x;
                 f32 dist_sq;
                 f32 dist;
-                f32 t;
-                f32 falloff;
                 i32 out_base;
 
                 if (world_span_x > 0.0f)
@@ -274,31 +271,58 @@ VAST_API VAST_INLINE u8 vast_stamp_fill_for_tile(
                 }
 
                 dist_sq = dx * dx + dz * dz;
-
+                
                 if (dist_sq >= r_sq)
                 {
                     continue;
                 }
 
                 dist = vast_sqrtf(dist_sq);
-                t = dist * inv_radius;
-                falloff = 0.5f * (1.0f + vast_cosf(t * 3.14159265f));
+                out_base = (sz * stamp_texture_size + sx) * 3;
 
-                if (falloff <= 0.0f)
+                if (stamp->type != VAST_STAMP_TYPE_FLATTEN)
                 {
-                    continue;
+                    f32 t = dist * inv_radius;
+                    f32 falloff = 0.5f * (1.0f + vast_cosf(t * 3.14159265f));
+
+                    if (falloff > 0.0f)
+                    {
+                        stamp_texture_data[out_base + 0] += stamp->value * falloff;
+                    }
                 }
-
-                out_base = (sz * stamp_texture_size + sx) * 2;
-
-                if (stamp->type == VAST_STAMP_TYPE_RAISE_DIG)
+                else
                 {
-                    stamp_texture_data[out_base + 0] += stamp->value * falloff;
-                }
-                else /* VAST_STAMP_TYPE_FLATTEN */
-                {
-                    f32 prev_target = stamp_texture_data[out_base + 1];
-                    stamp_texture_data[out_base + 1] = prev_target + (stamp->value - prev_target) * falloff;
+                    f32 inner_r = r * 0.6f;
+                    f32 w_flat = 1.0f;
+
+                    if (dist > inner_r)
+                    {
+                        f32 denom = r - inner_r;
+                        f32 edge_t = (denom > 0.00001f) ? ((dist - inner_r) / denom) : 1.0f;
+
+                        if (edge_t >= 1.0f)
+                        {
+                            w_flat = 0.0f;
+                        }
+                        else
+                        {
+                            w_flat = 0.5f * (1.0f + vast_cosf(edge_t * 3.14159265f));
+                        }
+                    }
+
+                    if (w_flat > 0.0f)
+                    {
+                        f32 prev_w = stamp_texture_data[out_base + 1];
+                        f32 next_w = prev_w + w_flat;
+                        f32 prev_target = stamp_texture_data[out_base + 2];
+
+                        if (next_w > 0.00001f)
+                        {
+                            stamp_texture_data[out_base + 2] = (prev_target * prev_w + stamp->value * w_flat) / next_w;
+                        }
+
+                        stamp_texture_data[out_base + 1] = (next_w < 1.0f) ? next_w : 1.0f;
+                    }
                 }
             }
         }
@@ -330,6 +354,7 @@ VAST_API void vast_tile_shader_heightmap_load(vast_platform_state *platform_stat
         state->tiles_hm_shader.loc_texture_size = gl->glGetUniformLocation(state->tiles_hm_shader.header.program, "u_texture_size");
         state->tiles_hm_shader.loc_stamp_map = gl->glGetUniformLocation(state->tiles_hm_shader.header.program, "u_stamp_map");
         state->tiles_hm_shader.loc_stamp_core_size = gl->glGetUniformLocation(state->tiles_hm_shader.header.program, "u_stamp_core_size");
+        state->tiles_hm_shader.loc_stamp_available = gl->glGetUniformLocation(state->tiles_hm_shader.header.program, "u_stamp_available");
     }
     else
     {
@@ -356,6 +381,7 @@ VAST_API void vast_tile_shader_normalmap_load(vast_platform_state *platform_stat
         state->tiles_nm_shader.loc_texture_size = gl->glGetUniformLocation(state->tiles_nm_shader.header.program, "u_texture_size");
         state->tiles_nm_shader.loc_stamp_map = gl->glGetUniformLocation(state->tiles_nm_shader.header.program, "u_stamp_map");
         state->tiles_nm_shader.loc_stamp_core_size = gl->glGetUniformLocation(state->tiles_nm_shader.header.program, "u_stamp_core_size");
+        state->tiles_nm_shader.loc_stamp_available = gl->glGetUniformLocation(state->tiles_nm_shader.header.program, "u_stamp_available");
     }
     else
     {
@@ -1149,15 +1175,15 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         {
             gl->glGenTextures(1, &stamp_texture_id);
             gl->glBindTexture(GL_TEXTURE_2D, stamp_texture_id);
-            gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RG32F, stamp_texture_size, stamp_texture_size, 0, GL_RG, GL_FLOAT, VAST_NULL);
+            gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB32F, stamp_texture_size, stamp_texture_size, 0, GL_RGB, GL_FLOAT, VAST_NULL);
             gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-            state->memory_vram_usage += (u32)(stamp_texture_size * stamp_texture_size * 8);
+            state->memory_vram_usage += (u32)(stamp_texture_size * stamp_texture_size * 12);
 
-            stamp_buf_bytes = (u32)(stamp_texture_size * stamp_texture_size * 2 * (i32)sizeof(f32));
+            stamp_buf_bytes = (u32)(stamp_texture_size * stamp_texture_size * 3 * (i32)sizeof(f32));
             stamp_buf = (f32 *)vast_memory_allocate(&state->memory_region_permanent, stamp_buf_bytes);
 
             stamp_tex_initialized = 1;
@@ -1165,6 +1191,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
         {
             vast_stamp stamp_delta = {0};
+            vast_stamp stamp_flatten = {0};
 
             stamp_delta.type = VAST_STAMP_TYPE_RAISE_DIG;
             stamp_delta.world_center_x = 80.0f;
@@ -1172,8 +1199,15 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             stamp_delta.radius = 100.0f;
             stamp_delta.value = stamp_strength;
 
+            stamp_flatten.type = VAST_STAMP_TYPE_FLATTEN;
+            stamp_flatten.world_center_x = 240.0f;
+            stamp_flatten.world_center_z = 0.0f;
+            stamp_flatten.radius = 80.0f;
+            stamp_flatten.value = 35.0f; /* Target height */
+
             vast_stamps[0] = stamp_delta;
-            vast_stamps_count = 1;
+            vast_stamps[1] = stamp_flatten;
+            vast_stamps_count = 2;
         }
 
         VAST_PROFILER_BEGIN(tile_process_dirty);
@@ -1189,6 +1223,8 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             i32 normal_tex_size = state->resolution_base_normalmap / (1 << tile_lod_required);
 
             i32 texture_array_layer = vast_tile_aquire_texture_array_layer(&state->tiles, tile_index, texture_layer_used, texture_layer_next_free, lod_texture_pool_size);
+
+            u8 tile_has_stamp = 0;
 
             if (texture_array_layer == -1)
             {
@@ -1214,7 +1250,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
             VAST_PROFILER_BEGIN(tile_generate_stamps);
             {
-                vast_stamp_fill_for_tile(
+                tile_has_stamp = vast_stamp_fill_for_tile(
                     platform_state,
                     state,
                     tile_index,
@@ -1222,9 +1258,12 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                     (u32)STAMP_GUTTER,
                     stamp_buf);
 
-                gl->glActiveTexture(GL_TEXTURE2);
-                gl->glBindTexture(GL_TEXTURE_2D, stamp_texture_id);
-                gl->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, stamp_texture_size, stamp_texture_size, GL_RG, GL_FLOAT, stamp_buf);
+                if (tile_has_stamp)
+                {
+                    gl->glActiveTexture(GL_TEXTURE2);
+                    gl->glBindTexture(GL_TEXTURE_2D, stamp_texture_id);
+                    gl->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, stamp_texture_size, stamp_texture_size, GL_RGB, GL_FLOAT, stamp_buf);
+                }
             }
             VAST_PROFILER_END(tile_generate_stamps);
 
@@ -1240,6 +1279,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 gl->glUniform1f(state->tiles_hm_shader.loc_tile_size, state->tiles.world_size);
                 gl->glUniform1i(state->tiles_hm_shader.loc_stamp_map, 2);
                 gl->glUniform1f(state->tiles_hm_shader.loc_stamp_core_size, (f32)stamp_core_size);
+                gl->glUniform1i(state->tiles_hm_shader.loc_stamp_available, tile_has_stamp);
 
                 gl->glDrawArrays(GL_TRIANGLES, 0, 3);
             }
@@ -1257,6 +1297,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 gl->glUniform1f(state->tiles_nm_shader.loc_tile_size, state->tiles.world_size);
                 gl->glUniform1i(state->tiles_nm_shader.loc_stamp_map, 2);
                 gl->glUniform1f(state->tiles_nm_shader.loc_stamp_core_size, (f32)stamp_core_size);
+                gl->glUniform1i(state->tiles_nm_shader.loc_stamp_available, tile_has_stamp);
 
                 gl->glDrawArrays(GL_TRIANGLES, 0, 3);
             }

@@ -9,6 +9,7 @@ uniform float     u_tile_size;    /* size of a tile (e.g 256.0f world units) */
 uniform float     u_texture_size; /* size of the output height map           */
 uniform sampler2D u_stamp_map;    /* r=RAISE/DIG delta, g=FLATTEN target h   */
 uniform float     u_stamp_core_size;
+uniform int       u_stamp_available;
 
 #define HASHSCALE1 0.1031
 
@@ -71,13 +72,17 @@ void main()
 {
     vec2 tile_uv       = (gl_FragCoord.xy - vec2(0.5)) / max(u_texture_size - 1.0, 1.0);
     vec2 worldPos      = (tile_uv - vec2(0.5) + u_tile_offset) * u_tile_size;
-    vec2 stamp         = texture(u_stamp_map, clamp(StampUV(tile_uv), vec2(0.0), vec2(1.0))).rg;
+    vec3 stamp         = texture(u_stamp_map, clamp(StampUV(tile_uv), vec2(0.0), vec2(1.0))).rgb;
     float base_height  = Terrain(worldPos);
-    float final_height = base_height + stamp.r;
+    float final_height = base_height;
 
-    if (abs(stamp.g) > 0.00001)
+    if (u_stamp_available != 0)
     {
-        final_height = stamp.g;
+        vec3 stamp = texture(u_stamp_map, clamp(StampUV(tile_uv), vec2(0.0), vec2(1.0))).rgb;
+        float flat_w = clamp(stamp.g, 0.0, 1.0);
+
+        final_height = base_height + stamp.r;
+        final_height = mix(final_height, stamp.b, flat_w);
     }
 
     outHeight = final_height;
