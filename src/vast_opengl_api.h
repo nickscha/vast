@@ -72,6 +72,7 @@
 #define GL_R8_SNORM                 0x8F94
 #define GL_R16UI                    0x8234
 #define GL_R32F                     0x822E
+#define GL_RG32F                    0x8230
 #define GL_TEXTURE0                 0x84C0
 #define GL_TEXTURE1                 0x84C1
 #define GL_TEXTURE2                 0x84C2

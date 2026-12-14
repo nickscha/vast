@@ -7,7 +7,7 @@ layout(location = 0) out float outHeight;
 uniform vec2      u_tile_offset;  /* where the tile starts                   */
 uniform float     u_tile_size;    /* size of a tile (e.g 256.0f world units) */
 uniform float     u_texture_size; /* size of the output height map           */
-uniform sampler2D u_stamp_map;    /* the terrain modification stamp map      */
+uniform sampler2D u_stamp_map;    /* r=RAISE/DIG delta, g=FLATTEN target h   */
 uniform float     u_stamp_core_size;
 
 #define HASHSCALE1 0.1031
@@ -69,11 +69,18 @@ vec2 StampUV(vec2 tile_uv)
 
 void main()
 {
-    vec2  tile_uv  = (gl_FragCoord.xy - vec2(0.5)) / max(u_texture_size - 1.0, 1.0);
-    vec2  worldPos = (tile_uv - vec2(0.5) + u_tile_offset) * u_tile_size;
-    float stamp_h  = texture(u_stamp_map, clamp(StampUV(tile_uv), vec2(0.0), vec2(1.0))).r;
-    
-    outHeight = Terrain(worldPos) + stamp_h;
+    vec2 tile_uv       = (gl_FragCoord.xy - vec2(0.5)) / max(u_texture_size - 1.0, 1.0);
+    vec2 worldPos      = (tile_uv - vec2(0.5) + u_tile_offset) * u_tile_size;
+    vec2 stamp         = texture(u_stamp_map, clamp(StampUV(tile_uv), vec2(0.0), vec2(1.0))).rg;
+    float base_height  = Terrain(worldPos);
+    float final_height = base_height + stamp.r;
+
+    if (abs(stamp.g) > 0.00001)
+    {
+        final_height = stamp.g;
+    }
+
+    outHeight = final_height;
 
     // TODO(nickscha): make terrain more streched
     // float stretch = 2.0; // tiwce as streched horizontally

@@ -7,7 +7,7 @@ layout(location = 0) out vec3 outNormal;
 uniform vec2      u_tile_offset;  /* where the tile starts                   */
 uniform float     u_tile_size;    /* size of a tile (e.g 256.0f world units) */
 uniform float     u_texture_size; /* size of the output normal map           */
-uniform sampler2D u_stamp_map;    /* the terrain modification stamp map      */
+uniform sampler2D u_stamp_map;    /* r=RAISE/DIG delta, g=FLATTEN target h   */
 uniform float     u_stamp_core_size;
 
 #define HASHSCALE1 0.1031
@@ -78,7 +78,7 @@ vec2 StampUV(vec2 tile_uv)
 }
 
 /* 4x4 Catmull-Rom */
-float SampleStampSmooth(sampler2D tex, vec2 uv)
+vec2 SampleStampSmooth(sampler2D tex, vec2 uv)
 {
     vec2 tex_size = vec2(textureSize(tex, 0));
     vec2 tc       = uv * tex_size - vec2(0.5);
@@ -93,7 +93,7 @@ float SampleStampSmooth(sampler2D tex, vec2 uv)
     vec2 w2 = -1.5 * f3 + 2.0 * f2 + 0.5 * f;
     vec2 w3 =  0.5 * f3 - 0.5 * f2;
 
-    float sum  = 0.0;
+    vec2 sum  = vec2(0.0);
     float wsum = 0.0;
 
     for (int y = -1; y <= 2; ++y)
@@ -106,18 +106,26 @@ float SampleStampSmooth(sampler2D tex, vec2 uv)
             float w = wx * wy;
             vec2 sample_uv = (base + vec2(float(x), float(y)) + vec2(0.5)) / tex_size;
             sample_uv = clamp(sample_uv, vec2(0.0), vec2(1.0));
-            sum += texture(tex, sample_uv).r * w;
+            sum += texture(tex, sample_uv).rg * w;
             wsum += w;
         }
     }
 
-    return (wsum > 0.00001) ? (sum / wsum) : 0.0;
+    return (wsum > 0.00001) ? (sum / wsum) : vec2(0.0);
 }
 
 float StampedTerrain(vec2 p, vec2 uv)
 {
-    float stamp_h = SampleStampSmooth(u_stamp_map, StampUV(uv));
-    return Terrain(p) + stamp_h;
+    vec2  stamp        = SampleStampSmooth(u_stamp_map, StampUV(uv));
+    float base_height  = Terrain(p);
+    float final_height = base_height + stamp.x;
+
+    if (abs(stamp.y) > 0.00001)
+    {
+        final_height = stamp.y;
+    }
+
+    return final_height;
 }
 
 void main() {
