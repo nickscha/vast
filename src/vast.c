@@ -425,6 +425,12 @@ void vast_update(vast_platform_state *platform_state)
         platform_state->application_initialized = 1;
     }
 
+    /* End Program */
+    if (keyboard->keys_is_down[VAST_KEYBOARD_KEY_ESCAPE] && !keyboard->keys_was_down[VAST_KEYBOARD_KEY_ESCAPE])
+    {
+        platform_state->running = 0;
+    }
+
     /* Enable Disable Post Processing */
     if (keyboard->keys_is_down[VAST_KEYBOARD_KEY_B] && !keyboard->keys_was_down[VAST_KEYBOARD_KEY_B])
     {
