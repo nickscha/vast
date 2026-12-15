@@ -145,6 +145,7 @@ WIN32_TYPES_STATIC_ASSERT(sizeof(i64) == 8, i64_size_must_be_8);
 #define RIM_TYPEKEYBOARD          1
 #define RI_KEY_BREAK              1
 #define RI_MOUSE_WHEEL            0x0400
+#define MOUSE_MOVE_ABSOLUTE       0x01
 #define WHEEL_DELTA               120
 #define HIGH_PRIORITY_CLASS       0x80
 #define THREAD_PRIORITY_HIGHEST   2
@@ -1449,10 +1450,14 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
 
     GetRawInputData((RAWINPUT *)lParam, RID_INPUT, VAST_NULL, &dwSize, sizeof(RAWINPUTHEADER));
 
-    if (dwSize > sizeof(rawBuffer) ||
-        GetRawInputData((RAWINPUT *)lParam, RID_INPUT, raw, &dwSize, sizeof(RAWINPUTHEADER)) != dwSize)
+    if (dwSize > sizeof(rawBuffer) || GetRawInputData((RAWINPUT *)lParam, RID_INPUT, raw, &dwSize, sizeof(RAWINPUTHEADER)) != dwSize)
     {
-      return result;
+      break;
+    }
+
+    if (!state->platform_state.window.active || state->platform_state.window.minimized)
+    {
+      break;
     }
 
     if (raw->header.dwType == RIM_TYPEKEYBOARD)
@@ -1476,11 +1481,11 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
     {
       RAWMOUSE *mouse = &raw->data.mouse;
 
-      i32 dx = mouse->lLastX;
-      i32 dy = mouse->lLastY;
-
-      state->platform_state.input.mouse.dx += dx;
-      state->platform_state.input.mouse.dy -= dy;
+      if ((mouse->usFlags & MOUSE_MOVE_ABSOLUTE) == 0)
+      {
+        state->platform_state.input.mouse.dx += mouse->lLastX;
+        state->platform_state.input.mouse.dy -= mouse->lLastY;
+      }
 
       /* Scroll wheel */
       if (mouse->usButtonFlags & RI_MOUSE_WHEEL)
