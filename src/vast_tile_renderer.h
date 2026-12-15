@@ -60,7 +60,8 @@ VAST_API void vast_tile_shader_noisemap_load(vast_platform_state *platform_state
 typedef enum vast_stamp_type
 {
     VAST_STAMP_TYPE_RAISE_DIG,
-    VAST_STAMP_TYPE_FLATTEN
+    VAST_STAMP_TYPE_FLATTEN,
+    VAST_STAMP_TYPE_SLOPE
 
 } vast_stamp_type;
 
@@ -76,6 +77,16 @@ typedef struct vast_stamp
      * FLATTEN    : target world Y height.
      */
     f32 value;
+
+    /* Slope */
+    f32 start_x;
+    f32 start_z;
+    f32 start_height;
+    f32 end_x;
+    f32 end_z;
+    f32 end_height;
+    f32 half_width; /* Total outer half-width of the ramp including edge blend */
+    f32 core_ratio; /* 0.6f = inner 60% of half_width is full weight */
 
 } vast_stamp;
 
@@ -95,9 +106,8 @@ VAST_API VAST_INLINE i32 vast_stamp_in_tile_bounds(vast_tiles *tiles, u32 tile_i
     f32 dz;
     f32 outside_x;
     f32 outside_z;
-    f32 r;
 
-    if (!tiles || !stamp || tile_index >= VAST_TILES_TOTAL || stamp->radius <= 0.0f)
+    if (!tiles || !stamp || tile_index >= VAST_TILES_TOTAL)
     {
         return 0;
     }
@@ -105,61 +115,131 @@ VAST_API VAST_INLINE i32 vast_stamp_in_tile_bounds(vast_tiles *tiles, u32 tile_i
     tile_size = tiles->world_size;
     half_tile = tile_size * 0.5f;
     world_span = (f32)VAST_TILES_PER_SIDE * tile_size;
-    r = stamp->radius;
-
     tile_cx = (f32)tiles->tile_x[tile_index] * tile_size;
     tile_cz = (f32)tiles->tile_z[tile_index] * tile_size;
 
-    dx = stamp->world_center_x - tile_cx;
-
-    if (world_span > 0.0f)
+    if (stamp->type == VAST_STAMP_TYPE_SLOPE)
     {
-        while (dx > world_span * 0.5f)
+        f32 hw = (stamp->half_width > 0.0f) ? stamp->half_width : stamp->radius;
+        f32 seg_mid_x;
+        f32 seg_mid_z;
+        f32 half_ext_x;
+        f32 half_ext_z;
+
+        if (hw <= 0.0f)
         {
-            dx -= world_span;
+            return 0;
         }
 
-        while (dx < -world_span * 0.5f)
+        seg_mid_x = 0.5f * (stamp->start_x + stamp->end_x);
+        seg_mid_z = 0.5f * (stamp->start_z + stamp->end_z);
+        half_ext_x = 0.5f * vast_absf(stamp->end_x - stamp->start_x) + hw;
+        half_ext_z = 0.5f * vast_absf(stamp->end_z - stamp->start_z) + hw;
+
+        dx = seg_mid_x - tile_cx;
+
+        if (world_span > 0.0f)
         {
-            dx += world_span;
+            while (dx > world_span * 0.5f)
+            {
+                dx -= world_span;
+            }
+
+            while (dx < -world_span * 0.5f)
+            {
+                dx += world_span;
+            }
         }
-    }
 
-    dz = stamp->world_center_z - tile_cz;
+        dz = seg_mid_z - tile_cz;
 
-    if (world_span > 0.0f)
-    {
-        while (dz > world_span * 0.5f)
+        if (world_span > 0.0f)
         {
-            dz -= world_span;
+            while (dz > world_span * 0.5f)
+            {
+                dz -= world_span;
+            }
+
+            while (dz < -world_span * 0.5f)
+            {
+                dz += world_span;
+            }
         }
 
-        while (dz < -world_span * 0.5f)
+        if (dx < 0.0f)
         {
-            dz += world_span;
+            dx = -dx;
         }
+
+        if (dz < 0.0f)
+        {
+            dz = -dz;
+        }
+
+        outside_x = vast_maxf(dx - (half_tile + half_ext_x), 0.0f);
+        outside_z = vast_maxf(dz - (half_tile + half_ext_z), 0.0f);
+
+        return (outside_x <= 0.0f && outside_z <= 0.0f) ? 1 : 0;
     }
 
-    if (dx < 0.0f)
     {
-        dx = -dx;
+        f32 r = stamp->radius;
+
+        if (r <= 0.0f)
+        {
+            return 0;
+        }
+
+        dx = stamp->world_center_x - tile_cx;
+
+        if (world_span > 0.0f)
+        {
+            while (dx > world_span * 0.5f)
+            {
+                dx -= world_span;
+            }
+
+            while (dx < -world_span * 0.5f)
+            {
+                dx += world_span;
+            }
+        }
+
+        dz = stamp->world_center_z - tile_cz;
+
+        if (world_span > 0.0f)
+        {
+            while (dz > world_span * 0.5f)
+            {
+                dz -= world_span;
+            }
+
+            while (dz < -world_span * 0.5f)
+            {
+                dz += world_span;
+            }
+        }
+
+        if (dx < 0.0f)
+        {
+            dx = -dx;
+        }
+
+        if (dz < 0.0f)
+        {
+            dz = -dz;
+        }
+
+        outside_x = vast_maxf(dx - half_tile, 0.0f);
+        outside_z = vast_maxf(dz - half_tile, 0.0f);
+
+        if (outside_x > r || outside_z > r)
+        {
+            return 0;
+        }
+
+        return ((outside_x * outside_x + outside_z * outside_z) <= (r * r)) ? 1 : 0;
     }
-
-    if (dz < 0.0f)
-    {
-        dz = -dz;
-    }
-
-    /* Closest distance from stamp center to the tile's square AABB */
-    outside_x = vast_maxf(dx - half_tile, 0.0f);
-    outside_z = vast_maxf(dz - half_tile, 0.0f);
-
-    if (outside_x > r || outside_z > r)
-    {
-        return 0;
-    }
-
-    return ((outside_x * outside_x + outside_z * outside_z) <= (r * r)) ? 1 : 0;
 }
 
 VAST_API VAST_INLINE u8 vast_stamp_fill_for_tile(
@@ -212,9 +292,6 @@ VAST_API VAST_INLINE u8 vast_stamp_fill_for_tile(
     for (stamp_index = 0u; stamp_index < vast_stamps_count; ++stamp_index)
     {
         vast_stamp *stamp = &vast_stamps[stamp_index];
-        f32 r;
-        f32 inv_radius;
-        f32 r_sq;
         i32 sz;
 
         if (!vast_stamp_in_tile_bounds(&state->tiles, tile_index, stamp))
@@ -224,101 +301,195 @@ VAST_API VAST_INLINE u8 vast_stamp_fill_for_tile(
 
         stamp_applied_for_tile = 1;
 
-        r = stamp->radius;
-        inv_radius = 1.0f / r;
-        r_sq = r * r;
-
         for (sz = 0; sz < stamp_texture_size; ++sz)
         {
             f32 v = (f32)(sz - (i32)stamp_gutter_size) * inv_core_denom;
             f32 wz = tile_world_z + (v - 0.5f) * tile_world_size;
-            f32 dz = wz - stamp->world_center_z;
             i32 sx;
-
-            if (world_span_z > 0.0f)
-            {
-                while (dz > world_span_z * 0.5f)
-                {
-                    dz -= world_span_z;
-                }
-
-                while (dz < -world_span_z * 0.5f)
-                {
-                    dz += world_span_z;
-                }
-            }
 
             for (sx = 0; sx < stamp_texture_size; ++sx)
             {
                 f32 u = (f32)(sx - (i32)stamp_gutter_size) * inv_core_denom;
                 f32 wx = tile_world_x + (u - 0.5f) * tile_world_size;
-                f32 dx = wx - stamp->world_center_x;
-                f32 dist_sq;
-                f32 dist;
-                i32 out_base;
+                i32 out_base = (sz * stamp_texture_size + sx) * 3;
 
-                if (world_span_x > 0.0f)
+                if (stamp->type == VAST_STAMP_TYPE_RAISE_DIG || stamp->type == VAST_STAMP_TYPE_FLATTEN)
                 {
-                    while (dx > world_span_x * 0.5f)
+                    f32 r = stamp->radius;
+                    f32 inv_radius = (r > 0.00001f) ? (1.0f / r) : 0.0f;
+                    f32 r_sq = r * r;
+                    f32 dx = wx - stamp->world_center_x;
+                    f32 dz = wz - stamp->world_center_z;
+                    f32 dist_sq;
+                    f32 dist;
+
+                    if (world_span_x > 0.0f)
                     {
-                        dx -= world_span_x;
+                        while (dx > world_span_x * 0.5f)
+                        {
+                            dx -= world_span_x;
+                        }
+
+                        while (dx < -world_span_x * 0.5f)
+                        {
+                            dx += world_span_x;
+                        }
                     }
 
-                    while (dx < -world_span_x * 0.5f)
+                    if (world_span_z > 0.0f)
                     {
-                        dx += world_span_x;
+                        while (dz > world_span_z * 0.5f)
+                        {
+                            dz -= world_span_z;
+                        }
+
+                        while (dz < -world_span_z * 0.5f)
+                        {
+                            dz += world_span_z;
+                        }
+                    }
+
+                    dist_sq = dx * dx + dz * dz;
+
+                    if (dist_sq >= r_sq)
+                    {
+                        continue;
+                    }
+
+                    dist = vast_sqrtf(dist_sq);
+
+                    if (stamp->type == VAST_STAMP_TYPE_RAISE_DIG)
+                    {
+                        f32 t = dist * inv_radius;
+                        f32 falloff = 0.5f * (1.0f + vast_cosf(t * 3.14159265f));
+
+                        if (falloff > 0.0f)
+                        {
+                            stamp_texture_data[out_base + 0] += stamp->value * falloff;
+                        }
+                    }
+                    else
+                    {
+                        f32 inner_r = r * 0.6f;
+                        f32 w_flat = 1.0f;
+
+                        if (dist > inner_r)
+                        {
+                            f32 denom = r - inner_r;
+                            f32 edge_t = (denom > 0.00001f) ? ((dist - inner_r) / denom) : 1.0f;
+
+                            if (edge_t >= 1.0f)
+                            {
+                                w_flat = 0.0f;
+                            }
+                            else
+                            {
+                                w_flat = 0.5f * (1.0f + vast_cosf(edge_t * 3.14159265f));
+                            }
+                        }
+
+                        if (w_flat > 0.0f)
+                        {
+                            f32 prev_w = stamp_texture_data[out_base + 1];
+                            f32 next_w = prev_w + w_flat;
+                            f32 prev_target = stamp_texture_data[out_base + 2];
+
+                            if (next_w > 0.00001f)
+                            {
+                                stamp_texture_data[out_base + 2] = (prev_target * prev_w + stamp->value * w_flat) / next_w;
+                            }
+
+                            stamp_texture_data[out_base + 1] = (next_w < 1.0f) ? next_w : 1.0f;
+                        }
                     }
                 }
-
-                dist_sq = dx * dx + dz * dz;
-
-                if (dist_sq >= r_sq)
+                else if (stamp->type == VAST_STAMP_TYPE_SLOPE)
                 {
-                    continue;
-                }
+                    f32 dx = wx - stamp->start_x;
+                    f32 dz = wz - stamp->start_z;
+                    f32 seg_x = stamp->end_x - stamp->start_x;
+                    f32 seg_z = stamp->end_z - stamp->start_z;
+                    f32 seg_len_sq = seg_x * seg_x + seg_z * seg_z;
+                    f32 t = 0.0f;
+                    f32 perp_dx;
+                    f32 perp_dz;
+                    f32 perp_dist;
+                    f32 outer_w = (stamp->half_width > 0.0f) ? stamp->half_width : stamp->radius;
+                    f32 inner_w;
+                    f32 w_slope = 1.0f;
 
-                dist = vast_sqrtf(dist_sq);
-                out_base = (sz * stamp_texture_size + sx) * 3;
-
-                if (stamp->type != VAST_STAMP_TYPE_FLATTEN)
-                {
-                    f32 t = dist * inv_radius;
-                    f32 falloff = 0.5f * (1.0f + vast_cosf(t * 3.14159265f));
-
-                    if (falloff > 0.0f)
+                    if (outer_w <= 0.00001f)
                     {
-                        stamp_texture_data[out_base + 0] += stamp->value * falloff;
+                        continue;
                     }
-                }
-                else
-                {
-                    f32 inner_r = r * 0.6f;
-                    f32 w_flat = 1.0f;
 
-                    if (dist > inner_r)
+                    if (world_span_x > 0.0f)
                     {
-                        f32 denom = r - inner_r;
-                        f32 edge_t = (denom > 0.00001f) ? ((dist - inner_r) / denom) : 1.0f;
+                        while (dx > world_span_x * 0.5f)
+                        {
+                            dx -= world_span_x;
+                        }
+
+                        while (dx < -world_span_x * 0.5f)
+                        {
+                            dx += world_span_x;
+                        }
+                    }
+
+                    if (world_span_z > 0.0f)
+                    {
+                        while (dz > world_span_z * 0.5f)
+                        {
+                            dz -= world_span_z;
+                        }
+
+                        while (dz < -world_span_z * 0.5f)
+                        {
+                            dz += world_span_z;
+                        }
+                    }
+
+                    if (seg_len_sq > 0.00001f)
+                    {
+                        t = vast_clampf((dx * seg_x + dz * seg_z) / seg_len_sq, 0.0f, 1.0f);
+                    }
+
+                    perp_dx = dx - seg_x * t;
+                    perp_dz = dz - seg_z * t;
+                    perp_dist = vast_sqrtf(perp_dx * perp_dx + perp_dz * perp_dz);
+
+                    if (perp_dist >= outer_w)
+                    {
+                        continue;
+                    }
+
+                    inner_w = outer_w * 0.6f;
+
+                    if (perp_dist > inner_w)
+                    {
+                        f32 denom = outer_w - inner_w;
+                        f32 edge_t = (denom > 0.00001f) ? ((perp_dist - inner_w) / denom) : 1.0f;
 
                         if (edge_t >= 1.0f)
                         {
-                            w_flat = 0.0f;
+                            w_slope = 0.0f;
                         }
                         else
                         {
-                            w_flat = 0.5f * (1.0f + vast_cosf(edge_t * 3.14159265f));
+                            w_slope = 0.5f * (1.0f + vast_cosf(edge_t * 3.14159265f));
                         }
                     }
 
-                    if (w_flat > 0.0f)
+                    if (w_slope > 0.0f)
                     {
                         f32 prev_w = stamp_texture_data[out_base + 1];
-                        f32 next_w = prev_w + w_flat;
+                        f32 next_w = prev_w + w_slope;
                         f32 prev_target = stamp_texture_data[out_base + 2];
+                        f32 target_h = stamp->start_height + t * (stamp->end_height - stamp->start_height);
 
                         if (next_w > 0.00001f)
                         {
-                            stamp_texture_data[out_base + 2] = (prev_target * prev_w + stamp->value * w_flat) / next_w;
+                            stamp_texture_data[out_base + 2] = (prev_target * prev_w + target_h * w_slope) / next_w;
                         }
 
                         stamp_texture_data[out_base + 1] = (next_w < 1.0f) ? next_w : 1.0f;
@@ -1192,6 +1363,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         {
             vast_stamp stamp_delta = {0};
             vast_stamp stamp_flatten = {0};
+            vast_stamp stamp_slope = {0};
 
             stamp_delta.type = VAST_STAMP_TYPE_RAISE_DIG;
             stamp_delta.world_center_x = 80.0f;
@@ -1205,9 +1377,20 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             stamp_flatten.radius = 80.0f;
             stamp_flatten.value = stamp_strength; /* Target height */
 
+            stamp_slope.type = VAST_STAMP_TYPE_SLOPE;
+            stamp_slope.start_x = -100.0f;
+            stamp_slope.start_z = 0.0f;
+            stamp_slope.start_height = 5.0f;
+            stamp_slope.end_x = -100.0f;
+            stamp_slope.end_z = -100.0f;
+            stamp_slope.end_height = stamp_strength;
+            stamp_slope.half_width = 18.0f;
+            stamp_slope.core_ratio = 0.6f;
+
             vast_stamps[0] = stamp_delta;
             vast_stamps[1] = stamp_flatten;
-            vast_stamps_count = 2;
+            vast_stamps[2] = stamp_slope;
+            vast_stamps_count = 3;
         }
 
         VAST_PROFILER_BEGIN(tile_process_dirty);
