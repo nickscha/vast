@@ -206,6 +206,7 @@ typedef struct vast_platform_window
 
     vast_platform_window_mode window_mode;
 
+    u8 active;
     u8 minimized;
 
     u32 width;

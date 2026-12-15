@@ -86,6 +86,9 @@ WIN32_TYPES_STATIC_ASSERT(sizeof(i64) == 8, i64_size_must_be_8);
 #define MEM_COMMIT                0x00001000
 #define MEM_RESERVE               0x00002000
 #define PAGE_READWRITE            0x04
+#define WA_INACTIVE               0
+#define LOWORD(l)                 ((u16)(((u64)(l)) & 0xffff))
+#define WM_ACTIVATE               0x0006
 #define WM_ERASEBKGND             0x0014
 #define WM_CREATE                 0x0001
 #define WM_CLOSE                  0x0010
@@ -428,6 +431,11 @@ WIN32_API(s8 *)   GetCommandLineA(void);
 WIN32_API(i32)    RegisterRawInputDevices(RAWINPUTDEVICE* pRawInputDevices, u32 uiNumDevices, u32 cbSize);
 WIN32_API(u32)    GetRawInputData(void *hRawInput, u32 uiCommand, void *pData, u32 *pcbSize, u32 cbSizeHeader);
 WIN32_API(i32)    GetCursorPos(POINT *lpPoint);
+WIN32_API(i32)    ClipCursor(RECT *lpRect);
+WIN32_API(i32)    ShowCursor(i32 bShow);
+WIN32_API(i32)    SetCursorPos(i32 X, i32 Y);
+WIN32_API(void *) SetCapture(void *hWnd);
+WIN32_API(i32)    ReleaseCapture(void);
 WIN32_API(i32)    ScreenToClient(void *hWnd, POINT *lpPoint);
 
 WIN32_API(i32)    GetWindowLongA(void *hWnd, i32 nIndex);
@@ -1268,6 +1276,29 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
   {
   case WM_ERASEBKGND:
     return 1;
+  case WM_ACTIVATE:
+  {
+    u32 k;
+
+    if (!state)
+    {
+      break;
+    }
+
+    state->platform_state.window.active = (LOWORD(wParam) != WA_INACTIVE) ? 1 : 0;
+
+    if (!state->platform_state.window.active)
+    {
+      for (k = 0; k < VAST_KEYBORD_KEYS_COUNT; ++k)
+      {
+        state->platform_state.input.keyboard.keys_is_down[k] = 0;
+      }
+      state->platform_state.input.mouse.keys_is_down[VAST_MOUSE_KEY_LEFT] = 0;
+      state->platform_state.input.mouse.keys_is_down[VAST_MOUSE_KEY_MIDDLE] = 0;
+      state->platform_state.input.mouse.keys_is_down[VAST_MOUSE_KEY_RIGHT] = 0;
+    }
+  }
+  break;
   case WM_CREATE:
   {
     CREATESTRUCTA *cs = (CREATESTRUCTA *)lParam;
@@ -2032,6 +2063,8 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
   state.platform_state.api.time_ms_current = win32_time_ms_current;
 
   /* Platform Window setup */
+  state.platform_state.window.active = 1;
+  state.platform_state.window.minimized = 0;
   state.platform_state.window.width = 800;
   state.platform_state.window.height = 600;
   state.platform_state.window.clear_color_r = 0.1f;
