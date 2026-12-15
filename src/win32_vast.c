@@ -437,6 +437,7 @@ WIN32_API(i32)    SetCursorPos(i32 X, i32 Y);
 WIN32_API(void *) SetCapture(void *hWnd);
 WIN32_API(i32)    ReleaseCapture(void);
 WIN32_API(i32)    ScreenToClient(void *hWnd, POINT *lpPoint);
+WIN32_API(i32)    ClientToScreen(void *hWnd, POINT *lpPoint);
 
 WIN32_API(i32)    GetWindowLongA(void *hWnd, i32 nIndex);
 WIN32_API(i32)    GetWindowPlacement(void *hWnd, WINDOWPLACEMENT *lpwndpl);
