@@ -89,6 +89,9 @@ WIN32_TYPES_STATIC_ASSERT(sizeof(i64) == 8, i64_size_must_be_8);
 #define WA_INACTIVE               0
 #define LOWORD(l)                 ((u16)(((u64)(l)) & 0xffff))
 #define WM_ACTIVATE               0x0006
+#define WM_ACTIVATEAPP            0x001C
+#define WM_EXITSIZEMOVE           0x0232
+#define WM_ENTERSIZEMOVE          0x0231
 #define WM_ERASEBKGND             0x0014
 #define WM_CREATE                 0x0001
 #define WM_CLOSE                  0x0010
@@ -1267,6 +1270,30 @@ VAST_API VAST_INLINE i32 win32_vk_to_vast_key(i32 vk)
   return -1;
 }
 
+VAST_API VAST_INLINE void win32_clip_cursor_to_window(void *window)
+{
+  RECT client_rect;
+  POINT top_left;
+  POINT bottom_right;
+
+  GetClientRect(window, &client_rect);
+
+  top_left.x = client_rect.left;
+  top_left.y = client_rect.top;
+  bottom_right.x = client_rect.right;
+  bottom_right.y = client_rect.bottom;
+
+  ClientToScreen(window, &top_left);
+  ClientToScreen(window, &bottom_right);
+
+  client_rect.left = top_left.x;
+  client_rect.top = top_left.y;
+  client_rect.right = bottom_right.x;
+  client_rect.bottom = bottom_right.y;
+
+  ClipCursor(&client_rect);
+}
+
 VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wParam, i64 lParam)
 {
   win32_vast_state *state = (win32_vast_state *)GetWindowLongPtrA(window, GWLP_USERDATA);
@@ -1278,26 +1305,66 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
   case WM_ERASEBKGND:
     return 1;
   case WM_ACTIVATE:
+  case WM_ACTIVATEAPP:
   {
-    u32 k;
+    u8 is_active;
 
     if (!state)
     {
       break;
     }
 
-    state->platform_state.window.active = (LOWORD(wParam) != WA_INACTIVE) ? 1 : 0;
-
-    if (!state->platform_state.window.active)
+    if (message == WM_ACTIVATEAPP)
     {
+      is_active = (wParam != 0) ? 1 : 0;
+    }
+    else
+    {
+      is_active = (LOWORD(wParam) != WA_INACTIVE) ? 1 : 0;
+    }
+
+    state->platform_state.window.active = is_active;
+
+    if (state->platform_state.window.active)
+    {
+      win32_clip_cursor_to_window(window);
+    }
+    else
+    {
+      u32 k;
+
       for (k = 0; k < VAST_KEYBORD_KEYS_COUNT; ++k)
       {
         state->platform_state.input.keyboard.keys_is_down[k] = 0;
       }
+
       state->platform_state.input.mouse.keys_is_down[VAST_MOUSE_KEY_LEFT] = 0;
       state->platform_state.input.mouse.keys_is_down[VAST_MOUSE_KEY_MIDDLE] = 0;
       state->platform_state.input.mouse.keys_is_down[VAST_MOUSE_KEY_RIGHT] = 0;
+
+      /* Unclip cursor */
+      ClipCursor(VAST_NULL);
     }
+  }
+  break;
+  case WM_ENTERSIZEMOVE:
+  {
+    if (!state)
+    {
+      break;
+    }
+
+    ClipCursor(VAST_NULL);
+  }
+  break;
+  case WM_EXITSIZEMOVE:
+  {
+    if (!state)
+    {
+      break;
+    }
+
+    win32_clip_cursor_to_window(window);
   }
   break;
   case WM_CREATE:
@@ -1337,6 +1404,9 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
       break;
     }
 
+    /* Unclip cursor */
+    ClipCursor(VAST_NULL);
+
     state->platform_state.running = 0;
   }
   break;
@@ -1350,6 +1420,9 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
     if (wParam == SIZE_MINIMIZED)
     {
       state->platform_state.window.minimized = 1;
+
+      /* Unclip cursor */
+      ClipCursor(VAST_NULL);
     }
     else
     {
@@ -1357,6 +1430,8 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
       state->platform_state.window.size_changed = 1;
       state->window_width_pending = (u16)(((u64)(lParam)) & 0xffff);          /* Low Word  */
       state->window_height_pending = (u16)((((u64)(lParam)) >> 16) & 0xffff); /* High Word */
+
+      win32_clip_cursor_to_window(window);
     }
   }
   break;
@@ -1416,6 +1491,16 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
     }
   }
   break;
+  case WM_DEVICECHANGE:
+  {
+    /* Check if a device notification arrived in order to find out when to requery XInput controller states */
+    /* DBT_DEVNODES_CHANGED is the most reliable for USB plugging/unplugging */
+    if (state && (wParam == DBT_DEVNODES_CHANGED || wParam == DBT_DEVICEARRIVAL || wParam == DBT_DEVICEREMOVECOMPLETE))
+    {
+      state->controller_check_needed = 1;
+    }
+  }
+  break;
   case WM_MOUSEWHEEL:
   {
     i16 wheelDelta;
@@ -1427,16 +1512,6 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
 
     wheelDelta = ((i16)(((u64)(wParam) >> 16) & 0xffff));
     state->platform_state.input.mouse.scroll += (f32)wheelDelta / (f32)WHEEL_DELTA;
-  }
-  break;
-  case WM_DEVICECHANGE:
-  {
-    /* Check if a device notification arrived in order to find out when to requery XInput controller states */
-    /* DBT_DEVNODES_CHANGED is the most reliable for USB plugging/unplugging */
-    if (state && (wParam == DBT_DEVNODES_CHANGED || wParam == DBT_DEVICEARRIVAL || wParam == DBT_DEVICEREMOVECOMPLETE))
-    {
-      state->controller_check_needed = 1;
-    }
   }
   break;
   case WM_LBUTTONDOWN:
@@ -2273,6 +2348,9 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
         {
           if (message.message == WM_QUIT)
           {
+            /* Unclip cursor */
+            ClipCursor(VAST_NULL);
+
             state.platform_state.running = 0;
             break;
           }
@@ -2395,6 +2473,11 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
         state.platform_state.window.height = state.window_height_pending;
         state.platform_state.graphics.opengl.glViewport(0, 0, (i32)state.platform_state.window.width, (i32)state.platform_state.window.height);
         state.platform_state.window.size_changed = 0;
+
+        if (state.platform_state.window.active)
+        {
+          win32_clip_cursor_to_window(state.window_handle);
+        }
       }
 
       /******************************/
