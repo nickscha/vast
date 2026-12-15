@@ -869,7 +869,7 @@ VAST_API void vast_render_textures(
  * # [SECTION] Tile Rendering
  * #############################################################################
  */
-VAST_API VAST_INLINE f32 vast_tilie_camera_backface_factor(
+VAST_API VAST_INLINE f32 vast_tile_camera_backface_factor(
     vast_tiles *t,
     f32 cam_x,
     f32 cam_z,
@@ -879,7 +879,6 @@ VAST_API VAST_INLINE f32 vast_tilie_camera_backface_factor(
 {
     vast_vec4 b;
     f32 dist_edge;
-    f32 u;
 
     if (!t || morph_margin <= 0.0f)
     {
@@ -897,18 +896,7 @@ VAST_API VAST_INLINE f32 vast_tilie_camera_backface_factor(
         dist_edge = (fwd_z >= 0.0f) ? (cam_z - b.z) : (b.w - cam_z);
     }
 
-    if (dist_edge >= morph_margin)
-    {
-        return 1.0f;
-    }
-
-    if (dist_edge <= 0.0f)
-    {
-        return 0.0f;
-    }
-
-    u = 1.0f - (dist_edge / morph_margin);
-    return 1.0f - (u * u * (3.0f - 2.0f * u));
+    return vast_smoothstepf(0.0f, morph_margin, dist_edge);
 }
 
 VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *state)
@@ -1390,7 +1378,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     VAST_PROFILER_BEGIN(tile_render);
 
     /* Calculate how much back of camera is in its tiles 25% border threshold */
-    state->camera_tile_backface_factor = vast_tilie_camera_backface_factor(
+    state->camera_tile_backface_factor = vast_tile_camera_backface_factor(
         &state->tiles,
         state->camera.position.x,
         state->camera.position.z,
