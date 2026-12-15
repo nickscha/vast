@@ -98,6 +98,7 @@ WIN32_TYPES_STATIC_ASSERT(sizeof(i64) == 8, i64_size_must_be_8);
 #define WM_QUIT                   0x0012
 #define WM_SIZE                   0x0005
 #define WM_INPUT                  0x00FF
+#define WM_MOUSEMOVE              0x0200
 #define WM_MOUSEWHEEL             0x020A
 #define WM_DEVICECHANGE           0x0219
 #define WM_LBUTTONDOWN            0x0201
@@ -1506,6 +1507,23 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
     }
   }
   break;
+  case WM_MOUSEMOVE:
+  {
+    if (!state)
+    {
+      break;
+    }
+
+    if (state->platform_state.window.active && !state->platform_state.window.minimized)
+    {
+      i32 client_x = (i32)(i16)((u16)(((u64)(lParam)) & 0xffff));
+      i32 client_y = (i32)(i16)((u16)((((u64)(lParam)) >> 16) & 0xffff));
+
+      state->platform_state.input.mouse.x = client_x;
+      state->platform_state.input.mouse.y = (i32)state->platform_state.window.height - 1 - client_y;
+    }
+  }
+  break;
   case WM_MOUSEWHEEL:
   {
     i16 wheelDelta;
@@ -2362,18 +2380,6 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
 
           DispatchMessageA(&message);
         }
-      }
-
-      /******************************/
-      /* Mouse Position             */
-      /******************************/
-      {
-        POINT p;
-        GetCursorPos(&p);
-        ScreenToClient(state.window_handle, &p);
-
-        state.platform_state.input.mouse.x = p.x;
-        state.platform_state.input.mouse.y = (i32)state.platform_state.window.height - 1 - p.y;
       }
 
       /******************************/
