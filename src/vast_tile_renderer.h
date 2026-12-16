@@ -1058,8 +1058,13 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             for (lod = 0; lod < lod_count; ++lod)
             {
                 i32 grid_res = (state->resolution_base_heightmap / (1 << lod)) + 1;
+                
+                i32 vertices_count_actual = 0;
+                i32 indices_count_actual = 0;
 
-                gridIndexCounts[lod] = vast_geometry_grid_skirt(grid_res, vertices, indices);
+                vast_geometry_grid_skirt(grid_res, vertices, indices, &vertices_count_actual, &indices_count_actual);
+
+                gridIndexCounts[lod] = indices_count_actual;
 
                 gl->glGenVertexArrays(1, &grid_vaos[lod]);
                 gl->glBindVertexArray(grid_vaos[lod]);
@@ -1067,7 +1072,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 /* 1. Vertex Buffer */
                 gl->glGenBuffers(1, &grid_vbos[lod]);
                 gl->glBindBuffer(GL_ARRAY_BUFFER, grid_vbos[lod]);
-                gl->glBufferData(GL_ARRAY_BUFFER, (i32)sizeof(vast_geometry_vertex_skirt) * (i32)vertices_count, vertices, GL_STATIC_DRAW);
+                gl->glBufferData(GL_ARRAY_BUFFER, (i32)sizeof(vast_geometry_vertex_skirt) * (i32)vertices_count_actual, vertices, GL_STATIC_DRAW);
 
                 /* 2. Index Buffer */
                 gl->glGenBuffers(1, &grid_ibos[lod]);

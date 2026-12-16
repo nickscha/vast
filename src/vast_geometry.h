@@ -19,7 +19,12 @@ typedef struct vast_geometry_vertex_skirt
 
 } vast_geometry_vertex_skirt;
 
-VAST_API i32 vast_geometry_grid_skirt(i32 n, vast_geometry_vertex_skirt *vertices_out, u16 *indices_out)
+VAST_API void vast_geometry_grid_skirt(
+    i32 n,
+    vast_geometry_vertex_skirt *vertices_out,
+    u16 *indices_out,
+    i32 *vertex_count_out,
+    i32 *index_count_out)
 {
     i32 x, z;
     i32 v_idx = 0;
@@ -149,7 +154,15 @@ VAST_API i32 vast_geometry_grid_skirt(i32 n, vast_geometry_vertex_skirt *vertice
         indices_out[i_idx++] = s0;
     }
 
-    return i_idx;
+    if (vertex_count_out)
+    {
+        *vertex_count_out = v_idx;
+    }
+
+    if (index_count_out)
+    {
+        *index_count_out = i_idx;
+    }
 }
 
 #endif /* VAST_GEOMETRY_H */
