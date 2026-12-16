@@ -375,7 +375,7 @@ VAST_API VAST_INLINE void vast_tiles_init(vast_tiles *t, f32 camera_position_x, 
             t->tile_x[tile_index] = x;
             t->tile_z[tile_index] = z;
             t->tile_lod_required[tile_index] = tile_lod;
-            t->tile_lod_current[tile_index] = -1;             /* -1 = Uninitialized/Unknown */
+            t->tile_lod_current[tile_index] = -1; /* -1 = Uninitialized/Unknown */
             t->dirty_indices[t->dirty_indices_count++] = (u16)tile_index;
             t->tile_per_lod_count[(i32)tile_lod]++;
 
@@ -390,8 +390,8 @@ VAST_API VAST_INLINE void vast_tiles_init(vast_tiles *t, f32 camera_position_x, 
     vast_tiles_sort_dirty_by_distance_and_visibility(t);
 }
 
-/* Toroidal wrap around 
-   
+/* Toroidal wrap around
+
    Returns 1 if there was a reinitialization
 */
 VAST_API VAST_INLINE u8 vast_tiles_update(vast_tiles *t, vast_frustum *f, f32 camera_position_x, f32 camera_position_z)
