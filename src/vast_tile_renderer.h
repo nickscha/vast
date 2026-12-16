@@ -913,14 +913,14 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     static u32 scratch_vao;
     static u32 scratch_fbo;
 
-    static f32 tile_lod_transition_factor[VAST_TILES_TOTAL]; /* TODO(nickscha): LOD Geomorphing factor */
-    static i32 texture_layer[VAST_TILES_TOTAL];              /* TODO(nickscha): OpenGL state, shouldnt be here but currently easier to manage */
+    static f32 tile_lod_transition_factor[VAST_TILES_TOTAL];
+    static i32 texture_layer[VAST_TILES_TOTAL];
 
     /* Per-LOD Texture Array Handles */
     static u32 *lod_heightmap_arrays;
     static u32 *lod_normalmap_arrays;
-    static u8 *texture_layer_used;       /* TODO(nickscha): Reset on tile init !*/
-    static i32 *texture_layer_next_free; /* TODO(nickscha): Reset on tile init !*/
+    static u8 *texture_layer_used;
+    static i32 *texture_layer_next_free;
     static i32 *lod_texture_pool_size;
 
     static u32 lod_count = 0;
@@ -1171,12 +1171,26 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     {
         /* A reinitialization has been triggered */
         u32 tile_index;
+        u32 i;
+        u32 lod_count = (u32)state->tiles.tile_lod_max + 1;
 
         for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
         {
             tile_lod_transition_factor[tile_index] = 1.0f; /* Set transition to default 1.0f (unchanged) */
             texture_layer[tile_index] = -1;                /* -1 = Uninitialized/Unknown */
         }
+
+        for (i = 0; i < lod_count * VAST_TILES_TOTAL; ++i)
+        {
+            texture_layer_used[i] = 0;
+        }
+
+        for (i = 0; i < lod_count; ++i)
+        {
+            texture_layer_next_free[i] = 0;
+        }
+
+        platform_state->api.io_print("[tile] reinitialization of grid!\n");
     }
     VAST_PROFILER_END(tile_update);
 
