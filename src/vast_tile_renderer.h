@@ -985,13 +985,15 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
                     state->memory_vram_usage += lod_vram_usage;
 
-                    vast_sb_s8(&sb, "lod: ");
+                    vast_sb_s8(&sb, "[tile] lod: ");
                     vast_sb_i32(&sb, (i32)lod);
                     vast_sb_s8(&sb, ", heightmap_res: ");
                     vast_sb_i32_pad(&sb, (i32)resolution_heightmap, 5, ' ', VAST_SB_PAD_LEFT);
                     vast_sb_s8(&sb, ", normalmap_res: ");
                     vast_sb_i32_pad(&sb, (i32)resolution_normalmap, 5, ' ', VAST_SB_PAD_LEFT);
-                    vast_sb_s8(&sb, ", texture_pool_size: ");
+                    vast_sb_s8(&sb, ", textures (steady/total): ");
+                    vast_sb_i32_pad(&sb, (i32)state->tiles.tile_per_lod_count[lod], 5, ' ', VAST_SB_PAD_LEFT);
+                    vast_sb_s8(&sb, " / ");
                     vast_sb_i32_pad(&sb, (i32)texture_pool_size, 5, ' ', VAST_SB_PAD_LEFT);
                     vast_sb_s8(&sb, ", vram: ");
                     vast_sb_f64_pad(&sb, (f64)(lod_vram_usage / 1024.0 / 1024.0), 4, 8, ' ', VAST_SB_PAD_LEFT);
@@ -1477,7 +1479,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
         for (lod = 0; lod < lod_count; ++lod)
         {
-
             i32 instance_count = 0;
             u32 tile_index;
             i32 grid_res = (state->resolution_base_heightmap / (1 << lod)) + 1;

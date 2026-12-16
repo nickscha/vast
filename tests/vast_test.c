@@ -36,7 +36,6 @@ VAST_API VAST_INLINE void vast_test(u8 expression_result, s8 *expression_string,
   total_vertices     :     432000
 
  */
-
 VAST_API VAST_INLINE void vast_test_tile_memory_requirements(void)
 {
   vast_tiles t = {0};
@@ -134,61 +133,10 @@ VAST_API VAST_INLINE void vast_test_tile_transition_factor_calculation(void)
   VAST_TEST((i32)vast_floorf((camera_z + tile_world_size * 0.5f) / tile_world_size) == -1);
 }
 
-VAST_API VAST_INLINE void vast_test_tile_camera_back_face_transition_factor(void)
-{
-  vast_tiles t = {0};
-
-  f32 tile_world_size = 256.0f;
-  f32 camera_x = 0.0f;
-  f32 camera_z = 0.0f;
-
-  vast_tiles_init(&t, camera_x, camera_z, tile_world_size);
-
-  {
-    vast_vec4 tile_bounds = vast_tile_calculate_bounds(&t, camera_x, camera_z);
-
-    printf("\n");
-    printf("tile_world_size   : %10.4f |\n", (f64)tile_world_size);
-    printf("camera_x          : %10.4f |\n", (f64)camera_x);
-    printf("camera_z          : %10.4f |\n", (f64)camera_z);
-    printf("camera_tile_x     : %10d |\n", vast_tile_calculate_camera_tile(&t, camera_x));
-    printf("camera_tile_z     : %10d |\n", vast_tile_calculate_camera_tile(&t, camera_z));
-    printf("tile_origin_x     : %10.4f |\n", (f64)t.origin_x);
-    printf("tile_origin_z     : %10.4f |\n", (f64)t.origin_z);
-    printf("tile_origin_x w   : %10.4f |\n", (f64)t.origin_x * (f64)tile_world_size);
-    printf("tile_origin_z w   : %10.4f |\n", (f64)t.origin_z * (f64)tile_world_size);
-    printf("tile_x_min        : %10.4f | tile_x_max     : %10.4f\n", (f64)tile_bounds.x, (f64)tile_bounds.y);
-    printf("tile_z_min        : %10.4f | tile_z_max     : %10.4f\n", (f64)tile_bounds.z, (f64)tile_bounds.w);
-  }
-
-  /* Move south */
-  camera_z = 129.0f;
-
-  vast_tiles_update(&t, camera_x, camera_z);
-
-  {
-    vast_vec4 tile_bounds = vast_tile_calculate_bounds(&t, camera_x, camera_z);
-
-    printf("\n");
-    printf("tile_world_size   : %10.4f |\n", (f64)tile_world_size);
-    printf("camera_x          : %10.4f |\n", (f64)camera_x);
-    printf("camera_z          : %10.4f |\n", (f64)camera_z);
-    printf("camera_tile_x     : %10d |\n", vast_tile_calculate_camera_tile(&t, camera_x));
-    printf("camera_tile_z     : %10d |\n", vast_tile_calculate_camera_tile(&t, camera_z));
-    printf("tile_origin_x     : %10.4f |\n", (f64)t.origin_x);
-    printf("tile_origin_z     : %10.4f |\n", (f64)t.origin_z);
-    printf("tile_origin_x w   : %10.4f |\n", (f64)t.origin_x * (f64)tile_world_size);
-    printf("tile_origin_z w   : %10.4f |\n", (f64)t.origin_z * (f64)tile_world_size);
-    printf("tile_x_min        : %10.4f | tile_x_max     : %10.4f\n", (f64)tile_bounds.x, (f64)tile_bounds.y);
-    printf("tile_z_min        : %10.4f | tile_z_max     : %10.4f\n", (f64)tile_bounds.z, (f64)tile_bounds.w);
-  }
-}
-
 i32 main(void)
 {
   vast_test_tile_memory_requirements();
   vast_test_tile_transition_factor_calculation();
-  vast_test_tile_camera_back_face_transition_factor();
 
   (void)vast_vec3_zero;
 
