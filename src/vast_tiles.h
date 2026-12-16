@@ -18,7 +18,10 @@
 #endif
 #define VAST_TILES_HALF (VAST_TILES_PER_SIDE / 2)
 #define VAST_TILES_TOTAL (VAST_TILES_PER_SIDE * VAST_TILES_PER_SIDE)
-#define VAST_TILES_MAX_LOD_LEVELS 6 /* Not more than this */
+
+#ifndef VAST_TILES_MAX_LOD_LEVELS
+#define VAST_TILES_MAX_LOD_LEVELS 8
+#endif /* VAST_TILES_MAX_LOD_LEVELS */
 
 /* SoA tiles setup */
 typedef struct vast_tiles
@@ -39,9 +42,10 @@ typedef struct vast_tiles
     /* Data Arrays (Indexed via toroidal wrapping) */
     i32 tile_x[VAST_TILES_TOTAL];
     i32 tile_z[VAST_TILES_TOTAL];
-    u8 tile_visible[VAST_TILES_TOTAL];                /* Is the tile index visible by world space camera ?*/
-    i8 tile_lod_required[VAST_TILES_TOTAL];           /* The LOD required after update */
-    i8 tile_lod_current[VAST_TILES_TOTAL];            /* The current LOD used (has to be updated by application) */
+    u8 tile_visible[VAST_TILES_TOTAL];      /* Is the tile index visible by world space camera ?*/
+    i8 tile_lod_required[VAST_TILES_TOTAL]; /* The LOD required after update */
+    i8 tile_lod_current[VAST_TILES_TOTAL];  /* The current LOD used (has to be updated by application) */
+
     f32 tile_lod_transition_factor[VAST_TILES_TOTAL]; /* TODO(nickscha): LOD Geomorphing factor */
     i32 texture_layer[VAST_TILES_TOTAL];              /* TODO(nickscha): OpenGL state, shouldnt be here but currently easier to manage */
 
