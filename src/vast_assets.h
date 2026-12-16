@@ -5,9 +5,8 @@
  * # [SECTION] Dependencies
  * #############################################################################
  */
-#include "vast_types.h"          /* Basic types (u8, u32, ...)    */
-#include "vast.h"                /* Platform memory struct        */
-#include "vast_string_builder.h" /* String printing               */
+#include "vast_types.h" /* Basic types (u8, u32, ...)    */
+#include "vast.h"       /* Platform memory struct        */
 
 /* #############################################################################
  * # [SECTION] Structs and Types
@@ -169,9 +168,10 @@ VAST_API vast_asset vast_asset_get(vast_platform_state *platform_state, vast_pla
 
     if (!asset->loaded && vast_asset_load(platform_state, memory_region, asset))
     {
-        s8 buffer[11];
-        s8 *size_string = vast_assets_u32_to_s8(asset->size, buffer);
-        s8 *mod_signature = vast_assets_u32_to_s8(asset->last_mod_time, buffer);
+        s8 size_buf[11];
+        s8 mod_buf[11];
+        s8 *size_string = vast_assets_u32_to_s8(asset->size, size_buf);
+        s8 *mod_signature = vast_assets_u32_to_s8(asset->last_mod_time, mod_buf);
 
         api->io_print("[asset] \"");
         api->io_print(asset->path);
