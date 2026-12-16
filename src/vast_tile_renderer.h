@@ -513,7 +513,8 @@ VAST_API i32 vast_tile_aquire_texture_array_layer(
     vast_tiles *t, u32 tile_index,
     u8 *texture_layer_used,
     i32 *texture_layer_next_free,
-    i32 *lod_texture_pool_size)
+    i32 *lod_texture_pool_size,
+    i32 *texture_layer)
 {
     u32 i;
 
@@ -533,9 +534,9 @@ VAST_API i32 vast_tile_aquire_texture_array_layer(
     }
 
     /* Nothing changes */
-    if (lod_current == lod_required && t->texture_layer[tile_index] >= 0)
+    if (lod_current == lod_required && texture_layer[tile_index] >= 0)
     {
-        return t->texture_layer[tile_index];
+        return texture_layer[tile_index];
     }
 
     if (lod_current == -1)
@@ -543,7 +544,7 @@ VAST_API i32 vast_tile_aquire_texture_array_layer(
         lod_current = lod_required;
     }
 
-    texture_layer_current = t->texture_layer[tile_index];
+    texture_layer_current = texture_layer[tile_index];
 
     /* Current LOD has texture layer assigned. Free istate->tiles. */
     if (texture_layer_current >= 0 && lod_current >= 0)
@@ -577,7 +578,7 @@ VAST_API i32 vast_tile_aquire_texture_array_layer(
         }
 
         texture_layer_next_free[lod_required] = next_free;
-        t->texture_layer[tile_index] = texture_layer_assigned;
+        texture_layer[tile_index] = texture_layer_assigned;
     }
 
     return texture_layer_assigned;
@@ -912,6 +913,9 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     static u32 scratch_vao;
     static u32 scratch_fbo;
 
+    static f32 tile_lod_transition_factor[VAST_TILES_TOTAL]; /* TODO(nickscha): LOD Geomorphing factor */
+    static i32 texture_layer[VAST_TILES_TOTAL];              /* TODO(nickscha): OpenGL state, shouldnt be here but currently easier to manage */
+
     /* Per-LOD Texture Array Handles */
     static u32 *lod_heightmap_arrays;
     static u32 *lod_normalmap_arrays;
@@ -935,6 +939,14 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
         /* Allocate permanent tile memory */
         {
+            u32 tile_index;
+
+            for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
+            {
+                tile_lod_transition_factor[tile_index] = 1.0f; /* Set transition to default 1.0f (unchanged) */
+                texture_layer[tile_index] = -1;                /* -1 = Uninitialized/Unknown */
+            }
+
             grid_vaos = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
             grid_vbos = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
             grid_ibos = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
@@ -1153,9 +1165,19 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         }
     }
 
-    /* Check for new dirty tiles */
+    /* Update toroidal tile grid */
     VAST_PROFILER_BEGIN(tile_update);
-    vast_tiles_update(&state->tiles, &state->view_frustum, state->camera.position.x, state->camera.position.z);
+    if (vast_tiles_update(&state->tiles, &state->view_frustum, state->camera.position.x, state->camera.position.z))
+    {
+        /* A reinitialization has been triggered */
+        u32 tile_index;
+
+        for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
+        {
+            tile_lod_transition_factor[tile_index] = 1.0f; /* Set transition to default 1.0f (unchanged) */
+            texture_layer[tile_index] = -1;                /* -1 = Uninitialized/Unknown */
+        }
+    }
     VAST_PROFILER_END(tile_update);
 
     /* Simple prototype to dynamically change terrain */
@@ -1265,7 +1287,10 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             i32 height_tex_size = state->resolution_base_heightmap / (1 << tile_lod_required) + 1; /* +1 because of skirts */
             i32 normal_tex_size = state->resolution_base_normalmap / (1 << tile_lod_required);
 
-            i32 texture_array_layer = vast_tile_aquire_texture_array_layer(&state->tiles, tile_index, texture_layer_used, texture_layer_next_free, lod_texture_pool_size);
+            i32 texture_array_layer = vast_tile_aquire_texture_array_layer(
+                &state->tiles, tile_index,
+                texture_layer_used, texture_layer_next_free, lod_texture_pool_size,
+                texture_layer);
 
             u8 tile_has_stamp = 0;
 
@@ -1353,11 +1378,11 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             /* CASE 1 coarse to fine */
             if (tile_lod_required < state->tiles.tile_lod_current[tile_index])
             {
-                state->tiles.tile_lod_transition_factor[tile_index] = 0.0f;
+                tile_lod_transition_factor[tile_index] = 0.0f;
             }
             else
             {
-                state->tiles.tile_lod_transition_factor[tile_index] = 1.0f;
+                tile_lod_transition_factor[tile_index] = 1.0f;
             }
 
             state->tiles.tile_lod_current[tile_index] = tile_lod_required;
@@ -1446,7 +1471,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
             {
                 i32 tile_lod_current = state->tiles.tile_lod_current[tile_index];
-                i32 texture_array_layer = state->tiles.texture_layer[tile_index];
+                i32 texture_array_layer = texture_layer[tile_index];
 
                 u8 tile_is_dirty;
 
@@ -1458,7 +1483,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 if (!state->tiles.tile_visible[tile_index])
                 {
                     /* Stop LOD geomorphing since the tile is not visible */
-                    state->tiles.tile_lod_transition_factor[tile_index] = 1.0f;
+                    tile_lod_transition_factor[tile_index] = 1.0f;
                     continue;
                 }
 
@@ -1488,10 +1513,10 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                     */
 
                     /* CASE 1 (LOD Coarse to Fine) - Time animation set by trigger */
-                    if (state->tiles.tile_lod_transition_factor[tile_index] < 1.0f && vast_tile_is_on_lod_outer_edge(&state->tiles, tile_index))
+                    if (tile_lod_transition_factor[tile_index] < 1.0f && vast_tile_is_on_lod_outer_edge(&state->tiles, tile_index))
                     {
-                        state->tiles.tile_lod_transition_factor[tile_index] += (f32)platform_state->timing.time_delta * 8.0f;
-                        state->tiles.tile_lod_transition_factor[tile_index] = vast_clampf(state->tiles.tile_lod_transition_factor[tile_index], 0.0f, 1.0f);
+                        tile_lod_transition_factor[tile_index] += (f32)platform_state->timing.time_delta * 8.0f;
+                        tile_lod_transition_factor[tile_index] = vast_clampf(tile_lod_transition_factor[tile_index], 0.0f, 1.0f);
                     }
                 }
 
@@ -1499,7 +1524,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 instance_buffer[instance_count].offset_z = (f32)state->tiles.tile_z[tile_index];
                 instance_buffer[instance_count].texture_array_layer = (f32)texture_array_layer;
                 instance_buffer[instance_count].is_dirty = (f32)tile_is_dirty;
-                instance_buffer[instance_count].transition_factor = state->tiles.tile_lod_transition_factor[tile_index];
+                instance_buffer[instance_count].transition_factor = tile_lod_transition_factor[tile_index];
                 instance_count++;
             }
 
@@ -1570,7 +1595,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
                 {
                     i32 tile_lod_current = state->tiles.tile_lod_current[tile_index];
-                    i32 texture_array_layer = state->tiles.texture_layer[tile_index];
+                    i32 texture_array_layer = texture_layer[tile_index];
 
                     if (tile_lod_current != (i32)lod || texture_array_layer < 0)
                     {
