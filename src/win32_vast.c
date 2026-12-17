@@ -2321,7 +2321,14 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
       if (state.platform_state.window.minimized)
       {
         MSG msg;
-        GetMessageA(&msg, 0, 0, 0);
+        i32 res = GetMessageA(&msg, 0, 0, 0);
+
+        if (res <= 0)
+        {
+          state.platform_state.running = 0;
+          break;
+        }
+
         DispatchMessageA(&msg);
         continue;
       }
