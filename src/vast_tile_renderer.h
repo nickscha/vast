@@ -959,7 +959,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             lod_texture_pool_size = (i32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(i32));
         }
 
-        /* Calculate texture pool size */
+        /* Setup tiles texture pools */
         {
             u32 lod;
 
@@ -967,21 +967,42 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
             for (lod = 0; lod < lod_count; ++lod)
             {
-                u32 texture_pool_size = vast_tile_calc_pool_size(&state->tiles, lod);
+                i32 texture_pool_size = (i32)vast_tile_calc_pool_size(&state->tiles, lod);
+                i32 resolution_heightmap = state->resolution_base_heightmap / (1 << lod) + 1; /* +1 because of skirts */
+                i32 resolution_normalmap = state->resolution_base_normalmap / (1 << lod);
 
-                s8 tmp[256];
-                vast_sb sb = {0};
-                sb.size = sizeof(tmp);
-                sb.buffer = tmp;
+                /* Assign texture pool size */
+                lod_texture_pool_size[lod] = texture_pool_size;
 
-                lod_texture_pool_size[lod] = (i32)texture_pool_size;
+                /* Heightmap Texture Array (GL_R32F / 4 byte) */
+                gl->glGenTextures(1, &lod_heightmap_arrays[lod]);
+                gl->glBindTexture(GL_TEXTURE_2D_ARRAY, lod_heightmap_arrays[lod]);
+                gl->glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_R32F, resolution_heightmap, resolution_heightmap, texture_pool_size, 0, GL_RED, GL_FLOAT, VAST_NULL);
+                gl->glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+                gl->glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+                gl->glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+                gl->glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+                /* Normalmap Texture Array (GL_RGB8 / 3 byte) */
+                gl->glGenTextures(1, &lod_normalmap_arrays[lod]);
+                gl->glBindTexture(GL_TEXTURE_2D_ARRAY, lod_normalmap_arrays[lod]);
+                gl->glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGB8, resolution_normalmap, resolution_normalmap, texture_pool_size, 0, GL_RGB, GL_UNSIGNED_BYTE, VAST_NULL);
+                gl->glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+                gl->glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+                gl->glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+                gl->glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
                 /* Calculate VRAM for height and normalmap textures */
                 {
                     i32 resolution_heightmap = state->resolution_base_heightmap / (1 << lod) + 1; /* +1 because of skirts */
                     i32 resolution_normalmap = state->resolution_base_normalmap / (1 << lod);
-                    u32 lod_vram_usage = ((u32)(resolution_heightmap * resolution_heightmap * 4) * texture_pool_size) +
-                                         ((u32)(resolution_normalmap * resolution_normalmap * 3) * texture_pool_size);
+                    u32 lod_vram_usage = ((u32)(resolution_heightmap * resolution_heightmap * 4) * (u32)texture_pool_size) +
+                                         ((u32)(resolution_normalmap * resolution_normalmap * 3) * (u32)texture_pool_size);
+
+                    s8 tmp[256];
+                    vast_sb sb = {0};
+                    sb.size = sizeof(tmp);
+                    sb.buffer = tmp;
 
                     state->memory_vram_usage += lod_vram_usage;
 
@@ -1001,36 +1022,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
                     platform_state->api.io_print(sb.buffer);
                 }
-            }
-        }
-
-        /* Setup tiles texture pools */
-        {
-            u32 lod;
-
-            for (lod = 0; lod < lod_count; ++lod)
-            {
-                i32 resolution_heightmap = state->resolution_base_heightmap / (1 << lod) + 1; /* +1 because of skirts */
-                i32 resolution_normalmap = state->resolution_base_normalmap / (1 << lod);
-                i32 texture_pool_size = lod_texture_pool_size[lod];
-
-                /* Heightmap Texture Array (GL_R32F / 4 byte) */
-                gl->glGenTextures(1, &lod_heightmap_arrays[lod]);
-                gl->glBindTexture(GL_TEXTURE_2D_ARRAY, lod_heightmap_arrays[lod]);
-                gl->glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_R32F, resolution_heightmap, resolution_heightmap, texture_pool_size, 0, GL_RED, GL_FLOAT, VAST_NULL);
-                gl->glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-                gl->glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-                gl->glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-                gl->glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-
-                /* Normalmap Texture Array (GL_RGB8 / 3 byte) */
-                gl->glGenTextures(1, &lod_normalmap_arrays[lod]);
-                gl->glBindTexture(GL_TEXTURE_2D_ARRAY, lod_normalmap_arrays[lod]);
-                gl->glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGB8, resolution_normalmap, resolution_normalmap, texture_pool_size, 0, GL_RGB, GL_UNSIGNED_BYTE, VAST_NULL);
-                gl->glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-                gl->glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-                gl->glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-                gl->glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
             }
         }
 
@@ -1054,7 +1045,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             u32 vertices_count = 0;
             u32 indices_count = 0;
 
-            vast_geometry_grid_skirt_compute_counts((u32) state->resolution_base_heightmap + 1, &vertices_count, &indices_count);
+            vast_geometry_grid_skirt_compute_counts((u32)state->resolution_base_heightmap + 1, &vertices_count, &indices_count);
 
             vertices = (vast_geometry_vertex_skirt *)vast_memory_allocate(&state->memory_region_transient, sizeof(vast_geometry_vertex_skirt) * vertices_count);
             indices = (u16 *)vast_memory_allocate(&state->memory_region_transient, sizeof(u16) * indices_count);
