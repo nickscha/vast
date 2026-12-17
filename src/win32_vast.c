@@ -1992,6 +1992,11 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
 
   state->device_context = GetDC(state->window_handle);
 
+  if (!state->device_context)
+  {
+    return 0;
+  }
+
   /* Load other wgl functions for creating the context */
   win32_wgl_load_functions_context(win32_opengl_load_function);
 
