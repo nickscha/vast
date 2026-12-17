@@ -1365,7 +1365,10 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
       break;
     }
 
-    win32_clip_cursor_to_window(window);
+    if (state->platform_state.window.active && !state->platform_state.window.minimized)
+    {
+      win32_clip_cursor_to_window(window);
+    }
   }
   break;
   case WM_CREATE:
@@ -1978,6 +1981,11 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
       window_instance,
       state /* Pass pointer to user data to the window callback */
   );
+
+  if (!state->window_handle)
+  {
+    return 0;
+  }
 
   /* Modal window */
   SetWindowPos(state->window_handle, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
