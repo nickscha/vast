@@ -1047,18 +1047,22 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         /* Generate Grid with Skirts for all LOD */
         {
             u32 lod;
+            vast_geometry_vertex_skirt *vertices;
+            u16 *indices;
 
             /* Allocate enough memory for vertices and indices */
-            u32 vertices_count = ((u32)state->resolution_base_heightmap + 1) * ((u32)state->resolution_base_heightmap + 1) + 600;
-            u32 indices_count = ((u32)state->resolution_base_heightmap + 1) * ((u32)state->resolution_base_heightmap + 1) * 6 + 2400;
+            u32 vertices_count = 0;
+            u32 indices_count = 0;
 
-            vast_geometry_vertex_skirt *vertices = (vast_geometry_vertex_skirt *)vast_memory_allocate(&state->memory_region_transient, sizeof(vast_geometry_vertex_skirt) * vertices_count);
-            u16 *indices = (u16 *)vast_memory_allocate(&state->memory_region_transient, sizeof(u16) * indices_count);
+            vast_geometry_grid_skirt_compute_counts((u32) state->resolution_base_heightmap + 1, &vertices_count, &indices_count);
+
+            vertices = (vast_geometry_vertex_skirt *)vast_memory_allocate(&state->memory_region_transient, sizeof(vast_geometry_vertex_skirt) * vertices_count);
+            indices = (u16 *)vast_memory_allocate(&state->memory_region_transient, sizeof(u16) * indices_count);
 
             for (lod = 0; lod < lod_count; ++lod)
             {
                 i32 grid_res = (state->resolution_base_heightmap / (1 << lod)) + 1;
-                
+
                 i32 vertices_count_actual = 0;
                 i32 indices_count_actual = 0;
 

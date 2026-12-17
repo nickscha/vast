@@ -19,6 +19,12 @@ typedef struct vast_geometry_vertex_skirt
 
 } vast_geometry_vertex_skirt;
 
+VAST_API VAST_INLINE void vast_geometry_grid_skirt_compute_counts(u32 n, u32 *out_vertices, u32 *out_indices)
+{
+    *out_vertices = n * n + 8 * (n - 1);
+    *out_indices = 6 * (n - 1) * (n - 1) + 24 * (n - 1);
+}
+
 VAST_API void vast_geometry_grid_skirt(
     i32 n,
     vast_geometry_vertex_skirt *vertices_out,
