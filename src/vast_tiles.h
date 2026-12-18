@@ -23,14 +23,27 @@
 #define VAST_TILES_MAX_LOD_LEVELS 8
 #endif /* VAST_TILES_MAX_LOD_LEVELS */
 
+/* #############################################################################
+ * # [SECTION] Check defined values statically
+ * #############################################################################
+ */
+#define VAST_TILES_STATIC_ASSERT(c, m) typedef s8 vast_tiles_assert_##m[(c) ? 1 : -1]
+VAST_TILES_STATIC_ASSERT(VAST_TILES_PER_SIDE % 2, vast_tiles_per_size_must_be_odd);
+VAST_TILES_STATIC_ASSERT(VAST_TILES_MAX_LOD_LEVELS > 0, vast_tiles_max_lod_must_be_greater_zero);
+#undef VAST_TILES_STATIC_ASSERT
+
+/* #############################################################################
+ * # [SECTION] Tiling data structures
+ * #############################################################################
+ */
 /* SoA tiles setup */
 typedef struct vast_tiles
 {
     /* General information */
-    i32 origin_x; /* The bottom left origin X */
-    i32 origin_z; /* The bottom left origin Z */
-    i32 camera_x;
-    i32 camera_z;
+    i32 origin_x; /* The bottom left origin X  */
+    i32 origin_z; /* The bottom left origin Z  */
+    i32 camera_x; /* The current camera X tile */
+    i32 camera_z; /* The current camera Z tile */
 
     f32 world_size; /* How much area does one tile cover in world space (has to be power of two) */
     u32 tile_visible_count;
@@ -52,6 +65,10 @@ typedef struct vast_tiles
 
 } vast_tiles;
 
+/* #############################################################################
+ * # [SECTION] Tiling Functions
+ * #############################################################################
+ */
 VAST_API VAST_INLINE u32 vast_tile_index(i32 x, i32 z)
 {
     i32 slot_x = vast_modi(x, VAST_TILES_PER_SIDE);
