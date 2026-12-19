@@ -100,6 +100,7 @@ WIN32_TYPES_STATIC_ASSERT(sizeof(i64) == 8, i64_size_must_be_8);
 #define WM_INPUT                  0x00FF
 #define WM_MOUSEMOVE              0x0200
 #define WM_MOUSEWHEEL             0x020A
+#define WM_CAPTURECHANGED         0x0215
 #define WM_DEVICECHANGE           0x0219
 #define WM_LBUTTONDOWN            0x0201
 #define WM_LBUTTONUP              0x0202
@@ -1490,6 +1491,18 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
         state->platform_state.input.mouse.dy -= mouse->lLastY;
       }
     }
+  }
+  break;
+  case WM_CAPTURECHANGED:
+  {
+    if (!state)
+    {
+      break;
+    }
+
+    state->platform_state.input.mouse.keys_is_down[VAST_MOUSE_KEY_LEFT] = 0;
+    state->platform_state.input.mouse.keys_is_down[VAST_MOUSE_KEY_MIDDLE] = 0;
+    state->platform_state.input.mouse.keys_is_down[VAST_MOUSE_KEY_RIGHT] = 0;
   }
   break;
   case WM_DEVICECHANGE:
