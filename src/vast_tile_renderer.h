@@ -47,7 +47,7 @@ VAST_API void vast_tile_shader_noisemap_load(vast_platform_state *platform_state
         return;
     }
 
-    if (!opengl_shader_load(platform_state, &material_shader->header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
+    if (!opengl_shader_load(platform_state, &material_shader->header, (s8 *)asset_vertex.data, asset_vertex.size, (s8 *)asset_fragment.data, asset_fragment.size))
     {
         platform_state->api.io_print("Cannot compile noisemap shaders!\n");
     }
@@ -383,7 +383,7 @@ VAST_API void vast_tile_shader_heightmap_load(vast_platform_state *platform_stat
         return;
     }
 
-    if (opengl_shader_load(platform_state, &state->tiles_hm_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
+    if (opengl_shader_load(platform_state, &state->tiles_hm_shader.header, (s8 *)asset_vertex.data, asset_vertex.size, (s8 *)asset_fragment.data, asset_fragment.size))
     {
         state->tiles_hm_shader.loc_tile_offset = gl->glGetUniformLocation(state->tiles_hm_shader.header.program, "u_tile_offset");
         state->tiles_hm_shader.loc_tile_size = gl->glGetUniformLocation(state->tiles_hm_shader.header.program, "u_tile_size");
@@ -410,7 +410,7 @@ VAST_API void vast_tile_shader_normalmap_load(vast_platform_state *platform_stat
         return;
     }
 
-    if (opengl_shader_load(platform_state, &state->tiles_nm_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
+    if (opengl_shader_load(platform_state, &state->tiles_nm_shader.header, (s8 *)asset_vertex.data, asset_vertex.size, (s8 *)asset_fragment.data, asset_fragment.size))
     {
         state->tiles_nm_shader.loc_tile_offset = gl->glGetUniformLocation(state->tiles_nm_shader.header.program, "u_tile_offset");
         state->tiles_nm_shader.loc_tile_size = gl->glGetUniformLocation(state->tiles_nm_shader.header.program, "u_tile_size");
@@ -437,7 +437,7 @@ VAST_API void vast_tile_shader_final_load(vast_platform_state *platform_state, v
         return;
     }
 
-    if (opengl_shader_load(platform_state, &state->tiles_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
+    if (opengl_shader_load(platform_state, &state->tiles_shader.header, (s8 *)asset_vertex.data, asset_vertex.size,  (s8 *)asset_fragment.data, asset_fragment.size))
     {
         state->tiles_shader.loc_tile_offset = gl->glGetUniformLocation(state->tiles_shader.header.program, "u_tile_offset");
         state->tiles_shader.loc_view_projection = gl->glGetUniformLocation(state->tiles_shader.header.program, "u_vp");
@@ -474,7 +474,7 @@ VAST_API void vast_tile_shader_water_load(vast_platform_state *platform_state, v
         return;
     }
 
-    if (opengl_shader_load(platform_state, &state->water_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
+    if (opengl_shader_load(platform_state, &state->water_shader.header, (s8 *)asset_vertex.data, asset_vertex.size, (s8 *)asset_fragment.data, asset_fragment.size))
     {
         state->water_shader.loc_tile_offset = gl->glGetUniformLocation(state->water_shader.header.program, "u_tile_offset");
         state->water_shader.loc_view_projection = gl->glGetUniformLocation(state->water_shader.header.program, "u_vp");

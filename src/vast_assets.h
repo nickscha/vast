@@ -107,8 +107,7 @@ VAST_API u8 vast_asset_load(vast_platform_state *platform_state, vast_platform_m
         return 0;
     }
 
-    /* TODO(nickscha): + 1 unsafe! */
-    asset->data = (u8 *)vast_memory_allocate(memory_region, asset->size + 1);
+    asset->data = (u8 *)vast_memory_allocate(memory_region, asset->size);
 
     if (!asset->data)
     {

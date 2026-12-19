@@ -219,14 +219,19 @@ typedef struct vast_state
  * # [SECTION] OpenGL Shader Compilation and Creation
  * #############################################################################
  */
-VAST_API i32 vast_opengl_shader_compile(vast_platform_state *platform_state, s8 *shaderCode, u32 shaderType)
+VAST_API i32 vast_opengl_shader_compile(
+    vast_platform_state *platform_state,
+    s8 *shaderCode,
+    u32 shader_code_size,
+    u32 shaderType)
 {
     vast_opengl_api *opengl = &platform_state->graphics.opengl;
 
     u32 shaderId = opengl->glCreateShader(shaderType);
     i32 success;
+    i32 shaderSize = (i32)shader_code_size;
 
-    opengl->glShaderSource(shaderId, 1, &shaderCode, 0);
+    opengl->glShaderSource(shaderId, 1, &shaderCode, &shaderSize);
     opengl->glCompileShader(shaderId);
     opengl->glGetShaderiv(shaderId, GL_COMPILE_STATUS, &success);
 
@@ -246,7 +251,13 @@ VAST_API i32 vast_opengl_shader_compile(vast_platform_state *platform_state, s8 
     return (i32)shaderId;
 }
 
-VAST_API i32 vast_opengl_shader_create(vast_platform_state *platform_state, u32 *shader_program, s8 *shader_vertex_code, s8 *shader_fragment_code)
+VAST_API i32 vast_opengl_shader_create(
+    vast_platform_state *platform_state,
+    u32 *shader_program,
+    s8 *shader_vertex_code,
+    u32 shader_code_vertex_size,
+    s8 *shader_fragment_code,
+    u32 shader_code_fragment_size)
 {
     vast_opengl_api *opengl = &platform_state->graphics.opengl;
 
@@ -254,14 +265,14 @@ VAST_API i32 vast_opengl_shader_create(vast_platform_state *platform_state, u32 
     i32 fragment_shader_id;
     i32 success;
 
-    vertex_shader_id = vast_opengl_shader_compile(platform_state, shader_vertex_code, GL_VERTEX_SHADER);
+    vertex_shader_id = vast_opengl_shader_compile(platform_state, shader_vertex_code, shader_code_vertex_size, GL_VERTEX_SHADER);
 
     if (vertex_shader_id == -1)
     {
         return 0;
     }
 
-    fragment_shader_id = vast_opengl_shader_compile(platform_state, shader_fragment_code, GL_FRAGMENT_SHADER);
+    fragment_shader_id = vast_opengl_shader_compile(platform_state, shader_fragment_code, shader_code_fragment_size, GL_FRAGMENT_SHADER);
 
     if (fragment_shader_id == -1)
     {
@@ -292,13 +303,19 @@ VAST_API i32 vast_opengl_shader_create(vast_platform_state *platform_state, u32 
     return 1;
 }
 
-VAST_API u32 opengl_shader_load(vast_platform_state *platform_state, shader_header *shader, s8 *shader_code_vertex, s8 *shader_code_fragment)
+VAST_API u32 opengl_shader_load(
+    vast_platform_state *platform_state,
+    shader_header *shader,
+    s8 *shader_code_vertex,
+    u32 shader_code_vertex_size,
+    s8 *shader_code_fragment,
+    u32 shader_code_fragment_size)
 {
     vast_opengl_api *opengl = &platform_state->graphics.opengl;
 
     u32 new_program;
 
-    if (!vast_opengl_shader_create(platform_state, &new_program, shader_code_vertex, shader_code_fragment))
+    if (!vast_opengl_shader_create(platform_state, &new_program, shader_code_vertex, shader_code_vertex_size, shader_code_fragment, shader_code_fragment_size))
     {
         platform_state->api.io_print("[opengl] compile failed, keeping old shader is present\n");
         shader->had_failure = 1;

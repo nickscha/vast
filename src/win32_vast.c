@@ -952,8 +952,6 @@ VAST_API u8 win32_file_read(s8 *filename, u8 *buffer, u32 buffer_size)
     return 0;
   }
 
-  buffer[buffer_size] = '\0';
-
   CloseHandle(hFile);
   return 1;
 }

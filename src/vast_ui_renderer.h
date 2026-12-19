@@ -437,7 +437,7 @@ VAST_API void vast_ui_shader_load(vast_platform_state *platform_state, vast_stat
     VAST_ASSERT(asset_vertex.data);
     VAST_ASSERT(asset_fragment.data);
 
-    if (opengl_shader_load(platform_state, &state->ui_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
+    if (opengl_shader_load(platform_state, &state->ui_shader.header, (s8 *)asset_vertex.data, asset_vertex.size, (s8 *)asset_fragment.data, asset_fragment.size))
     {
         state->ui_shader.loc_iResolution = gl->glGetUniformLocation(state->ui_shader.header.program, "iResolution");
         state->ui_shader.loc_iTime = gl->glGetUniformLocation(state->ui_shader.header.program, "iTime");

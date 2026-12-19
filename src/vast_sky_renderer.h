@@ -27,7 +27,7 @@ VAST_API void vast_sky_shader_load(vast_platform_state *platform_state, vast_sta
     VAST_ASSERT(asset_vertex.data);
     VAST_ASSERT(asset_fragment.data);
 
-    if (opengl_shader_load(platform_state, &state->sky_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
+    if (opengl_shader_load(platform_state, &state->sky_shader.header, (s8 *)asset_vertex.data, asset_vertex.size, (s8 *)asset_fragment.data, asset_fragment.size))
     {
         state->sky_shader.loc_iResolution = gl->glGetUniformLocation(state->sky_shader.header.program, "iResolution");
         state->sky_shader.loc_iTime = gl->glGetUniformLocation(state->sky_shader.header.program, "iTime");

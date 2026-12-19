@@ -32,7 +32,7 @@ VAST_API void vast_post_shader_load(vast_platform_state *platform_state, vast_st
     VAST_ASSERT(asset_vertex.data);
     VAST_ASSERT(asset_fragment.data);
 
-    if (opengl_shader_load(platform_state, &state->post_processing_shader.header, (s8 *)asset_vertex.data, (s8 *)asset_fragment.data))
+    if (opengl_shader_load(platform_state, &state->post_processing_shader.header, (s8 *)asset_vertex.data, asset_vertex.size, (s8 *)asset_fragment.data, asset_fragment.size))
     {
         state->post_processing_shader.loc_scene_texture = gl->glGetUniformLocation(state->post_processing_shader.header.program, "u_scene_tex");
         state->post_processing_shader.loc_iResolution = gl->glGetUniformLocation(state->post_processing_shader.header.program, "iResolution");
