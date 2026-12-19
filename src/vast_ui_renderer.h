@@ -277,7 +277,7 @@ VAST_API void vast_ui_window_tile(vast_platform_state *platform_state, vast_stat
     static s8 buffer[512];
     vast_sb sb = {sizeof(buffer), 0, buffer};
 
-    vast_vec4 tile_bounds = vast_tile_calculate_bounds(&state->tiles, state->camera.position.x, state->camera.position.z);
+    vast_vec4 tile_bounds = vast_tile_calculate_bounds(state->camera.position.x, state->camera.position.z, state->tiles.world_size);
 
     f32 win_w = 220.0f;
     f32 win_h = 380.0f;

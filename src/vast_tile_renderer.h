@@ -667,8 +667,8 @@ VAST_API void vast_render_textures(
     static u32 dummy_vao = 0;
 
     f32 tile_world_size = 2800.0f;
-    i32 camera_tile_x = vast_tile_calculate_camera_tile(&state->tiles, state->camera.position.x);
-    i32 camera_tile_z = vast_tile_calculate_camera_tile(&state->tiles, state->camera.position.z);
+    i32 camera_tile_x = vast_tile_calculate_camera_tile(state->camera.position.x, state->tiles.world_size);
+    i32 camera_tile_z = vast_tile_calculate_camera_tile(state->camera.position.z, state->tiles.world_size);
     u32 tile_index = vast_tile_index(camera_tile_x, camera_tile_z);
 
     f32 tile_offset_x = (f32)state->tiles.tile_x[tile_index];
@@ -879,7 +879,7 @@ VAST_API VAST_INLINE f32 vast_tile_camera_backface_factor(
         return 1.0f;
     }
 
-    b = vast_tile_calculate_bounds(t, cam_x, cam_z);
+    b = vast_tile_calculate_bounds(cam_x, cam_z, t->world_size);
 
     if (vast_absf(fwd_x) >= vast_absf(fwd_z))
     {
@@ -1205,8 +1205,8 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
         if (stamp_strength_old != stamp_strength)
         {
-            i32 camera_tile_x = vast_tile_calculate_camera_tile(&state->tiles, state->camera.position.x);
-            i32 camera_tile_z = vast_tile_calculate_camera_tile(&state->tiles, state->camera.position.z);
+            i32 camera_tile_x = vast_tile_calculate_camera_tile(state->camera.position.x, state->tiles.world_size);
+            i32 camera_tile_z = vast_tile_calculate_camera_tile(state->camera.position.z, state->tiles.world_size);
 
             vast_tile_mark_dirty(&state->tiles, vast_tile_index(camera_tile_x, camera_tile_z));
             vast_tile_mark_dirty(&state->tiles, vast_tile_index(camera_tile_x + 1, camera_tile_z));

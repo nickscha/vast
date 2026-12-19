@@ -170,38 +170,6 @@ VAST_API VAST_INLINE u8 vast_tile_is_on_lod_outer_edge(vast_tiles *t, u32 tile_i
     return 0;
 }
 
-VAST_API VAST_INLINE u8 vast_tile_is_on_lod_inner_edge(vast_tiles *t, u32 tile_idx)
-{
-    i32 current_lod = t->tile_lod_current[tile_idx];
-    i32 x, z;
-    u32 n_idx, e_idx, s_idx, w_idx;
-
-    if (current_lod < 0)
-    {
-        return 0;
-    }
-
-    x = t->tile_x[tile_idx];
-    z = t->tile_z[tile_idx];
-
-    /* Get neighbors */
-    n_idx = vast_tile_index(x, z - 1);
-    e_idx = vast_tile_index(x + 1, z);
-    s_idx = vast_tile_index(x, z + 1);
-    w_idx = vast_tile_index(x - 1, z);
-
-    /* Does a neighbor has a different lod? */
-    if ((t->tile_x[n_idx] == x && t->tile_z[n_idx] == z - 1 && t->tile_lod_current[n_idx] < current_lod) ||
-        (t->tile_x[e_idx] == x + 1 && t->tile_z[e_idx] == z && t->tile_lod_current[e_idx] < current_lod) ||
-        (t->tile_x[s_idx] == x && t->tile_z[s_idx] == z + 1 && t->tile_lod_current[s_idx] < current_lod) ||
-        (t->tile_x[w_idx] == x - 1 && t->tile_z[w_idx] == z && t->tile_lod_current[w_idx] < current_lod))
-    {
-        return 1;
-    }
-
-    return 0;
-}
-
 VAST_API VAST_INLINE u8 vast_tile_is_dirty(vast_tiles *t, u32 tile_index)
 {
     u16 dirty_index;
@@ -294,22 +262,22 @@ VAST_API VAST_INLINE void vast_tiles_sort_dirty_by_distance_and_visibility(vast_
  * # [SECTION] World Space specific helper functions
  * #############################################################################
  */
-VAST_API VAST_INLINE i32 vast_tile_calculate_camera_tile(vast_tiles *t, f32 camera_position)
+VAST_API VAST_INLINE i32 vast_tile_calculate_camera_tile(f32 camera_position, f32 world_size)
 {
-    return (i32)vast_floorf((camera_position + t->world_size * 0.5f) / t->world_size);
+    return (i32)vast_floorf((camera_position + world_size * 0.5f) / world_size);
 }
 
-VAST_API VAST_INLINE vast_vec4 vast_tile_calculate_bounds(vast_tiles *t, f32 position_x, f32 position_z)
+VAST_API VAST_INLINE vast_vec4 vast_tile_calculate_bounds(f32 position_x, f32 position_z, f32 world_size)
 {
-    f32 world_size_half = t->world_size * 0.5f;
+    f32 world_size_half = world_size * 0.5f;
 
-    i32 camera_tile_x = vast_tile_calculate_camera_tile(t, position_x);
-    i32 camera_tile_z = vast_tile_calculate_camera_tile(t, position_z);
+    i32 camera_tile_x = vast_tile_calculate_camera_tile(position_x, world_size);
+    i32 camera_tile_z = vast_tile_calculate_camera_tile(position_z, world_size);
 
-    f32 tile_x_min = (f32)camera_tile_x * t->world_size - world_size_half;
-    f32 tile_x_max = (f32)tile_x_min + t->world_size;
-    f32 tile_z_min = (f32)camera_tile_z * t->world_size - world_size_half;
-    f32 tile_z_max = (f32)tile_z_min + t->world_size;
+    f32 tile_x_min = (f32)camera_tile_x * world_size - world_size_half;
+    f32 tile_x_max = (f32)tile_x_min + world_size;
+    f32 tile_z_min = (f32)camera_tile_z * world_size - world_size_half;
+    f32 tile_z_max = (f32)tile_z_min + world_size;
 
     return vast_vec4_init(tile_x_min, tile_x_max, tile_z_min, tile_z_max);
 }
@@ -359,19 +327,15 @@ VAST_API VAST_INLINE void vast_tiles_init(vast_tiles *t, f32 camera_position_x, 
 {
     i32 x, z, lod;
 
-    i32 camera_tile_x;
-    i32 camera_tile_z;
+    i32 camera_tile_x = vast_tile_calculate_camera_tile(camera_position_x, world_size);
+    i32 camera_tile_z = vast_tile_calculate_camera_tile(camera_position_z, world_size);
 
     t->world_size = world_size;
     t->dirty_indices_count = 0;
-
-    camera_tile_x = vast_tile_calculate_camera_tile(t, camera_position_x);
-    camera_tile_z = vast_tile_calculate_camera_tile(t, camera_position_z);
-
     t->origin_x = camera_tile_x - VAST_TILES_HALF;
     t->origin_z = camera_tile_z - VAST_TILES_HALF;
-    t->camera_x = camera_tile_x - 424242; /* force update to calc. visible tiles */
-    t->camera_z = camera_tile_z - 424242; /* force update to calc. visible tiles */
+    t->camera_x = camera_tile_x;
+    t->camera_z = camera_tile_z;
 
     /* Rest tile lod counter */
     t->tile_lod_max = 0;
@@ -415,14 +379,10 @@ VAST_API VAST_INLINE u8 vast_tiles_update(vast_tiles *t, vast_frustum *f, f32 ca
 {
     i32 x, z;
     u32 tile_index;
-    i32 new_origin_x;
-    i32 new_origin_z;
-
-    i32 camera_tile_x = vast_tile_calculate_camera_tile(t, camera_position_x);
-    i32 camera_tile_z = vast_tile_calculate_camera_tile(t, camera_position_z);
-
-    new_origin_x = camera_tile_x - VAST_TILES_HALF;
-    new_origin_z = camera_tile_z - VAST_TILES_HALF;
+    i32 camera_tile_x = vast_tile_calculate_camera_tile(camera_position_x, t->world_size);
+    i32 camera_tile_z = vast_tile_calculate_camera_tile(camera_position_z, t->world_size);
+    i32 new_origin_x = camera_tile_x - VAST_TILES_HALF;
+    i32 new_origin_z = camera_tile_z - VAST_TILES_HALF;
 
     /* Update visibility flags */
     t->tile_visible_count = 0;
@@ -468,6 +428,7 @@ VAST_API VAST_INLINE u8 vast_tiles_update(vast_tiles *t, vast_frustum *f, f32 ca
 
             t->tile_x[tile_index] = target_x;
             t->tile_z[tile_index] = z;
+
             vast_tile_mark_dirty(t, tile_index);
         }
 
@@ -488,6 +449,7 @@ VAST_API VAST_INLINE u8 vast_tiles_update(vast_tiles *t, vast_frustum *f, f32 ca
 
             t->tile_x[tile_index] = target_x;
             t->tile_z[tile_index] = z;
+
             vast_tile_mark_dirty(t, tile_index);
         }
     }
@@ -503,6 +465,7 @@ VAST_API VAST_INLINE u8 vast_tiles_update(vast_tiles *t, vast_frustum *f, f32 ca
 
             t->tile_x[tile_index] = x;
             t->tile_z[tile_index] = target_z;
+
             vast_tile_mark_dirty(t, tile_index);
         }
 
@@ -523,6 +486,7 @@ VAST_API VAST_INLINE u8 vast_tiles_update(vast_tiles *t, vast_frustum *f, f32 ca
 
             t->tile_x[tile_index] = x;
             t->tile_z[tile_index] = target_z;
+
             vast_tile_mark_dirty(t, tile_index);
         }
     }
