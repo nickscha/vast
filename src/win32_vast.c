@@ -2528,6 +2528,8 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
         u32 ByteToLock = 0;
         u32 BytesToWrite = 0;
 
+        state.platform_state.sound.samples_count = 0;
+
         if (state.platform_state.sound.active)
         {
           i32 PosResult = state.GlobalSecondaryBuffer->lpVtbl->GetCurrentPosition(state.GlobalSecondaryBuffer, &PlayCursor, &WriteCursor);
@@ -2632,7 +2634,7 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
 
           win32_print(sb.buffer);
 
-          fps_accumulator = 0.0;
+          fps_accumulator -= 2.0;
         }
       }
 
