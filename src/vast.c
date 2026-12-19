@@ -414,12 +414,15 @@ void vast_update(vast_platform_state *platform_state)
         state->rendering_enabled_sky = 1;
         state->rendering_enabled_post = 1;
         state->rendering_enabled_ui = 1;
-        state->global_water_level = -0.5f;
         state->resolution_base_noisemap = 512;
         state->resolution_base_stampmap = 64;
         state->resolution_base_heightmap = 64;
         state->resolution_base_normalmap = 512;
         state->tile_world_size = 256.0f;
+        state->wind_direction = vast_vec3_init(1.0f, 0.0f, 1.0f);
+        state->wind_speed = 30.0f;
+        state->water_height = -0.5f;
+        state->cloud_height = 1200.0f;
 
         platform_state->application_initialized = 1;
     }

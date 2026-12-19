@@ -185,10 +185,13 @@ typedef struct vast_state
     vast_mat4x4 view_projection;
     vast_frustum view_frustum;
 
-    /* Ligthing and Weather data */
+    /* Ligthing and Environmental data */
     vast_vec3 sun_direction;
     vast_vec2 sun_screen_position;
     vast_vec3 wind_direction;
+    f32 wind_speed;
+    f32 water_height;
+    f32 cloud_height;
 
     /* Post processing fields */
     u32 post_framebuffer_object_id;
@@ -208,7 +211,6 @@ typedef struct vast_state
     /* Tile data */
     vast_tiles tiles;
     u32 tile_visualization_mode;
-    f32 global_water_level;
     i32 resolution_base_stampmap;
     i32 resolution_base_heightmap;
     i32 resolution_base_normalmap;

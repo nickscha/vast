@@ -1277,7 +1277,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         {
             gl->glUseProgram(state->water_shader.header.program);
             gl->glUniformMatrix4fv(state->water_shader.loc_view_projection, 1, GL_FALSE, state->view_projection.e);
-            gl->glUniform1f(state->water_shader.loc_water_level, state->global_water_level);
+            gl->glUniform1f(state->water_shader.loc_water_level, state->water_height);
             gl->glUniform1f(state->water_shader.loc_tile_size, state->tiles.world_size);
             gl->glUniform1f(state->water_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);
             gl->glUniform3f(state->water_shader.loc_sun_dir, state->sun_direction.x, state->sun_direction.y, state->sun_direction.z);
