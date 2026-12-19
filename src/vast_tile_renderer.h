@@ -10,8 +10,6 @@
 #include "vast_tiles.h"               /* Platform State                */
 #include "vast_state.h"               /* Vast state struct             */
 #include "vast_string_builder.h"      /* String printing               */
-#include "vast_ppm.h"                 /* PPM P6 writer for textures    */
-#include "vast_svg.h"                 /* SVG Generation                */
 #include "vast_profiler.h"            /* Profiler metrics              */
 #include "vast_tiles.h"               /* Toriodal Tiling Grid logic    */
 #include "vast_camera.h"              /* Camera                        */
@@ -211,7 +209,7 @@ VAST_API VAST_INLINE i32 vast_stamp_in_tile_bounds(vast_tiles *tiles, u32 tile_i
 
     dx = vast_absf(vast_wrap_deltaf(stamp->world_center_x - tile_cx, world_span));
     dz = vast_absf(vast_wrap_deltaf(stamp->world_center_z - tile_cz, world_span));
-    
+
     outside_x = vast_maxf(dx - half_tile, 0.0f);
     outside_z = vast_maxf(dz - half_tile, 0.0f);
 
@@ -437,7 +435,7 @@ VAST_API void vast_tile_shader_final_load(vast_platform_state *platform_state, v
         return;
     }
 
-    if (opengl_shader_load(platform_state, &state->tiles_shader.header, (s8 *)asset_vertex.data, asset_vertex.size,  (s8 *)asset_fragment.data, asset_fragment.size))
+    if (opengl_shader_load(platform_state, &state->tiles_shader.header, (s8 *)asset_vertex.data, asset_vertex.size, (s8 *)asset_fragment.data, asset_fragment.size))
     {
         state->tiles_shader.loc_tile_offset = gl->glGetUniformLocation(state->tiles_shader.header.program, "u_tile_offset");
         state->tiles_shader.loc_view_projection = gl->glGetUniformLocation(state->tiles_shader.header.program, "u_vp");
@@ -575,288 +573,6 @@ VAST_API i32 vast_tile_aquire_texture_array_layer(
     }
 
     return texture_layer_assigned;
-}
-
-VAST_API void vast_export_heightmap_ppm(
-    vast_platform_state *platform_state,
-    vast_state *state,
-    s8 *filename,
-    f32 *heightmap_data,
-    u32 width,
-    u32 height)
-{
-    u32 pixel_count = width * height;
-    u8 *rgb_buf;
-    f32 min_h;
-    f32 max_h;
-    f32 span;
-    u32 i;
-
-    if (!heightmap_data || pixel_count == 0)
-    {
-        return;
-    }
-
-    rgb_buf = (u8 *)vast_memory_allocate(&state->memory_region_transient, pixel_count * 3u);
-
-    if (!rgb_buf)
-    {
-        platform_state->api.io_print("[vast][error] cannot allocate memory rgb_buf!\n");
-        return;
-    }
-
-    min_h = heightmap_data[0];
-    max_h = heightmap_data[0];
-
-    for (i = 1u; i < pixel_count; ++i)
-    {
-        f32 h = heightmap_data[i];
-        if (h < min_h)
-        {
-            min_h = h;
-        }
-        if (h > max_h)
-        {
-            max_h = h;
-        }
-    }
-
-    span = max_h - min_h;
-
-    for (i = 0u; i < pixel_count; ++i)
-    {
-        f32 norm = (span > 0.00001f) ? ((heightmap_data[i] - min_h) / span) : 0.0f;
-        u8 v;
-
-        if (norm < 0.0f)
-        {
-            norm = 0.0f;
-        }
-        if (norm > 1.0f)
-        {
-            norm = 1.0f;
-        }
-
-        v = (u8)(norm * 255.0f + 0.5f);
-        rgb_buf[i * 3u + 0u] = v;
-        rgb_buf[i * 3u + 1u] = v;
-        rgb_buf[i * 3u + 2u] = v;
-    }
-
-    vast_ppm_p6_write(platform_state, &state->memory_region_transient, filename, rgb_buf, width, height);
-}
-
-/* TODO(nickscha): cleanup */
-VAST_API void vast_render_textures(
-    vast_platform_state *platform_state,
-    vast_state *state)
-{
-    vast_opengl_api *gl = &platform_state->graphics.opengl;
-
-    static u8 initialized = 0;
-
-    static u32 heightmap_resolution = 1024;
-    static u32 normalmap_resolution = 1024;
-
-    static u32 heightmap_texture_id = 0;
-    static u32 normalmap_texture_id = 0;
-
-    static u32 heightmap_framebuffer_id = 0;
-    static u32 normalmap_framebuffer_id = 0;
-
-    static u32 dummy_vao = 0;
-
-    f32 tile_world_size = 2800.0f;
-    i32 camera_tile_x = vast_tile_calculate_camera_tile(state->camera.position.x, state->tiles.world_size);
-    i32 camera_tile_z = vast_tile_calculate_camera_tile(state->camera.position.z, state->tiles.world_size);
-    u32 tile_index = vast_tile_index(camera_tile_x, camera_tile_z);
-
-    f32 tile_offset_x = (f32)state->tiles.tile_x[tile_index];
-    f32 tile_offset_z = (f32)state->tiles.tile_z[tile_index];
-
-    if (!initialized)
-    {
-        /* Dummy VAO */
-        gl->glGenVertexArrays(1, &dummy_vao);
-
-        /* Heightmap texture */
-        gl->glGenTextures(1, &heightmap_texture_id);
-        gl->glBindTexture(GL_TEXTURE_2D, heightmap_texture_id);
-        gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, (i32)heightmap_resolution, (i32)heightmap_resolution, 0, GL_RED, GL_FLOAT, VAST_NULL);
-        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-
-        /* Normalmap texture */
-        gl->glGenTextures(1, &normalmap_texture_id);
-        gl->glBindTexture(GL_TEXTURE_2D, normalmap_texture_id);
-        gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, (i32)normalmap_resolution, (i32)normalmap_resolution, 0, GL_RGB, GL_UNSIGNED_BYTE, VAST_NULL);
-        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-
-        /* Heightmap framebuffer */
-        gl->glGenFramebuffers(1, &heightmap_framebuffer_id);
-        gl->glBindFramebuffer(GL_FRAMEBUFFER, heightmap_framebuffer_id);
-        gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, heightmap_texture_id, 0);
-
-        /* Normalmap framebuffer */
-        gl->glGenFramebuffers(1, &normalmap_framebuffer_id);
-        gl->glBindFramebuffer(GL_FRAMEBUFFER, normalmap_framebuffer_id);
-        gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, normalmap_texture_id, 0);
-
-        gl->glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-        initialized = 1;
-    }
-
-    VAST_PROFILER_BEGIN(texture_export);
-
-    gl->glBindVertexArray(dummy_vao);
-
-    /* Heightmap Render */
-    gl->glBindFramebuffer(GL_FRAMEBUFFER, heightmap_framebuffer_id);
-    gl->glViewport(0, 0, (i32)heightmap_resolution, (i32)heightmap_resolution);
-    gl->glUseProgram(state->tiles_hm_shader.header.program);
-    gl->glUniform2f(state->tiles_hm_shader.loc_tile_offset, tile_offset_x, tile_offset_z);
-    gl->glUniform1f(state->tiles_hm_shader.loc_texture_size, (f32)heightmap_resolution);
-    gl->glUniform1f(state->tiles_hm_shader.loc_tile_size, tile_world_size);
-    gl->glDrawArrays(GL_TRIANGLES, 0, 3);
-    gl->glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-    /* Normalmap Render */
-    gl->glBindFramebuffer(GL_FRAMEBUFFER, normalmap_framebuffer_id);
-    gl->glViewport(0, 0, (i32)normalmap_resolution, (i32)normalmap_resolution);
-    gl->glUseProgram(state->tiles_nm_shader.header.program);
-    gl->glUniform2f(state->tiles_nm_shader.loc_tile_offset, tile_offset_x, tile_offset_z);
-    gl->glUniform1f(state->tiles_nm_shader.loc_texture_size, (f32)normalmap_resolution);
-    gl->glUniform1f(state->tiles_nm_shader.loc_tile_size, tile_world_size);
-    gl->glDrawArrays(GL_TRIANGLES, 0, 3);
-    gl->glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-    {
-        u32 heightmap_data_size = heightmap_resolution * heightmap_resolution * sizeof(f32);
-        u32 normalmap_data_size = normalmap_resolution * normalmap_resolution * 3u;
-
-        f32 *heightmap_data = (f32 *)vast_memory_allocate(&state->memory_region_transient, heightmap_data_size);
-        u8 *normalmap_data = (u8 *)vast_memory_allocate(&state->memory_region_transient, normalmap_data_size);
-
-        if (!heightmap_data)
-        {
-            platform_state->api.io_print("[vast][error] cannot allocate memory for heightmap_data!\n");
-        }
-
-        if (!normalmap_data)
-        {
-            platform_state->api.io_print("[vast][error] cannot allocate memory for normalmap_data!\n");
-        }
-
-        gl->glBindTexture(GL_TEXTURE_2D, heightmap_texture_id);
-        gl->glGetTexImage(GL_TEXTURE_2D, 0, GL_RED, GL_FLOAT, heightmap_data);
-        gl->glBindTexture(GL_TEXTURE_2D, 0);
-
-        gl->glBindTexture(GL_TEXTURE_2D, normalmap_texture_id);
-        gl->glGetTexImage(GL_TEXTURE_2D, 0, GL_RGB, GL_UNSIGNED_BYTE, normalmap_data);
-        gl->glBindTexture(GL_TEXTURE_2D, 0);
-
-        vast_export_heightmap_ppm(platform_state, state, "tile_heightmap.ppm", heightmap_data, heightmap_resolution, heightmap_resolution);
-        vast_ppm_p6_write(platform_state, &state->memory_region_transient, "tile_normalmap.ppm", normalmap_data, normalmap_resolution, normalmap_resolution);
-
-        /* SVG Export */
-        {
-            u32 sb_buffer_size = 1024u * 1024u * 4u; /* 4 MB */
-            vast_sb sb;
-            vast_svg_dimensions svg_dim;
-
-            sb.size = sb_buffer_size;
-            sb.length = 0;
-            sb.buffer = (s8 *)vast_memory_allocate(&state->memory_region_transient, sb_buffer_size);
-
-            svg_dim = vast_svg_dimensions_a3_landscape;
-
-            vast_svg_header(&sb, svg_dim);
-            vast_svg_export_tile_overview_wireframe(
-                &sb,
-                svg_dim,
-                heightmap_data,
-                heightmap_resolution,
-                heightmap_resolution,
-                16u,
-                tile_offset_x,
-                tile_offset_z,
-                tile_world_size);
-            vast_svg_footer(&sb);
-
-            platform_state->api.io_file_write("tile.svg", (u8 *)sb.buffer, sb.length);
-
-            sb.length = 0;
-
-            vast_svg_header(&sb, svg_dim);
-            vast_svg_export_tile_overview(
-                &sb,
-                svg_dim,
-                heightmap_data,
-                normalmap_data,
-                normalmap_resolution,
-                normalmap_resolution,
-                heightmap_resolution,
-                heightmap_resolution,
-                16u,
-                tile_offset_x,
-                tile_offset_z,
-                tile_world_size);
-            vast_svg_footer(&sb);
-
-            platform_state->api.io_file_write("tile_filled.svg", (u8 *)sb.buffer, sb.length);
-
-            sb.length = 0;
-
-            vast_svg_header(&sb, svg_dim);
-            vast_svg_export_tile_flow_lines(
-                &sb,
-                svg_dim,
-                heightmap_data,
-                heightmap_resolution,
-                heightmap_resolution,
-                4u,
-                16u,
-                tile_offset_x,
-                tile_offset_z,
-                tile_world_size,
-                (s8 *)"#00ff88",
-                (s8 *)"0.3");
-            vast_svg_footer(&sb);
-
-            platform_state->api.io_file_write("tile_flow.svg", (u8 *)sb.buffer, sb.length);
-
-            sb.length = 0;
-
-            vast_svg_header(&sb, svg_dim);
-            vast_svg_export_tile_flow_lines_smooth(
-                &sb,
-                svg_dim,
-                heightmap_data,
-                heightmap_resolution,
-                heightmap_resolution,
-                4u,
-                16u,
-                tile_offset_x,
-                tile_offset_z,
-                tile_world_size,
-                (s8 *)"#00ff88",
-                (s8 *)"0.3");
-            vast_svg_footer(&sb);
-
-            platform_state->api.io_file_write("tile_flow_smooth.svg", (u8 *)sb.buffer, sb.length);
-        }
-    }
-
-    VAST_PROFILER_END(texture_export);
-
-    /* Reset Window state */
-    gl->glViewport(0, 0, (i32)platform_state->window.width, (i32)platform_state->window.height);
 }
 
 /* #############################################################################
@@ -1400,12 +1116,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         }
 
         VAST_PROFILER_END(tile_process_dirty);
-    }
-
-    /* Render Textures to Files */
-    if (platform_state->input.keyboard.keys_is_down[VAST_KEYBOARD_KEY_X] && !platform_state->input.keyboard.keys_was_down[VAST_KEYBOARD_KEY_X])
-    {
-        vast_render_textures(platform_state, state);
     }
 
     /* Render Tiles */
