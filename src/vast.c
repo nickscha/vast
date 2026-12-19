@@ -445,6 +445,12 @@ void vast_update(vast_platform_state *platform_state)
         state->rendering_enabled_ui = !state->rendering_enabled_ui;
     }
 
+    /* Enable Disable Wireframe rendering */
+    if (platform_state->input.keyboard.keys_is_down[VAST_KEYBOARD_KEY_TAB] && !platform_state->input.keyboard.keys_was_down[VAST_KEYBOARD_KEY_TAB])
+    {
+        state->rendering_enabled_wireframe = !state->rendering_enabled_wireframe;
+    }
+
     /* Change window mode */
     if (keyboard->keys_is_down[VAST_KEYBOARD_KEY_F9] && !keyboard->keys_was_down[VAST_KEYBOARD_KEY_F9])
     {

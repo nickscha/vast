@@ -152,6 +152,7 @@ typedef struct vast_state
     u8 rendering_enabled_sky;
     u8 rendering_enabled_post;
     u8 rendering_enabled_ui;
+    u8 rendering_enabled_wireframe;
 
     /* Rendering Draw Calls */
     u32 rendering_draw_calls_terrain;

@@ -1131,15 +1131,9 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         state->tiles.world_size * 0.25f);
 
     {
-        static u8 wireframe_enabled = 0;
         static vast_tile_instance_data instance_buffer[VAST_TILES_TOTAL];
 
         u32 lod;
-
-        if (platform_state->input.keyboard.keys_is_down[VAST_KEYBOARD_KEY_TAB] && !platform_state->input.keyboard.keys_was_down[VAST_KEYBOARD_KEY_TAB])
-        {
-            wireframe_enabled = !wireframe_enabled;
-        }
 
         if (platform_state->input.keyboard.keys_is_down[VAST_KEYBOARD_KEY_V] && !platform_state->input.keyboard.keys_was_down[VAST_KEYBOARD_KEY_V])
         {
@@ -1178,7 +1172,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         gl->glUniform1i(state->tiles_shader.loc_normalmap, 1);
         gl->glUniform1i(state->tiles_shader.loc_noisemap, 2);
 
-        gl->glPolygonMode(GL_FRONT_AND_BACK, wireframe_enabled ? GL_LINE : GL_FILL);
+        gl->glPolygonMode(GL_FRONT_AND_BACK, state->rendering_enabled_wireframe ? GL_LINE : GL_FILL);
 
         for (lod = 0; lod < lod_count; ++lod)
         {
@@ -1300,6 +1294,8 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                but disable depth writing so overlapping water waves blend smoothly */
             gl->glDepthMask(GL_FALSE);
 
+            gl->glPolygonMode(GL_FRONT_AND_BACK, state->rendering_enabled_wireframe ? GL_LINE : GL_FILL);
+
             for (lod = 0; lod < lod_count; ++lod)
             {
                 i32 instance_count = 0;
@@ -1360,6 +1356,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             }
 
             /* Restore OpenGL state */
+            gl->glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
             gl->glDepthMask(GL_TRUE);
             gl->glDisable(GL_BLEND);
         }
