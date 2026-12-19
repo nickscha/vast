@@ -333,6 +333,7 @@ void *vast_memory_allocate(vast_platform_memory *memory, u32 size)
     }
 
     ptr = (void *)(memory->data + memory->offset);
+    
     memory->offset += aligned_size;
 
     return ptr;

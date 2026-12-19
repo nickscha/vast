@@ -424,6 +424,9 @@ void vast_update(vast_platform_state *platform_state)
         platform_state->application_initialized = 1;
     }
 
+    /* Reset transient memory */
+    state->memory_region_transient.offset = 0;
+
     /* End Program */
     if (keyboard->keys_is_down[VAST_KEYBOARD_KEY_ESCAPE] && !keyboard->keys_was_down[VAST_KEYBOARD_KEY_ESCAPE])
     {
@@ -457,7 +460,4 @@ void vast_update(vast_platform_state *platform_state)
 
     vast_play_sound(platform_state);
     vast_scene(platform_state, state);
-
-    /* Reset transient memory after every update */
-    state->memory_region_transient.offset = 0;
 }
