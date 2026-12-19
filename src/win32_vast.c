@@ -2093,6 +2093,26 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
     state->platform_state.graphics.opengl.gl_version = (s8 *)gl->glGetString(GL_VERSION);
     state->platform_state.graphics.opengl.gl_shading_language_version = (s8 *)gl->glGetString(GL_SHADING_LANGUAGE_VERSION);
 
+    if (!state->platform_state.graphics.opengl.gl_vendor)
+    {
+      state->platform_state.graphics.opengl.gl_vendor = "unknown";
+    }
+
+    if (!state->platform_state.graphics.opengl.gl_renderer)
+    {
+      state->platform_state.graphics.opengl.gl_renderer = "unknown";
+    }
+
+    if (!state->platform_state.graphics.opengl.gl_version)
+    {
+      state->platform_state.graphics.opengl.gl_version = "unknown";
+    }
+
+    if (!state->platform_state.graphics.opengl.gl_shading_language_version)
+    {
+      state->platform_state.graphics.opengl.gl_shading_language_version = "unknown";
+    }
+
     gl->glGetIntegerv(GL_CONTEXT_PROFILE_MASK, &state->platform_state.graphics.opengl.gl_context_profile_mask);
     gl->glGetIntegerv(GL_NUM_EXTENSIONS, &state->platform_state.graphics.opengl.gl_num_extensions);
     gl->glGetIntegerv(GL_MAX_TEXTURE_SIZE, &state->platform_state.graphics.opengl.gl_max_texture_size);
