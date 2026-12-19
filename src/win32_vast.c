@@ -2021,7 +2021,11 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
       return 0;
     }
 
-    SetPixelFormat(state->device_context, pixel_format_id, 0);
+    if (!SetPixelFormat(state->device_context, pixel_format_id, 0))
+    {
+      win32_print("[opengl] Cannot set pixel format!\n");
+      return 0;
+    }
   }
 
   /* Create the OpenGL context */
