@@ -385,8 +385,7 @@ void vast_update(vast_platform_state *platform_state)
         /* Assign memory regions */
         {
             u32 state_struct_size = (u32)sizeof(vast_state);
-            u32 perm_additional_size = 1024 * 1024 * 2; /* 2 mb addtional permanent memory */
-            u32 perm_total_size = state_struct_size + perm_additional_size;
+            u32 perm_total_size = 1024 * 1024 * 2; /* 2 mb permanent memory */
             u8 *base = (u8 *)platform_state->memory.data;
 
             if (!base || platform_state->memory.size < perm_total_size)
@@ -396,9 +395,9 @@ void vast_update(vast_platform_state *platform_state)
             }
 
             /* Permanent region starts right after vast_state struct */
-            state->memory_region_permanent.data = base + state_struct_size;
+            state->memory_region_permanent.data = base;
             state->memory_region_permanent.offset = state_struct_size;
-            state->memory_region_permanent.size = perm_additional_size;
+            state->memory_region_permanent.size = perm_total_size;
 
             /* Transient region takes the remainder of platform memory */
             state->memory_region_transient.data = base + perm_total_size;
