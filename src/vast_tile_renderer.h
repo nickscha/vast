@@ -106,15 +106,7 @@ VAST_API VAST_INLINE f32 vast_wrap_deltaf(f32 delta, f32 world_span)
 
     half_span = world_span * 0.5f;
 
-    while (delta > half_span)
-    {
-        delta -= world_span;
-    }
-
-    while (delta < -half_span)
-    {
-        delta += world_span;
-    }
+    delta -= world_span * vast_floorf((delta + half_span) / world_span);
 
     return delta;
 }
