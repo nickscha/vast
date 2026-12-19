@@ -1110,8 +1110,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 tile_lod_transition_factor[tile_index] = 1.0f;
             }
 
-            state->tiles.tile_lod_current[tile_index] = tile_lod_required;
-            state->tiles.dirty_indices_count--;
+            vast_tile_consume_dirty(&state->tiles, tile_index);
             updates_per_frame--;
         }
 
