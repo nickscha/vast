@@ -1022,7 +1022,10 @@ VAST_API f64 win32_time_ms_current(void)
     QueryPerformanceFrequency(&freq);
   }
 
-  QueryPerformanceCounter(&time);
+  if (!QueryPerformanceCounter(&time))
+  {
+    return 0.0;
+  }
 
   return ((f64)time * 1000.0) / (f64)freq;
 }
