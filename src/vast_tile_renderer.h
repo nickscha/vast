@@ -211,6 +211,7 @@ VAST_API VAST_INLINE i32 vast_stamp_in_tile_bounds(vast_tiles *tiles, u32 tile_i
 
     dx = vast_absf(vast_wrap_deltaf(stamp->world_center_x - tile_cx, world_span));
     dz = vast_absf(vast_wrap_deltaf(stamp->world_center_z - tile_cz, world_span));
+    
     outside_x = vast_maxf(dx - half_tile, 0.0f);
     outside_z = vast_maxf(dz - half_tile, 0.0f);
 
