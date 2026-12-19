@@ -113,6 +113,7 @@ WIN32_TYPES_STATIC_ASSERT(sizeof(i64) == 8, i64_size_must_be_8);
 #define DBT_DEVNODES_CHANGED      0x0007
 #define SIZE_MINIMIZED            1
 #define CS_OWNDC                  0x0020
+#define HWND_TOPMOST              ((void *)-1)
 #define HWND_TOP                  ((void *)0)
 #define WS_CLIPSIBLINGS           0x04000000
 #define WS_CLIPCHILDREN           0x02000000
@@ -1995,7 +1996,7 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
   }
 
   /* Modal window */
-  SetWindowPos(state->window_handle, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+  SetWindowPos(state->window_handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
 
   state->device_context = GetDC(state->window_handle);
 
