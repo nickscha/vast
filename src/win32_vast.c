@@ -832,9 +832,6 @@ typedef struct win32_vast_state
   u8 controller_id;           /* The XInput id associated with this controller */
   u8 controller_check_needed; /* If a device is plugged in or disconnected we should check XInput controller state again */
 
-  u8 screen_recording_enabled;
-  u8 screen_recording_initialized;
-
   /* Win32 specific information */
   void *window_handle;
   void *device_context;
@@ -2587,7 +2584,7 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
       /******************************/
       /* Handle Window Size changes */
       /******************************/
-      if (state.platform_state.window.size_changed && !state.screen_recording_enabled)
+      if (state.platform_state.window.size_changed)
       {
         state.platform_state.window.width = state.window_width_pending;
         state.platform_state.window.height = state.window_height_pending;

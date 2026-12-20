@@ -52,7 +52,7 @@ static f32 vast_sound_note_frequencies_440hz[VAST_SOUND_NOTE_COUNT] = {
  * # [SECTION] Sound Helper Functions
  * #############################################################################
  */
-VAST_API f32 vast_sound_note_to_hz(vast_sound_note note, i32 octave)
+VAST_API VAST_INLINE f32 vast_sound_note_to_hz(vast_sound_note note, i32 octave)
 {
     f32 note_hz = vast_sound_note_frequencies_440hz[note];
     i32 shift = octave - 4;
