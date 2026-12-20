@@ -225,6 +225,52 @@ typedef struct vast_state
 } vast_state;
 
 /* #############################################################################
+ * # [SECTION] Vast State defaults
+ * #############################################################################
+ */
+VAST_API VAST_INLINE void vast_state_initialize(vast_state *state)
+{
+    /* Rendering flags */
+    state->rendering_enabled_terrain = 1;
+    state->rendering_enabled_water = 1;
+    state->rendering_enabled_sky = 1;
+    state->rendering_enabled_post = 1;
+    state->rendering_enabled_ui = 1;
+    state->rendering_enabled_wireframe = 0;
+
+    /* Camera */
+    state->camera = vast_camera_init();
+    state->camera.position.x = 0.0f;
+    state->camera.position.y = 250.0f;
+    state->camera.position.z = 0.0f;
+    state->camera_speed = 100.0f;
+
+    /* Mouse */
+    state->mouse_sensitivity = 0.1f;
+
+    /* UI */
+    state->ui_scale = 1.0f;
+    state->ui_padding = 8.0f;
+    state->ui_font_texture_width = 1024;
+    state->ui_font_texture_height = 1024;
+    state->ui_font_size = 16.0f;
+    state->ui_font_advancement_factor = 0.55f;
+
+    /* Tiling */
+    state->tile_world_size = 256.0f;
+    state->resolution_base_noisemap = 512;
+    state->resolution_base_stampmap = 64;
+    state->resolution_base_heightmap = 64;
+    state->resolution_base_normalmap = 512;
+
+    /* Environmental */
+    state->wind_direction = vast_vec3_init(1.0f, 0.0f, 1.0f);
+    state->wind_speed = 30.0f;
+    state->water_height = -0.5f;
+    state->cloud_height = 1200.0f;
+}
+
+/* #############################################################################
  * # [SECTION] OpenGL Shader Compilation and Creation
  * #############################################################################
  */

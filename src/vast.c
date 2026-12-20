@@ -189,6 +189,22 @@ VAST_API VAST_INLINE void vast_update_movement_sun(vast_platform_state *platform
  * # [SECTION] Procedural Tileable Material Texture
  * #############################################################################
  */
+VAST_API void vast_noisemap_shader_load(vast_platform_state *platform_state, vast_state *state, vast_shader_noisemap *material_shader)
+{
+    vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
+    vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_NOISEMAP);
+
+    if (!asset_vertex.data || !asset_fragment.data)
+    {
+        return;
+    }
+
+    if (!opengl_shader_load(platform_state, &material_shader->header, (s8 *)asset_vertex.data, asset_vertex.size, (s8 *)asset_fragment.data, asset_fragment.size))
+    {
+        platform_state->api.io_print("Cannot compile noisemap shaders!\n");
+    }
+}
+
 VAST_API u32 vast_noisemap_generate(vast_platform_state *platform_state, vast_state *state)
 {
     static vast_shader_noisemap noisemap_shader = {0};
@@ -199,7 +215,7 @@ VAST_API u32 vast_noisemap_generate(vast_platform_state *platform_state, vast_st
     vast_opengl_api *gl = &platform_state->graphics.opengl;
 
     /* tileable noise texture: R=macro, G=coarse, B=fine, A=micro */
-    vast_tile_shader_noisemap_load(platform_state, state, &noisemap_shader);
+    vast_noisemap_shader_load(platform_state, state, &noisemap_shader);
 
     /* Dummy vertex and framebuffer object */
     gl->glGenVertexArrays(1, &scratch_vao);
@@ -241,17 +257,6 @@ VAST_API VAST_INLINE void vast_scene(vast_platform_state *platform_state, vast_s
 
     if (!scene_initialized)
     {
-
-        /* Camera Setup */
-        state->camera = vast_camera_init();
-        state->camera.position.x = 0.0f;
-        state->camera.position.y = 250.0f;
-        state->camera.position.z = 0.0f;
-        state->camera_speed = 100.0f;
-
-        /* Mouse setup */
-        state->mouse_sensitivity = 0.1f;
-
         /* Noisemap setup */
         state->texture_id_noisemap = vast_noisemap_generate(platform_state, state);
 
@@ -276,13 +281,6 @@ VAST_API VAST_INLINE void vast_scene(vast_platform_state *platform_state, vast_s
                       (sun_clip.y / sun_clip.w) * 0.5f + 0.5f)
                 : vast_vec2_init(-10.0f, -10.0f);
     }
-
-    /* Reset draw calls accumulators */
-    state->rendering_draw_calls_terrain = 0;
-    state->rendering_draw_calls_water = 0;
-    state->rendering_draw_calls_sky = 0;
-    state->rendering_draw_calls_post = 0;
-    state->rendering_draw_calls_ui = 0;
 
     /* Updated matrices*/
     state->projection = vast_mat4x4_perspective(VAST_DEG_TO_RAD(state->camera.fov), (f32)platform_state->window.width / (f32)platform_state->window.height, 0.1f, 8192.0f);
@@ -408,27 +406,21 @@ void vast_update(vast_platform_state *platform_state)
             platform_state->memory.offset = platform_state->memory.size;
         }
 
-        /* Set state defaults */
-        state->rendering_enabled_terrain = 1;
-        state->rendering_enabled_water = 1;
-        state->rendering_enabled_sky = 1;
-        state->rendering_enabled_post = 1;
-        state->rendering_enabled_ui = 1;
-        state->resolution_base_noisemap = 512;
-        state->resolution_base_stampmap = 64;
-        state->resolution_base_heightmap = 64;
-        state->resolution_base_normalmap = 512;
-        state->tile_world_size = 256.0f;
-        state->wind_direction = vast_vec3_init(1.0f, 0.0f, 1.0f);
-        state->wind_speed = 30.0f;
-        state->water_height = -0.5f;
-        state->cloud_height = 1200.0f;
+        /* Initialize state with defaults */
+        vast_state_initialize(state);
 
         platform_state->application_initialized = 1;
     }
 
     /* Reset transient memory */
     state->memory_region_transient.offset = 0;
+
+    /* Reset draw calls accumulators */
+    state->rendering_draw_calls_terrain = 0;
+    state->rendering_draw_calls_water = 0;
+    state->rendering_draw_calls_sky = 0;
+    state->rendering_draw_calls_post = 0;
+    state->rendering_draw_calls_ui = 0;
 
     /* End Program */
     if (keyboard->keys_is_down[VAST_KEYBOARD_KEY_ESCAPE] && !keyboard->keys_was_down[VAST_KEYBOARD_KEY_ESCAPE])

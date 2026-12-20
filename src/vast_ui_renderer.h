@@ -457,8 +457,6 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
     static u32 ui_vao = 0;
     static u32 ui_vbo = 0;
     static u32 font_texture = 0;
-    static u32 font_texture_width = 1024;
-    static u32 font_texture_height = 1024;
 
     vast_opengl_api *gl = &platform_state->graphics.opengl;
 
@@ -487,7 +485,7 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
         gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         gl->glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-        gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, (i32)font_texture_width, (i32)font_texture_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, asset_font.data);
+        gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, (i32)state->ui_font_texture_width, (i32)state->ui_font_texture_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, asset_font.data);
         gl->glGenerateMipmap(GL_TEXTURE_2D);
         gl->glActiveTexture(GL_TEXTURE0);
 
@@ -528,23 +526,19 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
         f32 win_w = 180.0f;
         f32 win_h = 240.0f;
 
-        static f32 font_size = 16.0f;
-        static f32 font_advancement_factor = 0.55f;
-        static f32 ui_scale = 1.0f;
-        static f32 ui_padding = 8.0f;
-
         vast_ui_result header;
         vast_ui_result panel;
 
         VAST_PROFILER_BEGIN(font_update);
 
-        vast_ui_begin(&ui_ctx,
-                      platform_state->window.width, platform_state->window.height,
-                      (f32)platform_state->input.mouse.x,
-                      (f32)platform_state->window.height - (f32)platform_state->input.mouse.y,
-                      platform_state->input.mouse.keys_is_down[VAST_MOUSE_KEY_LEFT],
-                      ui_scale, ui_padding,
-                      font_size, font_advancement_factor);
+        vast_ui_begin(
+            &ui_ctx,
+            platform_state->window.width, platform_state->window.height,
+            (f32)platform_state->input.mouse.x,
+            (f32)platform_state->window.height - (f32)platform_state->input.mouse.y,
+            platform_state->input.mouse.keys_is_down[VAST_MOUSE_KEY_LEFT],
+            state->ui_scale, state->ui_padding,
+            state->ui_font_size, state->ui_font_advancement_factor);
 
         header = vast_ui_drag_header(&ui_ctx, 1, &win_x, &win_y, win_w, win_h, ui_ctx.font_size);
         panel = vast_ui_panel_begin(&ui_ctx, vast_ui_rect_init(win_x, win_y, win_w, win_h));

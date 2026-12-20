@@ -32,26 +32,6 @@ typedef struct vast_tile_instance_data
 } vast_tile_instance_data;
 
 /* #############################################################################
- * # [SECTION] Material Shader
- * #############################################################################
- */
-VAST_API void vast_tile_shader_noisemap_load(vast_platform_state *platform_state, vast_state *state, vast_shader_noisemap *material_shader)
-{
-    vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
-    vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_NOISEMAP);
-
-    if (!asset_vertex.data || !asset_fragment.data)
-    {
-        return;
-    }
-
-    if (!opengl_shader_load(platform_state, &material_shader->header, (s8 *)asset_vertex.data, asset_vertex.size, (s8 *)asset_fragment.data, asset_fragment.size))
-    {
-        platform_state->api.io_print("Cannot compile noisemap shaders!\n");
-    }
-}
-
-/* #############################################################################
  * # [SECTION] Stamp System prototype
  * #############################################################################
  */
