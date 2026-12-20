@@ -315,6 +315,8 @@ VAST_API i32 vast_opengl_shader_compile(
         platform_state->api.io_print(vast_opengl_shader_info_log);
         platform_state->api.io_print("\n");
 
+        opengl->glDeleteShader(shaderId);
+
         return -1;
     }
 
@@ -346,6 +348,7 @@ VAST_API i32 vast_opengl_shader_create(
 
     if (fragment_shader_id == -1)
     {
+        opengl->glDeleteShader((u32)vertex_shader_id);
         return 0;
     }
 
@@ -366,6 +369,8 @@ VAST_API i32 vast_opengl_shader_create(
         platform_state->api.io_print("[opengl] program creation error:\n");
         platform_state->api.io_print(vast_opengl_shader_info_log);
         platform_state->api.io_print("\n");
+
+        opengl->glDeleteProgram(*shader_program);
 
         return 0;
     }
