@@ -412,15 +412,8 @@ void vast_update(vast_platform_state *platform_state)
         platform_state->application_initialized = 1;
     }
 
-    /* Reset transient memory */
-    state->memory_region_transient.offset = 0;
-
-    /* Reset draw calls accumulators */
-    state->rendering_draw_calls_terrain = 0;
-    state->rendering_draw_calls_water = 0;
-    state->rendering_draw_calls_sky = 0;
-    state->rendering_draw_calls_post = 0;
-    state->rendering_draw_calls_ui = 0;
+    /* Reset before new processing*/
+    vast_state_reset(state);
 
     /* End Program */
     if (keyboard->keys_is_down[VAST_KEYBOARD_KEY_ESCAPE] && !keyboard->keys_was_down[VAST_KEYBOARD_KEY_ESCAPE])

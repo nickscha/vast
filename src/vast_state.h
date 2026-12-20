@@ -207,8 +207,9 @@ typedef struct vast_state
     f32 ui_padding; /* Default 8.0f */
     u32 ui_font_texture_width;
     u32 ui_font_texture_height;
-    f32 ui_font_size;
-    f32 ui_font_advancement_factor;
+    f32 ui_font_size;               /* Default 16.0f */
+    f32 ui_font_advancement_factor; /* Default 0.55f */
+    u32 ui_texture_id_font;
 
     /* Noisemap Data */
     u32 texture_id_noisemap;
@@ -268,6 +269,19 @@ VAST_API VAST_INLINE void vast_state_initialize(vast_state *state)
     state->wind_speed = 30.0f;
     state->water_height = -0.5f;
     state->cloud_height = 1200.0f;
+}
+
+VAST_API VAST_INLINE void vast_state_reset(vast_state *state)
+{
+    /* Reset transient memory */
+    state->memory_region_transient.offset = 0;
+
+    /* Reset draw calls accumulators */
+    state->rendering_draw_calls_terrain = 0;
+    state->rendering_draw_calls_water = 0;
+    state->rendering_draw_calls_sky = 0;
+    state->rendering_draw_calls_post = 0;
+    state->rendering_draw_calls_ui = 0;
 }
 
 /* #############################################################################

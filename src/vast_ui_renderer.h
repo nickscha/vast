@@ -456,7 +456,6 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
     static vast_ui_context ui_ctx = {0};
     static u32 ui_vao = 0;
     static u32 ui_vbo = 0;
-    static u32 font_texture = 0;
 
     vast_opengl_api *gl = &platform_state->graphics.opengl;
 
@@ -476,8 +475,8 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
         ui_ctx.instances_size = INSTANCE_DATA_COUNT;
 
         /* Load Font Texture */
-        gl->glGenTextures(1, &font_texture);
-        gl->glBindTexture(GL_TEXTURE_2D, font_texture);
+        gl->glGenTextures(1, &state->ui_texture_id_font);
+        gl->glBindTexture(GL_TEXTURE_2D, state->ui_texture_id_font);
         gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
         gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 2);
         gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
@@ -726,7 +725,7 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
 
         gl->glUseProgram(state->ui_shader.header.program);
         gl->glActiveTexture(GL_TEXTURE0);
-        gl->glBindTexture(GL_TEXTURE_2D, font_texture);
+        gl->glBindTexture(GL_TEXTURE_2D, state->ui_texture_id_font);
 
         gl->glUniform3f(state->ui_shader.loc_iResolution, (f32)platform_state->window.width, (f32)platform_state->window.height, 1.0f);
         gl->glUniform1f(state->ui_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);
