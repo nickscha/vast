@@ -259,6 +259,7 @@ VAST_API VAST_INLINE void vast_state_initialize(vast_state *state)
 
     /* Tiling */
     state->tile_world_size = 256.0f;
+    state->tile_visualization_mode = 0;
     state->resolution_base_noisemap = 512;
     state->resolution_base_stampmap = 64;
     state->resolution_base_heightmap = 64;
@@ -297,7 +298,7 @@ VAST_API i32 vast_opengl_shader_compile(
     vast_opengl_api *opengl = &platform_state->graphics.opengl;
 
     u32 shaderId = opengl->glCreateShader(shaderType);
-    i32 success;
+    i32 success = 0;
     i32 shaderSize = (i32)shader_code_size;
 
     opengl->glShaderSource(shaderId, 1, &shaderCode, &shaderSize);
@@ -332,7 +333,7 @@ VAST_API i32 vast_opengl_shader_create(
 
     i32 vertex_shader_id;
     i32 fragment_shader_id;
-    i32 success;
+    i32 success = 0;
 
     vertex_shader_id = vast_opengl_shader_compile(platform_state, shader_vertex_code, shader_code_vertex_size, GL_VERTEX_SHADER);
 
