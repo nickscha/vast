@@ -26,8 +26,8 @@
 #define VAST_UI_COLOR_TEXT_ERROR  0xFF3333FF
 #define VAST_UI_COLOR_PANEL       0xEE1E1E26
 #define VAST_UI_COLOR_PANEL_LIGHT 0xFF333344
-#define VAST_UI_COLOR_ACTIVE      0xFF008800
-#define VAST_UI_COLOR_INACTIVE    0xFF000088
+#define VAST_UI_COLOR_ACTIVE      0xFF006600
+#define VAST_UI_COLOR_INACTIVE    0xFF000066
 /* clang-format on */
 
 /* #############################################################################
@@ -77,8 +77,8 @@ VAST_API VAST_INLINE u32 vast_ui_color_darken(u32 color, f32 factor)
 
 VAST_API void vast_ui_window_profiler(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
 {
-    static f32 prof_win_w = 620.0f;
-    static f32 prof_win_h = 360.0f;
+    static f32 prof_win_w = 610.0f;
+    static f32 prof_win_h = 300.0f;
     static f32 prof_win_x = 0.0f;
 
     f32 prof_win_y = (f32)platform_state->window.height - (prof_win_h + prof_win_x);
@@ -141,8 +141,8 @@ VAST_API void vast_ui_window_profiler(vast_platform_state *platform_state, vast_
 
 VAST_API void vast_ui_window_camera(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
 {
-    static f32 cam_win_w = 320.0f;
-    static f32 cam_win_h = 240.0f;
+    static f32 cam_win_w = 310.0f;
+    static f32 cam_win_h = 200.0f;
     static f32 cam_win_x = 180.0f + 10.0f;
     static f32 cam_win_y = 0.0f;
     static s8 buffer[64];
@@ -238,8 +238,8 @@ VAST_API void vast_ui_window_camera(vast_platform_state *platform_state, vast_st
 
 VAST_API void vast_ui_window_memory(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
 {
-    static f32 mem_win_w = 280.0f;
-    static f32 mem_win_h = 120.0f;
+    static f32 mem_win_w = 270.0f;
+    static f32 mem_win_h = 110.0f;
     static s8 buffer[128];
 
     f32 mem_win_x = (f32)platform_state->window.width - mem_win_w;
@@ -294,10 +294,10 @@ VAST_API void vast_ui_window_tile(vast_platform_state *platform_state, vast_stat
 
     vast_vec4 tile_bounds = vast_tile_calculate_bounds(state->camera.position.x, state->camera.position.z, state->tiles.world_size);
 
-    f32 win_w = 220.0f;
-    f32 win_h = 380.0f;
+    f32 win_w = 210.0f;
+    f32 win_h = 320.0f;
     f32 win_x = (f32)platform_state->window.width - win_w;
-    f32 win_y = 140.0f;
+    f32 win_y = 120.0f;
 
     vast_ui_result header = vast_ui_drag_header(ui_ctx, 40, &win_x, &win_y, win_w, win_h, ui_ctx->font_size);
     vast_ui_result panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(win_x, win_y, win_w, win_h));
@@ -405,6 +405,7 @@ VAST_API void vast_ui_window_toolbar(vast_platform_state *platform_state, vast_s
     toolbar = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(toolbar_x, toolbar_y, toolbar_width, toolbar_height));
 
     vast_ui_push_rect(ui_ctx, toolbar, VAST_UI_COLOR_PANEL);
+
     {
         static s8 buffer[64];
 
@@ -416,18 +417,24 @@ VAST_API void vast_ui_window_toolbar(vast_platform_state *platform_state, vast_s
         vast_sb_i32_pad(&sb, (i32)platform_state->timing.frame_rate, 4, ' ', VAST_SB_PAD_LEFT);
         vast_sb_s8(&sb, " FPS");
 
+        /* FPS/Rendering Panel button */
         {
             vast_ui_result btn = vast_ui_button(ui_ctx, 99, vast_ui_rect_init(0, 0, (f32)(sb.length + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor, ui_ctx->font_size));
 
-            u32 btn_color = 0xFF444444;
+            u32 btn_color = state->ui_panel_enabled_rendering ? VAST_UI_COLOR_ACTIVE : 0xFF444444;
 
             if (btn.state & VAST_UI_STATE_HOVER)
             {
                 vast_ui_rect hover_text = btn.rect;
                 hover_text.y -= ui_ctx->font_size;
-                vast_ui_push_text(ui_ctx, "click to show/hide rendering panel", hover_text, VAST_UI_COLOR_TEXT);
+                vast_ui_push_text(ui_ctx, "(1) click to show/hide rendering panel", hover_text, VAST_UI_COLOR_TEXT);
 
                 btn_color = vast_ui_color_darken(btn_color, 0.8f);
+            }
+
+            if (btn.state & VAST_UI_STATE_PRESSED)
+            {
+                state->ui_panel_enabled_rendering = !state->ui_panel_enabled_rendering;
             }
 
             vast_ui_push_rect(ui_ctx, btn, btn_color);

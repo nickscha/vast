@@ -210,6 +210,8 @@ typedef struct vast_state
     u32 ui_font_texture_height;
     f32 ui_font_size;               /* Default 16.0f */
     f32 ui_font_advancement_factor; /* Default 0.55f */
+    u8 ui_panel_enabled_rendering;
+    u8 ui_panel_enabled_profiler;
 
     /* Noisemap Data */
     u32 texture_id_noisemap;
@@ -251,7 +253,7 @@ VAST_API VAST_INLINE void vast_state_initialize(vast_state *state)
 
     /* UI */
     state->ui_scale = 1.0f;
-    state->ui_padding = 8.0f;
+    state->ui_padding = 4.0f;
     state->ui_font_texture_width = 1024;
     state->ui_font_texture_height = 1024;
     state->ui_font_size = 16.0f;
