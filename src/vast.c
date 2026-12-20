@@ -327,31 +327,31 @@ VAST_API void vast_play_sound(vast_platform_state *platform_state)
 
     if (sound->active)
     {
-        static i32 ToneHz = 256;
-        static i16 ToneVolume = 3000;
-        static f32 tSine = 0.0f;
+        static i32 tone_hz = 256;
+        static i16 tone_volume = 3000;
+        static f32 tone_sine = 0.0f;
 
         i16 *sample_out = sound->samples;
         u32 sample_index;
 
-        f32 step = 2.0f * VAST_PI * (f32)ToneHz / (f32)sound->samples_per_second;
+        f32 step = 2.0f * VAST_PI * (f32)tone_hz / (f32)sound->samples_per_second;
 
         for (sample_index = 0; sample_index < sound->samples_count; ++sample_index)
         {
-            i16 SampleValue = (i16)(vast_sinf(tSine) * (f32)ToneVolume);
+            i16 SampleValue = (i16)(vast_sinf(tone_sine) * (f32)tone_volume);
 
             *sample_out++ = SampleValue;
             *sample_out++ = SampleValue;
 
-            tSine += step;
+            tone_sine += step;
 
-            if (tSine >= 2.0f * VAST_PI)
+            if (tone_sine >= VAST_PI2)
             {
-                tSine -= 2.0f * VAST_PI;
+                tone_sine -= VAST_PI2;
             }
-            else if (tSine < 0.0f)
+            else if (tone_sine < 0.0f)
             {
-                tSine += 2.0f * VAST_PI;
+                tone_sine += VAST_PI2;
             }
         }
     }

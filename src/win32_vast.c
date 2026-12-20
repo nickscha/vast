@@ -845,6 +845,10 @@ typedef struct win32_vast_state
   IDirectSoundBuffer *GlobalSecondaryBuffer;
   win32_sound_output sound_output;
   u8 SoundIsValid;
+  u32 PlayCursor;
+  u32 WriteCursor;
+  u32 ByteToLock;
+  u32 BytesToWrite;
 
 } win32_vast_state;
 
@@ -1739,7 +1743,55 @@ VAST_API void win32_direct_sound_buffer_clear(win32_vast_state *win32_state)
   }
 }
 
-VAST_API void win32_direct_sound_buffer_fill(win32_vast_state *win32_state, u32 ByteToLock, u32 BytesToWrite)
+VAST_API void win32_direct_sound_buffer_prepare(win32_vast_state *win32_state)
+{
+  i32 PosResult = win32_state->GlobalSecondaryBuffer->lpVtbl->GetCurrentPosition(win32_state->GlobalSecondaryBuffer, &win32_state->PlayCursor, &win32_state->WriteCursor);
+
+  if (PosResult == (i32)DSERR_BUFFERLOST)
+  {
+    win32_state->GlobalSecondaryBuffer->lpVtbl->Restore(win32_state->GlobalSecondaryBuffer);
+    win32_direct_sound_buffer_clear(win32_state);
+
+    win32_state->SoundIsValid = 0;
+    PosResult = win32_state->GlobalSecondaryBuffer->lpVtbl->GetCurrentPosition(win32_state->GlobalSecondaryBuffer, &win32_state->PlayCursor, &win32_state->WriteCursor);
+  }
+
+  if (DS_SUCCEEDED(PosResult))
+  {
+    u32 BytesPerSample = (u32)win32_state->sound_output.BytesPerSample;
+    u32 AlignedPlayCursor = (win32_state->PlayCursor / BytesPerSample) * BytesPerSample;
+    u32 AlignedWriteCursor = (win32_state->WriteCursor / BytesPerSample) * BytesPerSample;
+    u32 TargetCursor;
+
+    if (!win32_state->SoundIsValid)
+    {
+      win32_state->sound_output.RunningSampleIndex = AlignedWriteCursor / BytesPerSample;
+      win32_state->SoundIsValid = 1;
+    }
+
+    win32_state->ByteToLock = (win32_state->sound_output.RunningSampleIndex * BytesPerSample) % win32_state->sound_output.SecondaryBufferSize;
+    TargetCursor = (AlignedPlayCursor + win32_state->sound_output.SafetyBytes) % win32_state->sound_output.SecondaryBufferSize;
+
+    if (win32_state->ByteToLock > TargetCursor)
+    {
+      win32_state->BytesToWrite = (win32_state->sound_output.SecondaryBufferSize - win32_state->ByteToLock) + TargetCursor;
+    }
+    else
+    {
+      win32_state->BytesToWrite = TargetCursor - win32_state->ByteToLock;
+    }
+
+    win32_state->BytesToWrite = (win32_state->BytesToWrite / BytesPerSample) * BytesPerSample;
+
+    if (win32_state->BytesToWrite > 0)
+    {
+      /* Set platform sound samples count */
+      win32_state->platform_state.sound.samples_count = win32_state->BytesToWrite / BytesPerSample;
+    }
+  }
+}
+
+VAST_API void win32_direct_sound_buffer_fill(win32_vast_state *win32_state)
 {
   void *Region1 = 0;
   u32 Region1Size = 0;
@@ -1747,18 +1799,18 @@ VAST_API void win32_direct_sound_buffer_fill(win32_vast_state *win32_state, u32 
   u32 Region2Size = 0;
   i32 LockResult;
 
-  if (!win32_state->GlobalSecondaryBuffer || BytesToWrite == 0)
+  if (!win32_state->GlobalSecondaryBuffer || win32_state->BytesToWrite == 0)
   {
     return;
   }
 
-  LockResult = win32_state->GlobalSecondaryBuffer->lpVtbl->Lock(win32_state->GlobalSecondaryBuffer, ByteToLock, BytesToWrite, &Region1, &Region1Size, &Region2, &Region2Size, 0);
+  LockResult = win32_state->GlobalSecondaryBuffer->lpVtbl->Lock(win32_state->GlobalSecondaryBuffer, win32_state->ByteToLock, win32_state->BytesToWrite, &Region1, &Region1Size, &Region2, &Region2Size, 0);
 
   if (LockResult == (i32)DSERR_BUFFERLOST)
   {
     win32_state->GlobalSecondaryBuffer->lpVtbl->Restore(win32_state->GlobalSecondaryBuffer);
     win32_direct_sound_buffer_clear(win32_state);
-    LockResult = win32_state->GlobalSecondaryBuffer->lpVtbl->Lock(win32_state->GlobalSecondaryBuffer, ByteToLock, BytesToWrite, &Region1, &Region1Size, &Region2, &Region2Size, 0);
+    LockResult = win32_state->GlobalSecondaryBuffer->lpVtbl->Lock(win32_state->GlobalSecondaryBuffer, win32_state->ByteToLock, win32_state->BytesToWrite, &Region1, &Region1Size, &Region2, &Region2Size, 0);
   }
 
   if (DS_SUCCEEDED(LockResult))
@@ -2215,7 +2267,7 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
   state.platform_state.window.clear_color_b = 0.1f;
 
   /* Platform Memory Setup */
-  state.platform_state.memory.size = 1024 * 1024 * 32; /* 32 MB */
+  state.platform_state.memory.size = 1024 * 1024 * 16; /* 16 MB */
   state.platform_state.memory.data = VirtualAlloc(0, state.platform_state.memory.size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
 
   if (!state.platform_state.memory.data)
@@ -2562,59 +2614,15 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
       /* Main Application Logic     */
       /******************************/
       {
-        u32 PlayCursor = 0;
-        u32 WriteCursor = 0;
-        u32 ByteToLock = 0;
-        u32 BytesToWrite = 0;
-
+        state.PlayCursor = 0;
+        state.WriteCursor = 0;
+        state.ByteToLock = 0;
+        state.BytesToWrite = 0;
         state.platform_state.sound.samples_count = 0;
 
         if (state.platform_state.sound.active)
         {
-          i32 PosResult = state.GlobalSecondaryBuffer->lpVtbl->GetCurrentPosition(state.GlobalSecondaryBuffer, &PlayCursor, &WriteCursor);
-
-          if (PosResult == (i32)DSERR_BUFFERLOST)
-          {
-            state.GlobalSecondaryBuffer->lpVtbl->Restore(state.GlobalSecondaryBuffer);
-            win32_direct_sound_buffer_clear(&state);
-
-            state.SoundIsValid = 0;
-            PosResult = state.GlobalSecondaryBuffer->lpVtbl->GetCurrentPosition(state.GlobalSecondaryBuffer, &PlayCursor, &WriteCursor);
-          }
-
-          if (DS_SUCCEEDED(PosResult))
-          {
-            u32 BytesPerSample = (u32)state.sound_output.BytesPerSample;
-            u32 AlignedPlayCursor = (PlayCursor / BytesPerSample) * BytesPerSample;
-            u32 AlignedWriteCursor = (WriteCursor / BytesPerSample) * BytesPerSample;
-            u32 TargetCursor;
-
-            if (!state.SoundIsValid)
-            {
-              state.sound_output.RunningSampleIndex = AlignedWriteCursor / BytesPerSample;
-              state.SoundIsValid = 1;
-            }
-
-            ByteToLock = (state.sound_output.RunningSampleIndex * BytesPerSample) % state.sound_output.SecondaryBufferSize;
-            TargetCursor = (AlignedPlayCursor + state.sound_output.SafetyBytes) % state.sound_output.SecondaryBufferSize;
-
-            if (ByteToLock > TargetCursor)
-            {
-              BytesToWrite = (state.sound_output.SecondaryBufferSize - ByteToLock) + TargetCursor;
-            }
-            else
-            {
-              BytesToWrite = TargetCursor - ByteToLock;
-            }
-
-            BytesToWrite = (BytesToWrite / BytesPerSample) * BytesPerSample;
-
-            if (BytesToWrite > 0)
-            {
-              /* Set platform sound samples count */
-              state.platform_state.sound.samples_count = BytesToWrite / BytesPerSample;
-            }
-          }
+          win32_direct_sound_buffer_prepare(&state);
         }
 
         /******************************/
@@ -2624,7 +2632,7 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
 
         if (state.platform_state.sound.active)
         {
-          win32_direct_sound_buffer_fill(&state, ByteToLock, BytesToWrite);
+          win32_direct_sound_buffer_fill(&state);
         }
       }
 
