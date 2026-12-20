@@ -15,23 +15,23 @@
  * # [SECTION] Shader Structs
  * #############################################################################
  */
-typedef struct shader_header
+typedef struct vast_shader_header
 {
     u32 created;
     u32 program;
     u8 had_failure;
 
-} shader_header;
+} vast_shader_header;
 
 typedef struct vast_shader_noisemap
 {
-    shader_header header;
+    vast_shader_header header;
 
 } vast_shader_noisemap;
 
 typedef struct vast_shader_tile_heightmap
 {
-    shader_header header;
+    vast_shader_header header;
 
     i32 loc_tile_offset;
     i32 loc_tile_size;
@@ -44,7 +44,7 @@ typedef struct vast_shader_tile_heightmap
 
 typedef struct vast_shader_tile_normalmap
 {
-    shader_header header;
+    vast_shader_header header;
 
     i32 loc_tile_offset;
     i32 loc_tile_size;
@@ -57,7 +57,7 @@ typedef struct vast_shader_tile_normalmap
 
 typedef struct vast_shader_tile_final
 {
-    shader_header header;
+    vast_shader_header header;
 
     i32 loc_tile_offset;
     i32 loc_view_projection;
@@ -82,7 +82,7 @@ typedef struct vast_shader_tile_final
 
 typedef struct vast_shader_water
 {
-    shader_header header;
+    vast_shader_header header;
 
     i32 loc_tile_offset;
     i32 loc_view_projection;
@@ -105,7 +105,7 @@ typedef struct vast_shader_water
 
 typedef struct vast_shader_sky
 {
-    shader_header header;
+    vast_shader_header header;
 
     i32 loc_iResolution;
     i32 loc_iTime;
@@ -120,7 +120,7 @@ typedef struct vast_shader_sky
 
 typedef struct vast_shader_post_processing
 {
-    shader_header header;
+    vast_shader_header header;
 
     i32 loc_scene_texture;
     i32 loc_iResolution;
@@ -129,15 +129,15 @@ typedef struct vast_shader_post_processing
 
 } vast_shader_post_processing;
 
-typedef struct vast_ui_shader
+typedef struct vast_shader_ui
 {
-    shader_header header;
+    vast_shader_header header;
 
     i32 loc_iResolution;
     i32 loc_iTime;
     i32 loc_texture_font;
 
-} vast_ui_shader;
+} vast_shader_ui;
 
 /* #############################################################################
  * # [SECTION] State Single source of truth
@@ -175,7 +175,7 @@ typedef struct vast_state
     vast_shader_water water_shader;
     vast_shader_sky sky_shader;
     vast_shader_post_processing post_processing_shader;
-    vast_ui_shader ui_shader;
+    vast_shader_ui ui_shader;
 
     /* Camera */
     vast_camera camera;
@@ -375,7 +375,7 @@ VAST_API i32 vast_opengl_shader_create(
 
 VAST_API u32 opengl_shader_load(
     vast_platform_state *platform_state,
-    shader_header *shader,
+    vast_shader_header *shader,
     s8 *shader_code_vertex,
     u32 shader_code_vertex_size,
     s8 *shader_code_fragment,
