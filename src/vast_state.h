@@ -205,11 +205,11 @@ typedef struct vast_state
     /* UI information */
     f32 ui_scale;   /* Default 1.0f */
     f32 ui_padding; /* Default 8.0f */
+    u32 ui_font_texture_id;
     u32 ui_font_texture_width;
     u32 ui_font_texture_height;
     f32 ui_font_size;               /* Default 16.0f */
     f32 ui_font_advancement_factor; /* Default 0.55f */
-    u32 ui_texture_id_font;
 
     /* Noisemap Data */
     u32 texture_id_noisemap;
