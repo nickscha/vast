@@ -35,6 +35,8 @@ VAST_API void vast_sky_shader_load(vast_platform_state *platform_state, vast_sta
         state->sky_shader.loc_camera_basis = gl->glGetUniformLocation(state->sky_shader.header.program, "cameraBasis");
         state->sky_shader.loc_sun_dir = gl->glGetUniformLocation(state->sky_shader.header.program, "sunDir");
         state->sky_shader.loc_noisemap = gl->glGetUniformLocation(state->sky_shader.header.program, "u_noisemap");
+        state->sky_shader.loc_wind_data = gl->glGetUniformLocation(state->sky_shader.header.program, "u_wind_data");
+        state->sky_shader.loc_cloud_height = gl->glGetUniformLocation(state->sky_shader.header.program, "u_cloud_height");
     }
     else
     {
@@ -91,6 +93,8 @@ VAST_API void vast_sky_render(vast_platform_state *platform_state, vast_state *s
     gl->glUniform3f(state->sky_shader.loc_sun_dir, state->sun_direction.x, state->sun_direction.y, state->sun_direction.z);
     gl->glUniform3f(state->sky_shader.loc_camera, state->camera.position.x, state->camera.position.y, state->camera.position.z);
     gl->glUniformMatrix3fv(state->sky_shader.loc_camera_basis, 1, GL_FALSE, camera_basis);
+    gl->glUniform4f(state->sky_shader.loc_wind_data, state->wind_direction.x, state->wind_direction.y, state->wind_direction.z, state->wind_speed);
+    gl->glUniform1f(state->sky_shader.loc_cloud_height, state->cloud_height);
     gl->glUniform1i(state->sky_shader.loc_noisemap, 0);
 
     gl->glActiveTexture(GL_TEXTURE0);

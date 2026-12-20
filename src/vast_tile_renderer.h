@@ -453,6 +453,8 @@ VAST_API void vast_tile_shader_final_load(vast_platform_state *platform_state, v
         state->tiles_shader.loc_sun_dir = gl->glGetUniformLocation(state->tiles_shader.header.program, "sunDir");
         state->tiles_shader.loc_camera = gl->glGetUniformLocation(state->tiles_shader.header.program, "iCamera");
         state->tiles_shader.loc_camera_view_dir = gl->glGetUniformLocation(state->tiles_shader.header.program, "iViewDir");
+        state->tiles_shader.loc_wind_data = gl->glGetUniformLocation(state->tiles_shader.header.program, "u_wind_data");
+        state->tiles_shader.loc_cloud_height = gl->glGetUniformLocation(state->tiles_shader.header.program, "u_cloud_height");
     }
     else
     {
@@ -488,6 +490,8 @@ VAST_API void vast_tile_shader_water_load(vast_platform_state *platform_state, v
         state->water_shader.loc_camera = gl->glGetUniformLocation(state->water_shader.header.program, "iCamera");
         state->water_shader.loc_texture_size = gl->glGetUniformLocation(state->water_shader.header.program, "u_texture_size");
         state->water_shader.loc_lod = gl->glGetUniformLocation(state->water_shader.header.program, "u_lod");
+        state->water_shader.loc_wind_data = gl->glGetUniformLocation(state->water_shader.header.program, "u_wind_data");
+        state->water_shader.loc_cloud_height = gl->glGetUniformLocation(state->water_shader.header.program, "u_cloud_height");
     }
     else
     {
@@ -1165,6 +1169,8 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         gl->glUniform3f(state->tiles_shader.loc_camera_view_dir, state->camera.forward.x, state->camera.forward.y, state->camera.forward.z);
         gl->glUniform3f(state->tiles_shader.loc_sun_dir, state->sun_direction.x, state->sun_direction.y, state->sun_direction.z);
         gl->glUniform1i(state->tiles_shader.loc_visualization_mode, (i32)state->tile_visualization_mode);
+        gl->glUniform4f(state->tiles_shader.loc_wind_data, state->wind_direction.x, state->wind_direction.y, state->wind_direction.z, state->wind_speed);
+        gl->glUniform1f(state->tiles_shader.loc_cloud_height, state->cloud_height);
 
         gl->glUniform1f(state->tiles_shader.loc_tile_size, state->tiles.world_size);
         gl->glUniform1i(state->tiles_shader.loc_heightmap, 0);
@@ -1282,6 +1288,8 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             gl->glUniform1f(state->water_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);
             gl->glUniform3f(state->water_shader.loc_sun_dir, state->sun_direction.x, state->sun_direction.y, state->sun_direction.z);
             gl->glUniform3f(state->water_shader.loc_camera, state->camera.position.x, state->camera.position.y, state->camera.position.z);
+            gl->glUniform4f(state->water_shader.loc_wind_data, state->wind_direction.x, state->wind_direction.y, state->wind_direction.z, state->wind_speed);
+            gl->glUniform1f(state->water_shader.loc_cloud_height, state->cloud_height);
             gl->glUniform1i(state->water_shader.loc_heightmap, 0);
             gl->glUniform1i(state->water_shader.loc_noisemap, 1);
 

@@ -75,6 +75,8 @@ typedef struct vast_shader_tile_final
     i32 loc_tile_size;
     i32 loc_grid_res;
     i32 loc_visualization_mode;
+    i32 loc_wind_data;
+    i32 loc_cloud_height;
 
 } vast_shader_tile_final;
 
@@ -96,6 +98,8 @@ typedef struct vast_shader_water
     i32 loc_camera;
     i32 loc_texture_size;
     i32 loc_lod;
+    i32 loc_wind_data;
+    i32 loc_cloud_height;
 
 } vast_shader_water;
 
@@ -109,6 +113,8 @@ typedef struct vast_shader_sky
     i32 loc_camera_basis;
     i32 loc_sun_dir;
     i32 loc_noisemap;
+    i32 loc_wind_data;
+    i32 loc_cloud_height;
 
 } vast_shader_sky;
 

@@ -10,15 +10,13 @@ uniform sampler2DArray u_heightmap;
 uniform sampler2D      u_noisemap; // tileable noise texture: R=macro, G=coarse, B=fine, A=micro
 uniform float          u_water_level;
 uniform float          u_texture_size;
+uniform vec4           u_wind_data; // x,y,z = wind direction, w = wind_speed
+uniform float          u_cloud_height;
 uniform float          iTime;
 uniform vec3           sunDir;
 uniform vec3           iCamera;
 
 out vec4 FragColor;
-
-const vec3  wind_dir    = vec3(1.0, 0.0, 1.0);
-const float wind_speed  = 30.0;
-const float cloudHeight = 1200.0;
 
 float sampleSmoothHeight(sampler2DArray tex, vec2 uv, float layer, float texSize)
 {
@@ -83,11 +81,11 @@ float getCloudShadow(vec3 pos, vec3 sun_dir, float time)
     if (sun_dir.y < 0.15) return 1.0;
 
     float safeSunY = max(sun_dir.y, 0.05);
-    float t = (cloudHeight - pos.y) / safeSunY;
+    float t = (u_cloud_height - pos.y) / safeSunY;
     if (t < 0.0) return 1.0;
 
-    vec2 windDir2D  = normalize(wind_dir.xz);
-    vec2 windOffset = windDir2D * time * wind_speed;
+    vec2 windDir2D  = normalize(u_wind_data.xz);
+    vec2 windOffset = windDir2D * time * u_wind_data.w;
 
     vec3 cloudPos = pos + sun_dir * t;
     vec2 uv       = (cloudPos.xz + windOffset) * 0.0003;

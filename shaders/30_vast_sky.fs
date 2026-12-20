@@ -10,10 +10,8 @@ uniform vec3      cameraPos;
 uniform mat3      cameraBasis; /* right, up, forward */
 uniform vec3      sunDir;
 uniform sampler2D u_noisemap; // tileable noise texture: R=macro, G=coarse, B=fine, A=micro
-
-const vec3  wind_dir    = vec3(1.0, 0.0, 1.0);   
-const float wind_speed  = 30.0;
-const float cloudHeight = 1200.0;
+uniform vec4      u_wind_data; // x,y,z = wind direction, w = wind_speed
+uniform float     u_cloud_height;
 
 float hash3D(vec3 p) 
 {
@@ -32,11 +30,11 @@ vec4 getClouds(vec3 ro, vec3 rd)
     float dayVisibility = smoothstep(-0.1, 0.2, sunDir.y);
     if (dayVisibility <= 0.001) return vec4(0.0);
 
-    float t = (cloudHeight - ro.y) / rd.y;
+    float t = (u_cloud_height - ro.y) / rd.y;
     if (t < 0.0) return vec4(0.0);
 
-    vec2 windDir2D = normalize(wind_dir.xz);
-    vec2 windOffset = windDir2D * iTime * wind_speed;
+    vec2 windDir2D = normalize(u_wind_data.xz);
+    vec2 windOffset = windDir2D * iTime * u_wind_data.w;
 
     vec3 cloudPos = ro + rd * t;
     vec2 uv = (cloudPos.xz + windOffset) * 0.0003;
