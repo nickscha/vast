@@ -98,6 +98,9 @@ VAST_API u8 vast_asset_load(vast_platform_state *platform_state, vast_platform_m
 {
     vast_platform_api *api = &platform_state->api;
 
+    asset->loaded = 0;
+    asset->size = 0;
+
     if (!api->io_file_size(asset->path, &asset->size) || asset->size < 1)
     {
         api->io_print("[asset] ");
@@ -115,6 +118,8 @@ VAST_API u8 vast_asset_load(vast_platform_state *platform_state, vast_platform_m
         api->io_print(asset->path);
         api->io_print(": Cannot allocate memory for file data!\n");
 
+        asset->size = 0;
+
         return 0;
     }
 
@@ -123,6 +128,9 @@ VAST_API u8 vast_asset_load(vast_platform_state *platform_state, vast_platform_m
         api->io_print("[asset] ");
         api->io_print(asset->path);
         api->io_print(": Cannot read file into memory!\n");
+
+        asset->data = VAST_NULL;
+        asset->size = 0;
 
         return 0;
     }
