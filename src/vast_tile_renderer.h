@@ -353,8 +353,8 @@ VAST_API void vast_tile_shader_heightmap_load(vast_platform_state *platform_stat
 {
     vast_opengl_api *gl = &platform_state->graphics.opengl;
 
-    vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
-    vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_HEIGHTMAP);
+    vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_permanent, VAST_ASSET_ID_SHADER_VERT_BASE);
+    vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_permanent, VAST_ASSET_ID_SHADER_FRAG_HEIGHTMAP);
 
     if (!asset_vertex.data || !asset_fragment.data)
     {
@@ -380,8 +380,8 @@ VAST_API void vast_tile_shader_normalmap_load(vast_platform_state *platform_stat
 {
     vast_opengl_api *gl = &platform_state->graphics.opengl;
 
-    vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_BASE);
-    vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_NORMALMAP);
+    vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_permanent, VAST_ASSET_ID_SHADER_VERT_BASE);
+    vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_permanent, VAST_ASSET_ID_SHADER_FRAG_NORMALMAP);
 
     if (!asset_vertex.data || !asset_fragment.data)
     {
@@ -407,8 +407,8 @@ VAST_API void vast_tile_shader_final_load(vast_platform_state *platform_state, v
 {
     vast_opengl_api *gl = &platform_state->graphics.opengl;
 
-    vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_VERT_TILE_RENDER);
-    vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_TILE_RENDER);
+    vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_permanent, VAST_ASSET_ID_SHADER_VERT_TILE_RENDER);
+    vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_permanent, VAST_ASSET_ID_SHADER_FRAG_TILE_RENDER);
 
     if (!asset_vertex.data || !asset_fragment.data)
     {
@@ -810,9 +810,9 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
             VAST_PROFILER_BEGIN(tile_shader_hot_reload);
             {
-                vast_asset asset_height = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_HEIGHTMAP);
-                vast_asset asset_normal = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_NORMALMAP);
-                vast_asset asset_tile = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_SHADER_FRAG_TILE_RENDER);
+                vast_asset asset_height = vast_asset_get(platform_state, &state->memory_region_permanent, VAST_ASSET_ID_SHADER_FRAG_HEIGHTMAP);
+                vast_asset asset_normal = vast_asset_get(platform_state, &state->memory_region_permanent, VAST_ASSET_ID_SHADER_FRAG_NORMALMAP);
+                vast_asset asset_tile = vast_asset_get(platform_state, &state->memory_region_permanent, VAST_ASSET_ID_SHADER_FRAG_TILE_RENDER);
 
                 if (asset_height.changed)
                 {
