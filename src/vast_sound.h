@@ -6,6 +6,7 @@
  * #############################################################################
  */
 #include "vast_types.h"      /* Basic types (u8, u32, ...)    */
+#include "vast_profiler.h"   /* Profiler Metrics              */
 #include "vast_math_basic.h" /* General math functions        */
 #include "vast.h"            /* Platform State                */
 #include "vast_state.h"      /* Vast State                    */
@@ -88,6 +89,8 @@ VAST_API VAST_INLINE void vast_sound_play(vast_platform_state *platform_state, v
 
         f32 step = 2.0f * VAST_PI * (f32)tone_hz / (f32)sound->samples_per_second;
 
+        VAST_PROFILER_BEGIN(sound_play);
+
         for (sample_index = 0; sample_index < sound->samples_count; ++sample_index)
         {
             i16 SampleValue = (i16)(vast_sinf(tone_sine) * (f32)tone_volume);
@@ -106,6 +109,8 @@ VAST_API VAST_INLINE void vast_sound_play(vast_platform_state *platform_state, v
                 tone_sine += VAST_PI2;
             }
         }
+
+        VAST_PROFILER_END(sound_play);
     }
 }
 
