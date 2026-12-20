@@ -1,6 +1,7 @@
 #define VAST_APPLICATION
 #include "vast.h"
 #include "vast_state.h"
+#include "vast_sound.h"
 
 #include "vast_tile_renderer.h"
 #include "vast_sky_renderer.h"
@@ -321,42 +322,6 @@ VAST_API VAST_INLINE void vast_scene(vast_platform_state *platform_state, vast_s
     }
 }
 
-VAST_API void vast_play_sound(vast_platform_state *platform_state)
-{
-    vast_platform_sound *sound = &platform_state->sound;
-
-    if (sound->active)
-    {
-        static i32 tone_hz = 256;
-        static i16 tone_volume = 3000;
-        static f32 tone_sine = 0.0f;
-
-        i16 *sample_out = sound->samples;
-        u32 sample_index;
-
-        f32 step = 2.0f * VAST_PI * (f32)tone_hz / (f32)sound->samples_per_second;
-
-        for (sample_index = 0; sample_index < sound->samples_count; ++sample_index)
-        {
-            i16 SampleValue = (i16)(vast_sinf(tone_sine) * (f32)tone_volume);
-
-            *sample_out++ = SampleValue;
-            *sample_out++ = SampleValue;
-
-            tone_sine += step;
-
-            if (tone_sine >= VAST_PI2)
-            {
-                tone_sine -= VAST_PI2;
-            }
-            else if (tone_sine < 0.0f)
-            {
-                tone_sine += VAST_PI2;
-            }
-        }
-    }
-}
-
 void vast_update(vast_platform_state *platform_state)
 {
     vast_state *state = (vast_state *)platform_state->memory.data;
@@ -452,6 +417,6 @@ void vast_update(vast_platform_state *platform_state)
         window->window_mode_changed = 1;
     }
 
-    vast_play_sound(platform_state);
+    vast_sound_play(platform_state, state);
     vast_scene(platform_state, state);
 }
