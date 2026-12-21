@@ -20,7 +20,7 @@
 #define VAST_TILES_TOTAL (VAST_TILES_PER_SIDE * VAST_TILES_PER_SIDE)
 
 #ifndef VAST_TILES_MAX_LOD_LEVELS
-#define VAST_TILES_MAX_LOD_LEVELS 8
+#define VAST_TILES_MAX_LOD_LEVELS 6
 #endif /* VAST_TILES_MAX_LOD_LEVELS */
 
 /* #############################################################################

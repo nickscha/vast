@@ -120,70 +120,6 @@ VAST_API VAST_INLINE u32 vast_ui_color_lerp(u32 rgba_a, u32 rgba_b, f32 t)
     return (a << 24) | (b << 16) | (g << 8) | r;
 }
 
-VAST_API void vast_ui_window_profiler(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
-{
-    static f32 prof_win_w = 610.0f;
-    static f32 prof_win_h = 300.0f;
-    static f32 prof_win_x = 0.0f;
-
-    f32 prof_win_y = (f32)platform_state->window.height - (prof_win_h + prof_win_x);
-
-    vast_ui_result prof_header = vast_ui_drag_header(ui_ctx, 10, &prof_win_x, &prof_win_y, prof_win_w, prof_win_h, ui_ctx->font_size);
-    vast_ui_result prof_panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(prof_win_x, prof_win_y, prof_win_w, prof_win_h));
-
-    vast_ui_push_rect(ui_ctx, prof_panel, VAST_UI_COLOR_PANEL);
-    vast_ui_push_rect(ui_ctx, prof_header, VAST_UI_COLOR_PANEL_LIGHT);
-    vast_ui_push_text(ui_ctx, "Profiler Metrics (milliseconds)", prof_header.rect, VAST_UI_COLOR_TEXT);
-
-    (void)state;
-
-    /* Space past header */
-    ui_ctx->cursor_y += ui_ctx->font_size;
-
-    if (vast_profiler_entries_count > 0)
-    {
-        u32 i;
-
-        for (i = 0; i < vast_profiler_entries_count; ++i)
-        {
-            vast_profiler_entry entry = vast_profiler_entries[i];
-            static s8 prof_buf[256];
-            vast_sb sb = {0};
-            sb.buffer = prof_buf;
-            sb.size = sizeof(prof_buf);
-            sb.length = 0;
-
-            if (i == 0)
-            {
-                vast_sb_s8_pad(&sb, "Name", 24, ' ', VAST_SB_PAD_RIGHT);
-                vast_sb_s8_pad(&sb, "last", 9, ' ', VAST_SB_PAD_LEFT);
-                vast_sb_s8_pad(&sb, "min", 9, ' ', VAST_SB_PAD_LEFT);
-                vast_sb_s8_pad(&sb, "max", 9, ' ', VAST_SB_PAD_LEFT);
-                vast_sb_s8_pad(&sb, "avg", 9, ' ', VAST_SB_PAD_LEFT);
-                vast_sb_s8_pad(&sb, "cnt", 7, ' ', VAST_SB_PAD_LEFT);
-                vast_sb_s8(&sb, "\0");
-                vast_ui_label(ui_ctx, prof_buf, VAST_UI_COLOR_TEXT_LIGHT);
-                sb.length = 0;
-            }
-
-            vast_sb_s8_pad(&sb, entry.name, 24, ' ', VAST_SB_PAD_RIGHT);
-            vast_sb_f64_pad(&sb, entry.time_ms_last, 4, 9, ' ', VAST_SB_PAD_LEFT);
-            vast_sb_f64_pad(&sb, entry.time_ms_min, 4, 9, ' ', VAST_SB_PAD_LEFT);
-            vast_sb_f64_pad(&sb, entry.time_ms_max, 4, 9, ' ', VAST_SB_PAD_LEFT);
-            vast_sb_f64_pad(&sb, entry.counter > 0 ? (entry.time_ms_total / (f64)entry.counter) : 0.0, 4, 9, ' ', VAST_SB_PAD_LEFT);
-            vast_sb_i32_pad(&sb, (i32)entry.counter, 7, ' ', VAST_SB_PAD_LEFT);
-            vast_sb_s8(&sb, "\0");
-            vast_ui_label(ui_ctx, prof_buf, vast_ui_profiler_color(entry.time_ms_last));
-        }
-    }
-    else
-    {
-        vast_ui_label(ui_ctx, "No profiler entries found.", VAST_UI_COLOR_TEXT);
-    }
-
-    vast_ui_panel_end(ui_ctx);
-}
-
 VAST_API void vast_ui_window_camera(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
 {
     static f32 cam_win_w = 310.0f;
@@ -431,6 +367,65 @@ VAST_API void vast_ui_button_render_toogle(
     }
 }
 
+VAST_API void vast_ui_window_profiler(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
+{
+    f32 prof_win_w = 548.0f;
+    f32 prof_win_h = 280.0f;
+    f32 prof_win_x = (f32)platform_state->window.width - prof_win_w;
+    f32 prof_win_y = 0.0f;
+
+    vast_ui_result prof_panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(prof_win_x, prof_win_y, prof_win_w, prof_win_h));
+
+    vast_ui_push_rect(ui_ctx, prof_panel, VAST_UI_COLOR_PANEL);
+    vast_ui_push_text(ui_ctx, "Profiler Metrics (milliseconds)", prof_panel.rect, VAST_UI_COLOR_TEXT);
+
+    (void)state;
+
+    /* Space past header */
+    ui_ctx->cursor_y += ui_ctx->font_size;
+
+    if (vast_profiler_entries_count > 0)
+    {
+        u32 i;
+
+        for (i = 0; i < vast_profiler_entries_count; ++i)
+        {
+            vast_profiler_entry entry = vast_profiler_entries[i];
+            static s8 prof_buf[256];
+            vast_sb sb = {0};
+            sb.buffer = prof_buf;
+            sb.size = sizeof(prof_buf);
+            sb.length = 0;
+
+            if (i == 0)
+            {
+                vast_sb_s8_pad(&sb, "Name", 22, ' ', VAST_SB_PAD_RIGHT);
+                vast_sb_s8_pad(&sb, "last", 9, ' ', VAST_SB_PAD_LEFT);
+                vast_sb_s8_pad(&sb, "min", 8, ' ', VAST_SB_PAD_LEFT);
+                vast_sb_s8_pad(&sb, "max", 8, ' ', VAST_SB_PAD_LEFT);
+                vast_sb_s8_pad(&sb, "avg", 8, ' ', VAST_SB_PAD_LEFT);
+                vast_sb_s8_pad(&sb, "cnt", 6, ' ', VAST_SB_PAD_LEFT);
+                vast_ui_label(ui_ctx, prof_buf, VAST_UI_COLOR_TEXT_LIGHT);
+                sb.length = 0;
+            }
+
+            vast_sb_s8_pad(&sb, entry.name, 22, ' ', VAST_SB_PAD_RIGHT);
+            vast_sb_f64_pad(&sb, entry.time_ms_last, 4, 9, ' ', VAST_SB_PAD_LEFT);
+            vast_sb_f64_pad(&sb, entry.time_ms_min, 3, 8, ' ', VAST_SB_PAD_LEFT);
+            vast_sb_f64_pad(&sb, entry.time_ms_max, 3, 8, ' ', VAST_SB_PAD_LEFT);
+            vast_sb_f64_pad(&sb, entry.counter > 0 ? (entry.time_ms_total / (f64)entry.counter) : 0.0, 3, 8, ' ', VAST_SB_PAD_LEFT);
+            vast_sb_i32_pad(&sb, (i32)entry.counter, 6, ' ', VAST_SB_PAD_LEFT);
+            vast_ui_label(ui_ctx, prof_buf, vast_ui_profiler_color(entry.time_ms_last));
+        }
+    }
+    else
+    {
+        vast_ui_label(ui_ctx, "No profiler entries found.", VAST_UI_COLOR_TEXT);
+    }
+
+    vast_ui_panel_end(ui_ctx);
+}
+
 VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
 {
     static s8 buffer[128];
@@ -439,7 +434,7 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     f32 panel_x = 0.0f;
     f32 panel_y = 0.0f;
     f32 panel_w = 250.0f;
-    f32 panel_h = 440.0f;
+    f32 panel_h = 400.0f;
 
     u32 col_1_w = 16;
     i32 fdec = 4;
@@ -623,6 +618,8 @@ VAST_API void vast_ui_window_toolbar(vast_platform_state *platform_state, vast_s
     f32 toolbar_height = ui_ctx->font_size;
     f32 padding_last = ui_ctx->padding;
 
+    vast_ui_rect last_rect = {0};
+
     vast_ui_result toolbar = {0};
     toolbar.rect = vast_ui_rect_init(toolbar_x, toolbar_y, toolbar_width, toolbar_height);
 
@@ -646,6 +643,8 @@ VAST_API void vast_ui_window_toolbar(vast_platform_state *platform_state, vast_s
             vast_ui_result btn = vast_ui_button(ui_ctx, 99, vast_ui_rect_init(0, (f32)platform_state->window.height - ui_ctx->font_size, (f32)(sb.length + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor, ui_ctx->font_size));
 
             u32 btn_color;
+
+            last_rect = btn.rect;
 
             if (state->ui_panel_enabled_rendering)
             {
@@ -673,6 +672,48 @@ VAST_API void vast_ui_window_toolbar(vast_platform_state *platform_state, vast_s
 
             vast_ui_push_rect(ui_ctx, btn, btn_color);
             vast_ui_push_text(ui_ctx, sb.buffer, btn.rect, VAST_UI_COLOR_TEXT);
+
+            sb.length = 0;
+        }
+
+        vast_sb_s8(&sb, " Profiler");
+
+        /* Profiler Panel button */
+        {
+            vast_ui_result btn = vast_ui_button(ui_ctx, 202, vast_ui_rect_init(last_rect.w, (f32)platform_state->window.height - ui_ctx->font_size, (f32)(sb.length + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor, ui_ctx->font_size));
+
+            u32 btn_color;
+
+            last_rect = btn.rect;
+
+            if (state->ui_panel_enabled_profiler)
+            {
+                btn_color = VAST_UI_COLOR_ACTIVE;
+            }
+            else
+            {
+                f32 pulse = 0.5f + 0.5f * vast_sinf((f32)platform_state->timing.time_elapsed * 2.5f);
+                btn_color = vast_ui_color_lerp(0xFF7A3B1E, 0xFFB86B2B, pulse);
+            }
+
+            if (btn.state & VAST_UI_STATE_HOVER)
+            {
+                vast_ui_rect hover_text = btn.rect;
+                hover_text.y -= ui_ctx->font_size;
+                vast_ui_push_text(ui_ctx, "(2) click to show/hide profiler panel", hover_text, VAST_UI_COLOR_TEXT);
+
+                btn_color = vast_ui_color_darken(btn_color, 0.8f);
+            }
+
+            if (btn.state & VAST_UI_STATE_PRESSED)
+            {
+                state->ui_panel_enabled_profiler = !state->ui_panel_enabled_profiler;
+            }
+
+            vast_ui_push_rect(ui_ctx, btn, btn_color);
+            vast_ui_push_text(ui_ctx, sb.buffer, btn.rect, VAST_UI_COLOR_TEXT);
+
+            sb.length = 0;
         }
     }
 
@@ -775,10 +816,23 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
         ui_initialized = 1;
     }
 
+    /* Check Key Presses */
+    {
+        vast_platform_input_keyboard *keyboard = &platform_state->input.keyboard;
+
+        if (keyboard->keys_is_down[VAST_KEYBOARD_KEY_1] && !keyboard->keys_was_down[VAST_KEYBOARD_KEY_1])
+        {
+            state->ui_panel_enabled_rendering = !state->ui_panel_enabled_rendering;
+        }
+
+        if (keyboard->keys_is_down[VAST_KEYBOARD_KEY_2] && !keyboard->keys_was_down[VAST_KEYBOARD_KEY_2])
+        {
+            state->ui_panel_enabled_profiler = !state->ui_panel_enabled_profiler;
+        }
+    }
+
     /* Update */
     {
-        VAST_PROFILER_BEGIN(font_update);
-
         vast_ui_begin(
             &ui_ctx,
             platform_state->window.width, platform_state->window.height,
@@ -788,17 +842,13 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
             state->ui_scale, state->ui_padding,
             state->ui_font_size, state->ui_font_advancement_factor);
 
-        VAST_PROFILER_END(font_update);
-
-        /*
-        vast_ui_window_profiler(platform_state, state, &ui_ctx);
-        vast_ui_window_camera(platform_state, state, &ui_ctx);
-        vast_ui_window_memory(platform_state, state, &ui_ctx);
-        vast_ui_window_tile(platform_state, state, &ui_ctx);
-        */
-        (void)vast_ui_window_profiler;
         (void)vast_ui_window_camera;
         (void)vast_ui_window_tile;
+
+        if (state->ui_panel_enabled_profiler)
+        {
+            vast_ui_window_profiler(platform_state, state, &ui_ctx);
+        }
 
         if (state->ui_panel_enabled_rendering)
         {
