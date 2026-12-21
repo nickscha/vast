@@ -77,6 +77,7 @@ typedef struct vast_shader_tile_final
     i32 loc_visualization_mode;
     i32 loc_wind_data;
     i32 loc_cloud_height;
+    i32 loc_water_height;
 
 } vast_shader_tile_final;
 

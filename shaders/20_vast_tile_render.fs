@@ -13,6 +13,7 @@ uniform float          u_grid_res;
 uniform float          u_tile_size;
 uniform vec4           u_wind_data; // x,y,z = wind direction, w = wind_speed
 uniform float          u_cloud_height;
+uniform float          u_water_heigth;
 
 uniform vec3  iResolution;
 uniform vec3  iMouse;
@@ -208,7 +209,7 @@ vec3 getMaterial(float height, float slope, out vec3 outRock, out float outSnowB
     vec2 mat_uv    = v_worldPos.xz / u_tile_size;
     vec4 mat_noise = texture(u_noisemap, mat_uv); // R=macro, G=coarse, B=fine, A=micro
 
-    float sandWeight = 1.0 - smoothstep(-1.0, 1.0, height);
+    float sandWeight = 1.0 - smoothstep(u_water_heigth - 2.0, u_water_heigth + 3.0, height);
     float grassBlend = smoothstep(0.6, 0.8, slope) * (1.0 - sandWeight);
     float frostBlend = smoothstep(220.0, 260.0, height) * (1.0 - sandWeight);
     float snowBlend  = max(smoothstep(120.0, 180.0, height) * smoothstep(0.5, 0.8, slope) * (1.0 - sandWeight), frostBlend);
