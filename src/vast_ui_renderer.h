@@ -34,6 +34,18 @@
  * # [SECTION] UI Renderer
  * #############################################################################
  */
+VAST_API VAST_INLINE void vast_ui_limit_s8(s8 *str, u32 max_length)
+{
+    u32 i = 0;
+
+    while (i < max_length && str[i] != '\0')
+    {
+        i++;
+    }
+
+    str[i] = '\0';
+}
+
 VAST_API VAST_INLINE u32 vast_ui_profiler_color(f64 ms)
 {
     if (ms < 0.1)
@@ -462,9 +474,14 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     sb.length = 0;
 
     /* Renderer */
-    vast_sb_s8(&sb, platform_state->graphics.opengl.gl_renderer);
-    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
-    sb.length = 0;
+    {
+        s8 *renderer = &*platform_state->graphics.opengl.gl_renderer;
+
+        vast_ui_limit_s8(renderer, 23);
+        vast_sb_s8(&sb, renderer);
+        vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+        sb.length = 0;
+    }
 
     /* Spacer */
     ui_ctx->cursor_y += ui_ctx->font_size;
@@ -475,6 +492,45 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     vast_sb_f64_pad(&sb, (f64)platform_state->timing.frame_rate, fdec, fw, ' ', VAST_SB_PAD_LEFT);
     vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
     sb.length = 0;
+
+    /* FPS Target */
+    vast_sb_s8_pad(&sb, "FPS Target", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)platform_state->timing.frame_rate_target, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* FPS Targt Slider */
+    {
+        f32 fps_target = (f32)platform_state->timing.frame_rate_target;
+
+        vast_ui_result slider = vast_ui_slider(
+            ui_ctx,
+            101,
+            vast_ui_rect_init(
+                (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                0.0f,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                ui_ctx->font_size * 0.5f),
+            &fps_target,
+            0.0f,                      /* min */
+            400.0f,                    /* max */
+            10.0f,                     /* step (0.0f for continuous) */
+            VAST_UI_COLOR_PANEL_LIGHT, /* track */
+            VAST_UI_COLOR_TEXT_WARN,   /* fill */
+            VAST_UI_COLOR_TEXT         /* thumb */
+        );
+
+        if (slider.state & VAST_UI_STATE_HOVER)
+        {
+            vast_ui_rect hover_text = slider.rect;
+            hover_text.y -= ui_ctx->font_size * 0.5f * 0.5f;
+            hover_text.x += slider.rect.w + ui_ctx->font_size;
+            vast_ui_push_text(ui_ctx, "<- move to zero for unlimited FPS", hover_text, VAST_UI_COLOR_TEXT);
+        }
+
+        platform_state->timing.frame_rate_target = (u32)fps_target;
+    }
 
     /* Delta Time */
     vast_sb_s8_pad(&sb, "Delta", col_1_w, ' ', VAST_SB_PAD_RIGHT);
@@ -491,14 +547,14 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     sb.length = 0;
 
     /* Window Width */
-    vast_sb_s8_pad(&sb, "Width", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8_pad(&sb, "Win. Width", col_1_w, ' ', VAST_SB_PAD_RIGHT);
     vast_sb_s8(&sb, ": ");
     vast_sb_i32_pad(&sb, (i32)platform_state->window.width, fw, ' ', VAST_SB_PAD_LEFT);
     vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
     sb.length = 0;
 
     /* Window Height */
-    vast_sb_s8_pad(&sb, "Height", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8_pad(&sb, "Win. Height", col_1_w, ' ', VAST_SB_PAD_RIGHT);
     vast_sb_s8(&sb, ": ");
     vast_sb_i32_pad(&sb, (i32)platform_state->window.height, fw, ' ', VAST_SB_PAD_LEFT);
     vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
@@ -515,10 +571,22 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     sb.length = 0;
 
     vast_ui_button_render_toogle(platform_state, state, ui_ctx, 2, "Terrain", &state->rendering_enabled_terrain, state->rendering_draw_calls_terrain, (f32)col_1_w, fw);
-    vast_ui_button_render_toogle(platform_state, state, ui_ctx, 2, "Water", &state->rendering_enabled_water, state->rendering_draw_calls_water, (f32)col_1_w, fw);
-    vast_ui_button_render_toogle(platform_state, state, ui_ctx, 2, "Sky", &state->rendering_enabled_sky, state->rendering_draw_calls_sky, (f32)col_1_w, fw);
-    vast_ui_button_render_toogle(platform_state, state, ui_ctx, 2, "Post", &state->rendering_enabled_post, state->rendering_draw_calls_post, (f32)col_1_w, fw);
-    vast_ui_button_render_toogle(platform_state, state, ui_ctx, 2, "Wireframe", &state->rendering_enabled_wireframe, 0, (f32)col_1_w, fw);
+    vast_ui_button_render_toogle(platform_state, state, ui_ctx, 3, "Water", &state->rendering_enabled_water, state->rendering_draw_calls_water, (f32)col_1_w, fw);
+    vast_ui_button_render_toogle(platform_state, state, ui_ctx, 4, "Sky", &state->rendering_enabled_sky, state->rendering_draw_calls_sky, (f32)col_1_w, fw);
+    vast_ui_button_render_toogle(platform_state, state, ui_ctx, 5, "Post", &state->rendering_enabled_post, state->rendering_draw_calls_post, (f32)col_1_w, fw);
+    vast_ui_button_render_toogle(platform_state, state, ui_ctx, 6, "Wireframe", &state->rendering_enabled_wireframe, 0, (f32)col_1_w, fw);
+
+    if (platform_state->graphics.vsync_available)
+    {
+        u8 vsync_before = platform_state->graphics.vsync_enabled;
+
+        vast_ui_button_render_toogle(platform_state, state, ui_ctx, 7, "VSync", &platform_state->graphics.vsync_enabled, 0, (f32)col_1_w, fw);
+
+        if (platform_state->graphics.vsync_enabled != vsync_before)
+        {
+            platform_state->graphics.vsync_changed = 1;
+        }
+    }
 
     vast_ui_panel_end(ui_ctx);
 }

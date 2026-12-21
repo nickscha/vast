@@ -147,27 +147,34 @@ VAST_API VAST_INLINE vast_ui_rect vast_ui_rect_init(f32 x, f32 y, f32 width, f32
     return result;
 }
 
+#define VAST_UI_AUTO (-999999.0f)
+
 VAST_API VAST_INLINE vast_ui_result vast_ui_internal_process(vast_ui_context *ctx, u32 id, vast_ui_rect rect)
 {
     vast_ui_result res;
     f32 s = ctx->scale;
     f32 pad = ctx->padding * s;
+    u8 auto_x = (rect.x == 0.0f || rect.x == VAST_UI_AUTO) ? 1u : 0u;
+    u8 auto_y = (rect.y == 0.0f || rect.y == VAST_UI_AUTO) ? 1u : 0u;
     u8 is_over;
 
     res.state = VAST_UI_STATE_IDLE;
 
-    /* Auto-layout if x and y are 0 and a panel container is open */
-    if (rect.x == 0.0f && rect.y == 0.0f && ctx->stack_ptr > 0)
+    if (ctx->stack_ptr > 0)
     {
         vast_ui_rect *panel = &ctx->stack[ctx->stack_ptr - 1];
         f32 pad2 = pad * 2.0f;
 
-        res.rect.x = panel->x + pad;
-        res.rect.y = panel->y + ctx->cursor_y + pad;
+        res.rect.x = auto_x ? (panel->x + pad) : (panel->x + rect.x * s);
+        res.rect.y = auto_y ? (panel->y + ctx->cursor_y + pad) : (panel->y + rect.y * s);
         res.rect.w = (rect.w > 0.0f) ? (rect.w * s) : (panel->w - pad2);
         res.rect.h = rect.h * s;
 
-        ctx->cursor_y += res.rect.h + pad;
+        /* Only advance cursor_y when y was auto-laid out (or on a new row) */
+        if (auto_y)
+        {
+            ctx->cursor_y += res.rect.h + pad;
+        }
     }
     else
     {
@@ -386,6 +393,149 @@ VAST_API VAST_INLINE void vast_ui_label(vast_ui_context *ctx, s8 *text, u32 rgba
     }
 
     vast_ui_push_text(ctx, text, rect, rgba_color);
+}
+
+VAST_API VAST_INLINE f32 vast_ui_snap_and_clamp(f32 value, f32 min_val, f32 max_val, f32 step)
+{
+    if (max_val < min_val)
+    {
+        f32 tmp = min_val;
+        min_val = max_val;
+        max_val = tmp;
+    }
+
+    if (step > 0.0f)
+    {
+        f32 offset = (value - min_val) / step;
+        f32 snapped = vast_floorf(offset + 0.5f);
+        value = min_val + snapped * step;
+    }
+
+    if (value < min_val)
+    {
+        value = min_val;
+    }
+    if (value > max_val)
+    {
+        value = max_val;
+    }
+
+    return value;
+}
+
+VAST_API VAST_INLINE vast_ui_result vast_ui_slider(
+    vast_ui_context *ctx,
+    u32 id,
+    vast_ui_rect rect,
+    f32 *value,
+    f32 min_val,
+    f32 max_val,
+    f32 step,
+    u32 track_color,
+    u32 fill_color,
+    u32 thumb_color)
+{
+    vast_ui_result res;
+    u8 is_over;
+    u8 was_active = (ctx->active_id == id) ? 1u : 0u;
+
+    res = vast_ui_internal_process(ctx, id, rect);
+
+    if (!value)
+    {
+        return res;
+    }
+
+    /* Keep drag lock even if the cursor leaves the slider rect */
+    if (was_active && ctx->mouse_down)
+    {
+        ctx->active_id = id;
+        res.state |= VAST_UI_STATE_HELD;
+    }
+
+    is_over = (ctx->mouse_x >= res.rect.x && ctx->mouse_x <= (res.rect.x + res.rect.w) &&
+               ctx->mouse_y >= res.rect.y && ctx->mouse_y <= (res.rect.y + res.rect.h))
+                  ? 1u
+                  : 0u;
+
+    if (is_over)
+    {
+        res.state |= VAST_UI_STATE_HOVER;
+    }
+
+    if ((res.state & (VAST_UI_STATE_PRESSED | VAST_UI_STATE_HELD)) && res.rect.w > 0.0f)
+    {
+        f32 t = (ctx->mouse_x - res.rect.x) / res.rect.w;
+        f32 raw;
+
+        if (t < 0.0f)
+        {
+            t = 0.0f;
+        }
+        if (t > 1.0f)
+        {
+            t = 1.0f;
+        }
+
+        raw = min_val + t * (max_val - min_val);
+        *value = vast_ui_snap_and_clamp(raw, min_val, max_val, step);
+    }
+    else
+    {
+        *value = vast_ui_snap_and_clamp(*value, min_val, max_val, step);
+    }
+
+    if (was_active && ctx->mouse_released)
+    {
+        ctx->active_id = 0;
+        if (is_over)
+        {
+            res.state |= VAST_UI_STATE_RELEASED;
+        }
+    }
+
+    {
+        f32 span = max_val - min_val;
+        f32 t = (span > 0.00001f) ? ((*value - min_val) / span) : 0.0f;
+        f32 thumb_w = res.rect.h * 0.6f;
+        f32 usable_w = res.rect.w - thumb_w;
+        vast_ui_result fill_res;
+        vast_ui_result thumb_res;
+
+        if (t < 0.0f)
+        {
+            t = 0.0f;
+        }
+
+        if (t > 1.0f)
+        {
+            t = 1.0f;
+        }
+
+        if (thumb_w < 6.0f * ctx->scale)
+        {
+            thumb_w = 6.0f * ctx->scale;
+            usable_w = res.rect.w - thumb_w;
+        }
+
+        if (usable_w < 0.0f)
+        {
+            usable_w = 0.0f;
+        }
+
+        vast_ui_push_rect(ctx, res, track_color);
+
+        fill_res = res;
+        fill_res.rect.w = res.rect.w * t;
+        vast_ui_push_rect(ctx, fill_res, fill_color);
+
+        thumb_res = res;
+        thumb_res.rect.x = res.rect.x + usable_w * t;
+        thumb_res.rect.w = thumb_w;
+        vast_ui_push_rect(ctx, thumb_res, thumb_color);
+    }
+
+    return res;
 }
 
 #endif /* VAST_UI_H */

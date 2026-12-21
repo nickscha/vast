@@ -745,8 +745,11 @@ static PFNWGLCHOOSEPIXELFORMATARBPROC wglChoosePixelFormatARB;
 typedef void *(*PFNWGLCREATECONTEXTATTRIBSARBPROC)(void *hDC, void *hShareContext, i32 *attribList);
 static PFNWGLCREATECONTEXTATTRIBSARBPROC wglCreateContextAttribsARB;
 
-typedef i32 (*PFNWGLSWAPINTERVALEXTPROC)(i32 interval);
+typedef u8 (*PFNWGLSWAPINTERVALEXTPROC)(i32 interval);
 static PFNWGLSWAPINTERVALEXTPROC wglSwapIntervalEXT;
+
+typedef i32 (*PFNWGLGETSWAPINTERVALEXTPROC)(void);
+static PFNWGLGETSWAPINTERVALEXTPROC wglGetSwapIntervalEXT;
 
 /* #############################################################################
  * # [SECTION] WIN32 OpenGL Function Loader
@@ -792,6 +795,7 @@ VAST_API VAST_INLINE u8 win32_wgl_load_functions_context(win32_vast_opengl_funct
   wglChoosePixelFormatARB = (PFNWGLCHOOSEPIXELFORMATARBPROC)load("wglChoosePixelFormatARB");
   wglCreateContextAttribsARB = (PFNWGLCREATECONTEXTATTRIBSARBPROC)load("wglCreateContextAttribsARB");
   wglSwapIntervalEXT = (PFNWGLSWAPINTERVALEXTPROC)load("wglSwapIntervalEXT");
+  wglGetSwapIntervalEXT = (PFNWGLGETSWAPINTERVALEXTPROC)load("wglGetSwapIntervalEXT");
 
 #pragma GCC diagnostic pop
 
@@ -2127,11 +2131,19 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
   if (wglSwapIntervalEXT)
   {
     state->platform_state.graphics.vsync_available = 1;
-    wglSwapIntervalEXT(0); /* Disable VSYNC */
+    state->platform_state.graphics.vsync_enabled = 0;
+
+    if (!wglSwapIntervalEXT(0))
+    {
+      win32_print("[opengl] wglSwapIntervalEXT(0) failed!\n");
+    }
   }
   else
   {
     state->platform_state.graphics.vsync_available = 0;
+    state->platform_state.graphics.vsync_enabled = 0;
+
+    win32_print("[opengl] wglSwapIntervalEXT not available!\n");
   }
 
   /* Get opengl capabilities */
@@ -2243,7 +2255,7 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
 
   state.platform_state.running = 1;
   state.platform_state.window.title = "vast v0.1 (F1=Debug UI, F2=Screen Recording, R=Reset, P=Pause, F9=Borderless, F11=Fullscreen)";
-  state.platform_state.timing.frame_rate_target = 30; /* 30 FPS, 0 = unlimited */
+  state.platform_state.timing.frame_rate_target = 60; /* 60 FPS, 0 = unlimited */
   state.controller_check_needed = 1;                  /* By default we have to query first XInput state */
 
   /* Platform API setup */
@@ -2605,6 +2617,30 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
         /* Reset iTime elapsed seconds on hot reload */
         QueryPerformanceCounter(&time_start);
         state.platform_state.timing.frame_count = 0;
+      }
+
+      /******************************/
+      /* VSYNC Toggle               */
+      /******************************/
+      if (state.platform_state.graphics.vsync_available && state.platform_state.graphics.vsync_changed)
+      {
+        u8 vsync_enabled = state.platform_state.graphics.vsync_enabled;
+
+        if (!wglSwapIntervalEXT(vsync_enabled))
+        {
+          state.platform_state.api.io_print("[opengl] failed to set swap interval\n");
+        }
+
+        if (vsync_enabled)
+        {
+          state.platform_state.timing.frame_rate_target = 0;
+        }
+        else
+        {
+          state.platform_state.timing.frame_rate_target = 60;
+        }
+
+        state.platform_state.graphics.vsync_changed = 0;
       }
 
       /******************************/
