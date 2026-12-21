@@ -258,6 +258,8 @@ VAST_API VAST_INLINE void vast_state_initialize(vast_state *state)
     state->ui_font_texture_height = 1024;
     state->ui_font_size = 16.0f;
     state->ui_font_advancement_factor = 0.55f;
+    state->ui_panel_enabled_rendering = 1;
+    state->ui_panel_enabled_profiler = 1;
 
     /* Tiling */
     state->tile_world_size = 256.0f;
