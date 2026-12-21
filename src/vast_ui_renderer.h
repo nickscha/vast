@@ -456,10 +456,10 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
 
     f32 panel_x = 0.0f;
     f32 panel_y = 0.0f;
-    f32 panel_w = 220.0f;
-    f32 panel_h = 400.0f;
+    f32 panel_w = 250.0f;
+    f32 panel_h = 440.0f;
 
-    u32 col_1_w = 12;
+    u32 col_1_w = 16;
     i32 fdec = 4;
     u32 fw = 9;
 
@@ -477,14 +477,14 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     {
         s8 *renderer = &*platform_state->graphics.opengl.gl_renderer;
 
-        vast_ui_limit_s8(renderer, 23);
+        vast_ui_limit_s8(renderer, 27);
         vast_sb_s8(&sb, renderer);
-        vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+        vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT_LIGHT);
         sb.length = 0;
     }
 
     /* Spacer */
-    ui_ctx->cursor_y += ui_ctx->font_size;
+    ui_ctx->cursor_y += (ui_ctx->font_size * 0.5f);
 
     /* FPS */
     vast_sb_s8_pad(&sb, "FPS", col_1_w, ' ', VAST_SB_PAD_RIGHT);
@@ -561,7 +561,7 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     sb.length = 0;
 
     /* Spacer */
-    ui_ctx->cursor_y += ui_ctx->font_size;
+    ui_ctx->cursor_y += (ui_ctx->font_size * 0.5f);
 
     /* Draw Calls */
     vast_sb_s8_pad(&sb, "Toggle", col_1_w, ' ', VAST_SB_PAD_RIGHT);
@@ -588,6 +588,48 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
         }
     }
 
+    /* Spacer */
+    ui_ctx->cursor_y += (ui_ctx->font_size * 0.5f);
+
+    vast_sb_s8(&sb, "Memory Information (MB)");
+    vast_ui_label(ui_ctx, buffer, VAST_UI_COLOR_TEXT_LIGHT);
+    sb.length = 0;
+
+    /* CPU Perm Total */
+    vast_sb_s8_pad(&sb, "CPU Perm.  Total", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->memory_region_permanent.size / 1024.0 / 1024.0, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* CPU Perm Used */
+    vast_sb_s8_pad(&sb, "CPU Perm.  Used", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->memory_region_permanent.offset / 1024.0 / 1024.0, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* CPU Trans Total */
+    vast_sb_s8_pad(&sb, "CPU Trans. Total", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->memory_region_transient.size / 1024.0 / 1024.0, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* CPU Trans Used */
+    vast_sb_s8_pad(&sb, "CPU Trans. Used", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->memory_region_transient.offset / 1024.0 / 1024.0, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* GPU VRAM Used */
+    vast_sb_s8_pad(&sb, "GPU VRAM   Used", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->memory_vram_usage / 1024.0 / 1024.0, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
     vast_ui_panel_end(ui_ctx);
 }
 
@@ -599,11 +641,10 @@ VAST_API void vast_ui_window_toolbar(vast_platform_state *platform_state, vast_s
     f32 toolbar_height = ui_ctx->font_size;
     f32 padding_last = ui_ctx->padding;
 
-    vast_ui_result toolbar;
+    vast_ui_result toolbar = {0};
+    toolbar.rect = vast_ui_rect_init(toolbar_x, toolbar_y, toolbar_width, toolbar_height);
 
     ui_ctx->padding = 0.0f;
-
-    toolbar = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(toolbar_x, toolbar_y, toolbar_width, toolbar_height));
 
     vast_ui_push_rect(ui_ctx, toolbar, VAST_UI_COLOR_PANEL);
 
@@ -620,7 +661,7 @@ VAST_API void vast_ui_window_toolbar(vast_platform_state *platform_state, vast_s
 
         /* FPS/Rendering Panel button */
         {
-            vast_ui_result btn = vast_ui_button(ui_ctx, 99, vast_ui_rect_init(0, 0, (f32)(sb.length + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor, ui_ctx->font_size));
+            vast_ui_result btn = vast_ui_button(ui_ctx, 99, vast_ui_rect_init(0, (f32)platform_state->window.height - ui_ctx->font_size, (f32)(sb.length + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor, ui_ctx->font_size));
 
             u32 btn_color = state->ui_panel_enabled_rendering ? VAST_UI_COLOR_ACTIVE : 0xFF444444;
 
@@ -644,8 +685,6 @@ VAST_API void vast_ui_window_toolbar(vast_platform_state *platform_state, vast_s
     }
 
     (void)state;
-
-    vast_ui_panel_end(ui_ctx);
 
     ui_ctx->padding = padding_last;
 }
