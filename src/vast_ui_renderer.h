@@ -370,7 +370,7 @@ VAST_API void vast_ui_button_render_toogle(
 VAST_API void vast_ui_window_world(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
 {
     f32 panel_x = 300.0f;
-    f32 panel_y = 0.0f;
+    f32 panel_y = 300.0f;
     f32 panel_w = 500.0f;
     f32 panel_h = 200.0f;
 
