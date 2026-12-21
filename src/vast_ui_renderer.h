@@ -367,6 +367,23 @@ VAST_API void vast_ui_button_render_toogle(
     }
 }
 
+VAST_API void vast_ui_window_world(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
+{
+    f32 panel_x = 300.0f;
+    f32 panel_y = 0.0f;
+    f32 panel_w = 500.0f;
+    f32 panel_h = 200.0f;
+
+    vast_ui_result panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(panel_x, panel_y, panel_w, panel_h));
+    vast_ui_push_rect(ui_ctx, panel, VAST_UI_COLOR_PANEL);
+    vast_ui_push_text(ui_ctx, "World Info", panel.rect, VAST_UI_COLOR_TEXT_LIGHT);
+
+    (void)platform_state;
+    (void)state;
+
+    vast_ui_panel_end(ui_ctx);
+}
+
 VAST_API void vast_ui_window_profiler(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
 {
     f32 prof_win_w = 548.0f;
@@ -680,7 +697,7 @@ VAST_API void vast_ui_window_toolbar(vast_platform_state *platform_state, vast_s
 
         /* Profiler Panel button */
         {
-            vast_ui_result btn = vast_ui_button(ui_ctx, 202, vast_ui_rect_init(last_rect.w, (f32)platform_state->window.height - ui_ctx->font_size, (f32)(sb.length + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor, ui_ctx->font_size));
+            vast_ui_result btn = vast_ui_button(ui_ctx, 202, vast_ui_rect_init(last_rect.x + last_rect.w, (f32)platform_state->window.height - ui_ctx->font_size, (f32)(sb.length + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor, ui_ctx->font_size));
 
             u32 btn_color;
 
@@ -708,6 +725,50 @@ VAST_API void vast_ui_window_toolbar(vast_platform_state *platform_state, vast_s
             if (btn.state & VAST_UI_STATE_PRESSED)
             {
                 state->ui_panel_enabled_profiler = !state->ui_panel_enabled_profiler;
+            }
+
+            vast_ui_push_rect(ui_ctx, btn, btn_color);
+            vast_ui_push_text(ui_ctx, sb.buffer, btn.rect, VAST_UI_COLOR_TEXT);
+
+            sb.length = 0;
+        }
+
+        vast_sb_f64_pad(&sb, (f64)state->camera.position.x, 2, 7, ' ', VAST_SB_PAD_LEFT);
+        vast_sb_s8(&sb, "|");
+        vast_sb_f64_pad(&sb, (f64)state->camera.position.y, 2, 7, ' ', VAST_SB_PAD_LEFT);
+        vast_sb_s8(&sb, "|");
+        vast_sb_f64_pad(&sb, (f64)state->camera.position.z, 2, 7, ' ', VAST_SB_PAD_LEFT);
+
+        /* World Panel button */
+        {
+            vast_ui_result btn = vast_ui_button(ui_ctx, 303, vast_ui_rect_init(last_rect.x + last_rect.w, (f32)platform_state->window.height - ui_ctx->font_size, (f32)(sb.length + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor, ui_ctx->font_size));
+
+            u32 btn_color;
+
+            last_rect = btn.rect;
+
+            if (state->ui_panel_enabled_world)
+            {
+                btn_color = VAST_UI_COLOR_ACTIVE;
+            }
+            else
+            {
+                f32 pulse = 0.5f + 0.5f * vast_sinf((f32)platform_state->timing.time_elapsed * 2.5f);
+                btn_color = vast_ui_color_lerp(0xFF4A1832u, 0xFF6E244Cu, pulse);
+            }
+
+            if (btn.state & VAST_UI_STATE_HOVER)
+            {
+                vast_ui_rect hover_text = btn.rect;
+                hover_text.y -= ui_ctx->font_size;
+                vast_ui_push_text(ui_ctx, "(3) click to show/hide world panel", hover_text, VAST_UI_COLOR_TEXT);
+
+                btn_color = vast_ui_color_darken(btn_color, 0.8f);
+            }
+
+            if (btn.state & VAST_UI_STATE_PRESSED)
+            {
+                state->ui_panel_enabled_world = !state->ui_panel_enabled_world;
             }
 
             vast_ui_push_rect(ui_ctx, btn, btn_color);
@@ -829,6 +890,11 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
         {
             state->ui_panel_enabled_profiler = !state->ui_panel_enabled_profiler;
         }
+
+        if (keyboard->keys_is_down[VAST_KEYBOARD_KEY_3] && !keyboard->keys_was_down[VAST_KEYBOARD_KEY_3])
+        {
+            state->ui_panel_enabled_world = !state->ui_panel_enabled_world;
+        }
     }
 
     /* Update */
@@ -844,6 +910,11 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
 
         (void)vast_ui_window_camera;
         (void)vast_ui_window_tile;
+
+        if (state->ui_panel_enabled_world)
+        {
+            vast_ui_window_world(platform_state, state, &ui_ctx);
+        }
 
         if (state->ui_panel_enabled_profiler)
         {

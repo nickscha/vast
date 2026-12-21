@@ -212,6 +212,7 @@ typedef struct vast_state
     f32 ui_font_advancement_factor; /* Default 0.55f */
     u8 ui_panel_enabled_rendering;
     u8 ui_panel_enabled_profiler;
+    u8 ui_panel_enabled_world;
 
     /* Noisemap Data */
     u32 texture_id_noisemap;
@@ -259,7 +260,8 @@ VAST_API VAST_INLINE void vast_state_initialize(vast_state *state)
     state->ui_font_size = 16.0f;
     state->ui_font_advancement_factor = 0.55f;
     state->ui_panel_enabled_rendering = 1;
-    state->ui_panel_enabled_profiler = 1;
+    state->ui_panel_enabled_profiler = 0;
+    state->ui_panel_enabled_world = 0;
 
     /* Tiling */
     state->tile_world_size = 256.0f;
