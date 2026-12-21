@@ -87,6 +87,39 @@ VAST_API VAST_INLINE u32 vast_ui_color_darken(u32 color, f32 factor)
     return a | ((b & 0xFFu) << 16) | ((g & 0xFFu) << 8) | (r & 0xFFu);
 }
 
+VAST_API VAST_INLINE u32 vast_ui_color_lerp(u32 rgba_a, u32 rgba_b, f32 t)
+{
+    u32 r0, g0, b0, a0;
+    u32 r1, g1, b1, a1;
+    u32 r, g, b, a;
+
+    if (t <= 0.0f)
+    {
+        return rgba_a;
+    }
+    if (t >= 1.0f)
+    {
+        return rgba_b;
+    }
+
+    r0 = rgba_a & 0xFFu;
+    g0 = (rgba_a >> 8) & 0xFFu;
+    b0 = (rgba_a >> 16) & 0xFFu;
+    a0 = (rgba_a >> 24) & 0xFFu;
+
+    r1 = rgba_b & 0xFFu;
+    g1 = (rgba_b >> 8) & 0xFFu;
+    b1 = (rgba_b >> 16) & 0xFFu;
+    a1 = (rgba_b >> 24) & 0xFFu;
+
+    r = (u32)((f32)r0 + ((f32)r1 - (f32)r0) * t + 0.5f);
+    g = (u32)((f32)g0 + ((f32)g1 - (f32)g0) * t + 0.5f);
+    b = (u32)((f32)b0 + ((f32)b1 - (f32)b0) * t + 0.5f);
+    a = (u32)((f32)a0 + ((f32)a1 - (f32)a0) * t + 0.5f);
+
+    return (a << 24) | (b << 16) | (g << 8) | r;
+}
+
 VAST_API void vast_ui_window_profiler(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
 {
     static f32 prof_win_w = 610.0f;
@@ -242,57 +275,6 @@ VAST_API void vast_ui_window_camera(vast_platform_state *platform_state, vast_st
     vast_sb_s8(&sb, "Factor  : ");
     vast_sb_f64_pad(&sb, (f64)state->camera_tile_backface_factor, 2, 7, ' ', VAST_SB_PAD_LEFT);
     vast_sb_s8(&sb, "\0");
-    vast_ui_label(ui_ctx, buffer, VAST_UI_COLOR_TEXT);
-    sb.length = 0;
-
-    vast_ui_panel_end(ui_ctx);
-}
-
-VAST_API void vast_ui_window_memory(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
-{
-    static f32 mem_win_w = 270.0f;
-    static f32 mem_win_h = 110.0f;
-    static s8 buffer[128];
-
-    f32 mem_win_x = (f32)platform_state->window.width - mem_win_w;
-    f32 mem_win_y = 0.0f;
-
-    vast_ui_result mem_header = vast_ui_drag_header(ui_ctx, 30, &mem_win_x, &mem_win_y, mem_win_w, mem_win_h, ui_ctx->font_size);
-    vast_ui_result mem_panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(mem_win_x, mem_win_y, mem_win_w, mem_win_h));
-
-    vast_sb sb = {0};
-    sb.buffer = buffer;
-    sb.size = sizeof(buffer);
-
-    vast_ui_push_rect(ui_ctx, mem_panel, VAST_UI_COLOR_PANEL);
-    vast_ui_push_rect(ui_ctx, mem_header, VAST_UI_COLOR_PANEL_LIGHT);
-    vast_ui_push_text(ui_ctx, "Memory Information (MB)", mem_header.rect, VAST_UI_COLOR_TEXT);
-
-    /* Space past header */
-    ui_ctx->cursor_y += ui_ctx->font_size;
-
-    vast_sb_s8_pad(&sb, "Name", 11, ' ', VAST_SB_PAD_RIGHT);
-    vast_sb_s8_pad(&sb, "total", 8, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8_pad(&sb, "used", 10, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "\0");
-    vast_ui_label(ui_ctx, buffer, VAST_UI_COLOR_TEXT_LIGHT);
-    sb.length = 0;
-
-    vast_sb_s8_pad(&sb, "cpu_perm", 11, ' ', VAST_SB_PAD_RIGHT);
-    vast_sb_f64_pad(&sb, (f64)state->memory_region_permanent.size / 1024.0 / 1024.0, 4, 8, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_f64_pad(&sb, (f64)state->memory_region_permanent.offset / 1024.0 / 1024.0, 4, 10, ' ', VAST_SB_PAD_LEFT);
-    vast_ui_label(ui_ctx, buffer, VAST_UI_COLOR_TEXT);
-    sb.length = 0;
-
-    vast_sb_s8_pad(&sb, "cpu_trans", 11, ' ', VAST_SB_PAD_RIGHT);
-    vast_sb_f64_pad(&sb, (f64)state->memory_region_transient.size / 1024.0 / 1024.0, 4, 8, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_f64_pad(&sb, (f64)state->memory_region_transient.offset / 1024.0 / 1024.0, 4, 10, ' ', VAST_SB_PAD_LEFT);
-    vast_ui_label(ui_ctx, buffer, VAST_UI_COLOR_TEXT);
-    sb.length = 0;
-
-    vast_sb_s8_pad(&sb, "gpu_vram", 11, ' ', VAST_SB_PAD_RIGHT);
-    vast_sb_s8_pad(&sb, "unknown", 8, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_f64_pad(&sb, (f64)state->memory_vram_usage / 1024.0 / 1024.0, 4, 10, ' ', VAST_SB_PAD_LEFT);
     vast_ui_label(ui_ctx, buffer, VAST_UI_COLOR_TEXT);
     sb.length = 0;
 
@@ -514,7 +496,7 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
                 ui_ctx->font_size * 0.5f),
             &fps_target,
             0.0f,                      /* min */
-            400.0f,                    /* max */
+            240.0f,                    /* max */
             10.0f,                     /* step (0.0f for continuous) */
             VAST_UI_COLOR_PANEL_LIGHT, /* track */
             VAST_UI_COLOR_TEXT_WARN,   /* fill */
@@ -603,7 +585,7 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     sb.length = 0;
 
     /* CPU Perm Used */
-    vast_sb_s8_pad(&sb, "CPU Perm.  Used", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8_pad(&sb, "CPU Perm.   Used", col_1_w, ' ', VAST_SB_PAD_RIGHT);
     vast_sb_s8(&sb, ": ");
     vast_sb_f64_pad(&sb, (f64)state->memory_region_permanent.offset / 1024.0 / 1024.0, fdec, fw, ' ', VAST_SB_PAD_LEFT);
     vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
@@ -617,14 +599,14 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     sb.length = 0;
 
     /* CPU Trans Used */
-    vast_sb_s8_pad(&sb, "CPU Trans. Used", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8_pad(&sb, "CPU Trans.  Used", col_1_w, ' ', VAST_SB_PAD_RIGHT);
     vast_sb_s8(&sb, ": ");
     vast_sb_f64_pad(&sb, (f64)state->memory_region_transient.offset / 1024.0 / 1024.0, fdec, fw, ' ', VAST_SB_PAD_LEFT);
     vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
     sb.length = 0;
 
     /* GPU VRAM Used */
-    vast_sb_s8_pad(&sb, "GPU VRAM   Used", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8_pad(&sb, "GPU VRAM    Used", col_1_w, ' ', VAST_SB_PAD_RIGHT);
     vast_sb_s8(&sb, ": ");
     vast_sb_f64_pad(&sb, (f64)state->memory_vram_usage / 1024.0 / 1024.0, fdec, fw, ' ', VAST_SB_PAD_LEFT);
     vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
@@ -663,7 +645,17 @@ VAST_API void vast_ui_window_toolbar(vast_platform_state *platform_state, vast_s
         {
             vast_ui_result btn = vast_ui_button(ui_ctx, 99, vast_ui_rect_init(0, (f32)platform_state->window.height - ui_ctx->font_size, (f32)(sb.length + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor, ui_ctx->font_size));
 
-            u32 btn_color = state->ui_panel_enabled_rendering ? VAST_UI_COLOR_ACTIVE : 0xFF444444;
+            u32 btn_color;
+
+            if (state->ui_panel_enabled_rendering)
+            {
+                btn_color = VAST_UI_COLOR_ACTIVE;
+            }
+            else
+            {
+                f32 pulse = 0.5f + 0.5f * vast_sinf((f32)platform_state->timing.time_elapsed * 2.5f);
+                btn_color = vast_ui_color_lerp(0xFF444444, 0xFF666666, pulse);
+            }
 
             if (btn.state & VAST_UI_STATE_HOVER)
             {
@@ -806,7 +798,6 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
         */
         (void)vast_ui_window_profiler;
         (void)vast_ui_window_camera;
-        (void)vast_ui_window_memory;
         (void)vast_ui_window_tile;
 
         if (state->ui_panel_enabled_rendering)
