@@ -120,103 +120,6 @@ VAST_API VAST_INLINE u32 vast_ui_color_lerp(u32 rgba_a, u32 rgba_b, f32 t)
     return (a << 24) | (b << 16) | (g << 8) | r;
 }
 
-VAST_API void vast_ui_window_camera(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
-{
-    static f32 cam_win_w = 310.0f;
-    static f32 cam_win_h = 200.0f;
-    static f32 cam_win_x = 180.0f + 10.0f;
-    static f32 cam_win_y = 0.0f;
-    static s8 buffer[64];
-
-    vast_ui_result cam_header = vast_ui_drag_header(ui_ctx, 20, &cam_win_x, &cam_win_y, cam_win_w, cam_win_h, ui_ctx->font_size);
-    vast_ui_result cam_panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(cam_win_x, cam_win_y, cam_win_w, cam_win_h));
-
-    vast_sb sb = {0};
-    sb.buffer = buffer;
-    sb.size = sizeof(buffer);
-
-    vast_ui_push_rect(ui_ctx, cam_panel, VAST_UI_COLOR_PANEL);
-    vast_ui_push_rect(ui_ctx, cam_header, VAST_UI_COLOR_PANEL_LIGHT);
-    vast_ui_push_text(ui_ctx, "Camera Information", cam_header.rect, VAST_UI_COLOR_TEXT);
-
-    (void)platform_state;
-
-    /* Space past header */
-    ui_ctx->cursor_y += ui_ctx->font_size;
-
-    vast_sb_s8(&sb, "Position: ");
-    vast_sb_f64_pad(&sb, (f64)state->camera.position.x, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "/");
-    vast_sb_f64_pad(&sb, (f64)state->camera.position.y, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "/");
-    vast_sb_f64_pad(&sb, (f64)state->camera.position.z, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "\0");
-    vast_ui_label(ui_ctx, buffer, VAST_UI_COLOR_TEXT);
-    sb.length = 0;
-
-    vast_sb_s8(&sb, "Forward : ");
-    vast_sb_f64_pad(&sb, (f64)state->camera.forward.x, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "/");
-    vast_sb_f64_pad(&sb, (f64)state->camera.forward.y, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "/");
-    vast_sb_f64_pad(&sb, (f64)state->camera.forward.z, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "\0");
-    vast_ui_label(ui_ctx, buffer, VAST_UI_COLOR_TEXT);
-    sb.length = 0;
-
-    vast_sb_s8(&sb, "Up      : ");
-    vast_sb_f64_pad(&sb, (f64)state->camera.up.x, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "/");
-    vast_sb_f64_pad(&sb, (f64)state->camera.up.y, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "/");
-    vast_sb_f64_pad(&sb, (f64)state->camera.up.z, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "\0");
-    vast_ui_label(ui_ctx, buffer, VAST_UI_COLOR_TEXT);
-    sb.length = 0;
-
-    vast_sb_s8(&sb, "Right   : ");
-    vast_sb_f64_pad(&sb, (f64)state->camera.right.x, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "/");
-    vast_sb_f64_pad(&sb, (f64)state->camera.right.y, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "/");
-    vast_sb_f64_pad(&sb, (f64)state->camera.right.z, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "\0");
-    vast_ui_label(ui_ctx, buffer, VAST_UI_COLOR_TEXT);
-    sb.length = 0;
-
-    vast_sb_s8(&sb, "Yaw     : ");
-    vast_sb_f64_pad(&sb, (f64)state->camera.yaw, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "\0");
-    vast_ui_label(ui_ctx, buffer, VAST_UI_COLOR_TEXT);
-    sb.length = 0;
-
-    vast_sb_s8(&sb, "Pitch   : ");
-    vast_sb_f64_pad(&sb, (f64)state->camera.pitch, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "\0");
-    vast_ui_label(ui_ctx, buffer, VAST_UI_COLOR_TEXT);
-    sb.length = 0;
-
-    vast_sb_s8(&sb, "Roll    : ");
-    vast_sb_f64_pad(&sb, (f64)state->camera.roll, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "\0");
-    vast_ui_label(ui_ctx, buffer, VAST_UI_COLOR_TEXT);
-    sb.length = 0;
-
-    vast_sb_s8(&sb, "Fov     : ");
-    vast_sb_f64_pad(&sb, (f64)state->camera.fov, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "\0");
-    vast_ui_label(ui_ctx, buffer, VAST_UI_COLOR_TEXT);
-    sb.length = 0;
-
-    vast_sb_s8(&sb, "Factor  : ");
-    vast_sb_f64_pad(&sb, (f64)state->camera_tile_backface_factor, 2, 7, ' ', VAST_SB_PAD_LEFT);
-    vast_sb_s8(&sb, "\0");
-    vast_ui_label(ui_ctx, buffer, VAST_UI_COLOR_TEXT);
-    sb.length = 0;
-
-    vast_ui_panel_end(ui_ctx);
-}
-
 VAST_API void vast_ui_window_tile(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
 {
     static s8 buffer[512];
@@ -369,17 +272,203 @@ VAST_API void vast_ui_button_render_toogle(
 
 VAST_API void vast_ui_window_world(vast_platform_state *platform_state, vast_state *state, vast_ui_context *ui_ctx)
 {
-    f32 panel_x = 300.0f;
-    f32 panel_y = 300.0f;
-    f32 panel_w = 500.0f;
+    static s8 buffer[128];
+    vast_sb sb = {0};
+
+    f32 panel_y = 290.0f;
+    f32 panel_w = 548.0f;
+    f32 panel_x = (f32)platform_state->window.width - panel_w;
     f32 panel_h = 200.0f;
+
+    u32 col_1_w = 12;
+    i32 fdec = 2;
+    u32 fw = 7;
 
     vast_ui_result panel = vast_ui_panel_begin(ui_ctx, vast_ui_rect_init(panel_x, panel_y, panel_w, panel_h));
     vast_ui_push_rect(ui_ctx, panel, VAST_UI_COLOR_PANEL);
-    vast_ui_push_text(ui_ctx, "World Info", panel.rect, VAST_UI_COLOR_TEXT_LIGHT);
+    vast_ui_push_text(ui_ctx, "World Data", panel.rect, VAST_UI_COLOR_TEXT_LIGHT);
+
+    sb.buffer = buffer;
+    sb.size = sizeof(buffer);
+    sb.length = 0;
+
+    /* Spacer */
+    ui_ctx->cursor_y += ui_ctx->font_size;
+
+    /* Camera Position */
+    vast_sb_s8_pad(&sb, "Cam. Pos", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->camera.position.x, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "/");
+    vast_sb_f64_pad(&sb, (f64)state->camera.position.y, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "/");
+    vast_sb_f64_pad(&sb, (f64)state->camera.position.z, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* Sun Direction */
+    vast_sb_s8_pad(&sb, "Sun Dir", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->sun_direction.x, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "/");
+    vast_sb_f64_pad(&sb, (f64)state->sun_direction.y, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "/");
+    vast_sb_f64_pad(&sb, (f64)state->sun_direction.z, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* Wind Direction */
+    vast_sb_s8_pad(&sb, "Wind Dir", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->wind_direction.x, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "/");
+    vast_sb_f64_pad(&sb, (f64)state->wind_direction.y, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "/");
+    vast_sb_f64_pad(&sb, (f64)state->wind_direction.z, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* Cam Speed */
+    vast_sb_s8_pad(&sb, "Cam. Speed", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->camera_speed, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* Cam Speed Slider */
+    {
+        vast_ui_result slider = vast_ui_slider(
+            ui_ctx,
+            303,
+            vast_ui_rect_init(
+                (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                0.0f,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                ui_ctx->font_size * 0.5f),
+            &state->camera_speed,
+            10.0f,                     /* min */
+            1000.0f,                   /* max */
+            10.0f,                     /* step (0.0f for continuous) */
+            VAST_UI_COLOR_PANEL_LIGHT, /* track */
+            VAST_UI_COLOR_TEXT_WARN,   /* fill */
+            VAST_UI_COLOR_TEXT         /* thumb */
+        );
+
+        if (slider.state & VAST_UI_STATE_HOVER)
+        {
+            vast_ui_rect hover_text = slider.rect;
+            hover_text.y -= ui_ctx->font_size * 0.5f * 0.5f;
+            hover_text.x += slider.rect.w + ui_ctx->font_size;
+            vast_ui_push_text(ui_ctx, "<- change camera speed", hover_text, VAST_UI_COLOR_TEXT);
+        }
+    }
+
+    /* Wind Speed */
+    vast_sb_s8_pad(&sb, "Wind Speed", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->wind_speed, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* Wind Speed Slider */
+    {
+        vast_ui_result slider = vast_ui_slider(
+            ui_ctx,
+            404,
+            vast_ui_rect_init(
+                (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                0.0f,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                ui_ctx->font_size * 0.5f),
+            &state->wind_speed,
+            0.0f,                      /* min */
+            1000.0f,                   /* max */
+            10.0f,                     /* step (0.0f for continuous) */
+            VAST_UI_COLOR_PANEL_LIGHT, /* track */
+            VAST_UI_COLOR_TEXT_WARN,   /* fill */
+            VAST_UI_COLOR_TEXT         /* thumb */
+        );
+
+        if (slider.state & VAST_UI_STATE_HOVER)
+        {
+            vast_ui_rect hover_text = slider.rect;
+            hover_text.y -= ui_ctx->font_size * 0.5f * 0.5f;
+            hover_text.x += slider.rect.w + ui_ctx->font_size;
+            vast_ui_push_text(ui_ctx, "<- change wind speed", hover_text, VAST_UI_COLOR_TEXT);
+        }
+    }
+
+    /* Water Height */
+    vast_sb_s8_pad(&sb, "Water Height", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->water_height, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* Water Height Slider */
+    {
+        vast_ui_result slider = vast_ui_slider(
+            ui_ctx,
+            505,
+            vast_ui_rect_init(
+                (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                0.0f,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                ui_ctx->font_size * 0.5f),
+            &state->water_height,
+            -10.0f,                    /* min */
+            200.0f,                    /* max */
+            0.5f,                      /* step (0.0f for continuous) */
+            VAST_UI_COLOR_PANEL_LIGHT, /* track */
+            VAST_UI_COLOR_TEXT_WARN,   /* fill */
+            VAST_UI_COLOR_TEXT         /* thumb */
+        );
+
+        if (slider.state & VAST_UI_STATE_HOVER)
+        {
+            vast_ui_rect hover_text = slider.rect;
+            hover_text.y -= ui_ctx->font_size * 0.5f * 0.5f;
+            hover_text.x += slider.rect.w + ui_ctx->font_size;
+            vast_ui_push_text(ui_ctx, "<- change water height", hover_text, VAST_UI_COLOR_TEXT);
+        }
+    }
+
+    /* Cloud Height */
+    vast_sb_s8_pad(&sb, "Cloud Height", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->cloud_height, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* Cloud Height Slider */
+    {
+        vast_ui_result slider = vast_ui_slider(
+            ui_ctx,
+            606,
+            vast_ui_rect_init(
+                (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                0.0f,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                ui_ctx->font_size * 0.5f),
+            &state->cloud_height,
+            10.0f,                     /* min */
+            2000.0f,                   /* max */
+            10.0f,                     /* step (0.0f for continuous) */
+            VAST_UI_COLOR_PANEL_LIGHT, /* track */
+            VAST_UI_COLOR_TEXT_WARN,   /* fill */
+            VAST_UI_COLOR_TEXT         /* thumb */
+        );
+
+        if (slider.state & VAST_UI_STATE_HOVER)
+        {
+            vast_ui_rect hover_text = slider.rect;
+            hover_text.y -= ui_ctx->font_size * 0.5f * 0.5f;
+            hover_text.x += slider.rect.w + ui_ctx->font_size;
+            vast_ui_push_text(ui_ctx, "<- change cloud height", hover_text, VAST_UI_COLOR_TEXT);
+        }
+    }
 
     (void)platform_state;
-    (void)state;
 
     vast_ui_panel_end(ui_ctx);
 }
@@ -908,7 +997,6 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
             state->ui_scale, state->ui_padding,
             state->ui_font_size, state->ui_font_advancement_factor);
 
-        (void)vast_ui_window_camera;
         (void)vast_ui_window_tile;
 
         if (state->ui_panel_enabled_world)
