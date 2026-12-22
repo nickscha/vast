@@ -46,22 +46,6 @@ VAST_API VAST_INLINE void vast_ui_limit_s8(s8 *str, u32 max_length)
     str[i] = '\0';
 }
 
-VAST_API VAST_INLINE u32 vast_ui_profiler_color(f64 ms)
-{
-    if (ms < 0.1)
-    {
-        return VAST_UI_COLOR_TEXT; /* Normal */
-    }
-    else if (ms < 1.0)
-    {
-        return VAST_UI_COLOR_TEXT_WARN; /* Orange */
-    }
-    else
-    {
-        return VAST_UI_COLOR_TEXT_ERROR; /* Red */
-    }
-}
-
 VAST_API VAST_INLINE u32 vast_ui_color_darken(u32 color, f32 factor)
 {
     u32 a = color & 0xFF000000u;
@@ -521,7 +505,8 @@ VAST_API void vast_ui_window_profiler(vast_platform_state *platform_state, vast_
             vast_sb_f64_pad(&sb, entry.time_ms_max, 3, 8, ' ', VAST_SB_PAD_LEFT);
             vast_sb_f64_pad(&sb, entry.counter > 0 ? (entry.time_ms_total / (f64)entry.counter) : 0.0, 3, 8, ' ', VAST_SB_PAD_LEFT);
             vast_sb_i32_pad(&sb, (i32)entry.counter, 6, ' ', VAST_SB_PAD_LEFT);
-            vast_ui_label(ui_ctx, prof_buf, vast_ui_profiler_color(entry.time_ms_last));
+            vast_ui_label(ui_ctx, prof_buf, entry.time_ms_last < 0.1 ? VAST_UI_COLOR_TEXT : entry.time_ms_last < 1.0 ? VAST_UI_COLOR_TEXT_WARN
+                                                                                                                     : VAST_UI_COLOR_TEXT_ERROR);
         }
     }
     else
