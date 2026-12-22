@@ -674,7 +674,7 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     vast_sb_s8_pad(&sb, "CPU Perm.   Used", col_1_w, ' ', VAST_SB_PAD_RIGHT);
     vast_sb_s8(&sb, ": ");
     vast_sb_f64_pad(&sb, (f64)state->memory_region_permanent.offset / 1024.0 / 1024.0, fdec, fw, ' ', VAST_SB_PAD_LEFT);
-    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    vast_ui_label(ui_ctx, sb.buffer, state->memory_region_permanent.offset > 1024 * 1024 * 1 ? VAST_UI_COLOR_TEXT_WARN : VAST_UI_COLOR_TEXT);
     sb.length = 0;
 
     /* CPU Trans Total */
@@ -688,7 +688,7 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     vast_sb_s8_pad(&sb, "CPU Trans.  Used", col_1_w, ' ', VAST_SB_PAD_RIGHT);
     vast_sb_s8(&sb, ": ");
     vast_sb_f64_pad(&sb, (f64)state->memory_region_transient.offset / 1024.0 / 1024.0, fdec, fw, ' ', VAST_SB_PAD_LEFT);
-    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    vast_ui_label(ui_ctx, sb.buffer, state->memory_region_transient.offset > 1024 * 1024 * 1 ? VAST_UI_COLOR_TEXT_WARN : VAST_UI_COLOR_TEXT);
     sb.length = 0;
 
     /* GPU VRAM Used */
