@@ -594,6 +594,39 @@ VAST_API VAST_INLINE f32 vast_tile_camera_backface_factor(
     return vast_smoothstepf(0.0f, morph_margin, dist_edge);
 }
 
+VAST_API void vast_tile_render_reset_state(
+    vast_platform_state *platform_state,
+    vast_state *state,
+    f32 *tile_lod_transition_factors, /* VAST_TILES_TOTAL             */
+    i32 *texture_layers,              /* VAST_TILES_TOTAL             */
+    u8 *texture_layers_used,          /* lod_count * VAST_TILES_TOTAL */
+    i32 *texture_layers_next_free     /* lod_count                    */
+)
+{
+    /* A reinitialization has been triggered */
+    u32 tile_index;
+    u32 i;
+    u32 lod_count = (u32)state->tiles.tile_lod_max + 1;
+
+    for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
+    {
+        tile_lod_transition_factors[tile_index] = 1.0f; /* Set transition to default 1.0f (unchanged) */
+        texture_layers[tile_index] = -1;                /* -1 = Uninitialized/Unknown */
+    }
+
+    for (i = 0; i < lod_count * VAST_TILES_TOTAL; ++i)
+    {
+        texture_layers_used[i] = 0;
+    }
+
+    for (i = 0; i < lod_count; ++i)
+    {
+        texture_layers_next_free[i] = 0;
+    }
+
+    platform_state->api.io_print("[tile] reinitialization of grid!\n");
+}
+
 VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *state)
 {
     static u8 tiles_initialized = 0;
@@ -834,6 +867,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 if (asset_height.changed || asset_normal.changed)
                 {
                     vast_tiles_init(&state->tiles, state->camera.position.x, state->camera.position.z, state->tile_world_size);
+                    vast_tile_render_reset_state(platform_state, state, tile_lod_transition_factor, texture_layer, texture_layer_used, texture_layer_next_free);
                 }
             }
             VAST_PROFILER_END(tile_shader_hot_reload);
@@ -865,28 +899,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     VAST_PROFILER_BEGIN(tile_update);
     if (vast_tiles_update(&state->tiles, &state->view_frustum, state->camera.position.x, state->camera.position.z))
     {
-        /* A reinitialization has been triggered */
-        u32 tile_index;
-        u32 i;
-        u32 lod_count = (u32)state->tiles.tile_lod_max + 1;
-
-        for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
-        {
-            tile_lod_transition_factor[tile_index] = 1.0f; /* Set transition to default 1.0f (unchanged) */
-            texture_layer[tile_index] = -1;                /* -1 = Uninitialized/Unknown */
-        }
-
-        for (i = 0; i < lod_count * VAST_TILES_TOTAL; ++i)
-        {
-            texture_layer_used[i] = 0;
-        }
-
-        for (i = 0; i < lod_count; ++i)
-        {
-            texture_layer_next_free[i] = 0;
-        }
-
-        platform_state->api.io_print("[tile] reinitialization of grid!\n");
+        vast_tile_render_reset_state(platform_state, state, tile_lod_transition_factor, texture_layer, texture_layer_used, texture_layer_next_free);
     }
     VAST_PROFILER_END(tile_update);
 
