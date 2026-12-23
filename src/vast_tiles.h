@@ -210,12 +210,6 @@ VAST_API VAST_INLINE void vast_tile_mark_dirty(vast_tiles *t, u32 tile_index)
     t->dirty_indices[t->dirty_indices_count++] = (u16)tile_index;
 }
 
-VAST_API VAST_INLINE void vast_tile_consume_dirty(vast_tiles *t, u32 tile_index)
-{
-    t->tile_lod_current[tile_index] = t->tile_lod_required[tile_index];
-    t->dirty_indices_count--;
-}
-
 /* Sort backwards by lod, distance to camera and visibility */
 VAST_API VAST_INLINE void vast_tiles_sort_dirty_by_distance_and_visibility(vast_tiles *t)
 {
@@ -344,7 +338,7 @@ VAST_API VAST_INLINE void vast_tiles_init(vast_tiles *t, f32 camera_position_x, 
     t->camera_z = camera_tile_z;
 
     /* Rest tile lod counter */
-    t->tile_lod_max = 0;
+    t->tile_lod_max = -1;
 
     for (lod = 0; lod < VAST_TILES_MAX_LOD_LEVELS; ++lod)
     {

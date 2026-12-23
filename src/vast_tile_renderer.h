@@ -5,17 +5,17 @@
  * # [SECTION] Dependencies
  * #############################################################################
  */
-#include "vast_types.h"               /* Basic types (u8, u32, ...)    */
-#include "vast_assets.h"              /* Asset Loading                 */
-#include "vast_tiles.h"               /* Platform State                */
-#include "vast_state.h"               /* Vast state struct             */
-#include "vast_string_builder.h"      /* String printing               */
-#include "vast_profiler.h"            /* Profiler metrics              */
-#include "vast_tiles.h"               /* Toriodal Tiling Grid logic    */
-#include "vast_camera.h"              /* Camera                        */
-#include "vast_geometry.h"            /* Calc. Grid with Skirts        */
-#include "vast_math_linear_algebra.h" /* Linear Algebra                */
-#include "vast_opengl_api.h"          /* OpenGL Flags                  */
+#include "vast_types.h"               /* Basic types (u8, u32, ...)           */
+#include "vast_assets.h"              /* Asset Loading                        */
+#include "vast_tiles.h"               /* Platform State                       */
+#include "vast_state.h"               /* Vast state struct                    */
+#include "vast_string_builder.h"      /* String printing                      */
+#include "vast_profiler.h"            /* Profiler metrics                     */
+#include "vast_tiles.h"               /* Toriodal Tiling Grid logic           */
+#include "vast_camera.h"              /* Camera                               */
+#include "vast_geometry.h"            /* Calc. Grid with Skirts               */
+#include "vast_math_linear_algebra.h" /* Linear Algebra                       */
+#include "vast_opengl_api.h"          /* OpenGL Flags                         */
 
 /* #############################################################################
  * # [SECTION] Structs and Data
@@ -30,6 +30,199 @@ typedef struct vast_tile_instance_data
     f32 transition_factor;
 
 } vast_tile_instance_data;
+
+/* The rendering specific data needed for the toroidal tiles */
+typedef struct vast_tile_render_state
+{
+    f32 tile_lod_transition_factors[VAST_TILES_TOTAL]; /* 0.0 - 1.0 morph     */
+    i32 tile_texture_layers[VAST_TILES_TOTAL];         /* -1  = uninitlaized  */
+
+    /* Dynamic Tile data */
+    u32 *tile_texture_layers_per_lod;        /* How many tex. layers per lod? */
+    u32 tile_texture_layers_per_lod_count;   /* lod_count                     */
+    i32 *tile_texture_layers_next_free;      /* Next free tex.lay. (-1 = no)  */
+    u32 tile_texture_layers_next_free_count; /* lod_count                     */
+    u8 *tile_texture_layers_used;            /* what layers are already used? */
+    u32 tile_texture_layers_used_count;      /* lod_count * VAST_TILES_TOTAL  */
+
+} vast_tile_render_state;
+
+/* #############################################################################
+ * # [SECTION] Render State helper functions
+ * #############################################################################
+ */
+VAST_API void vast_tile_render_state_init(
+    vast_state *state,
+    vast_tile_render_state *render_state)
+{
+    /* Set defaults */
+    {
+        u32 tile_index;
+
+        for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
+        {
+            render_state->tile_lod_transition_factors[tile_index] = 1.0f; /* Set transition to default 1.0f (unchanged) */
+            render_state->tile_texture_layers[tile_index] = -1;           /* -1 = Uninitialized/Unknown */
+        }
+
+        render_state->tile_texture_layers_per_lod_count = 0;
+        render_state->tile_texture_layers_next_free_count = 0;
+        render_state->tile_texture_layers_used_count = 0;
+    }
+
+    /* Check that tiles have been initialized */
+    VAST_ASSERT(state->tiles.tile_lod_max >= 0);
+
+    /* Allocate Based on tile state */
+    {
+        u32 lod_count = (u32)state->tiles.tile_lod_max + 1;
+        u32 lod = 0;
+
+        VAST_ASSERT(lod_count > 0);
+
+        render_state->tile_texture_layers_per_lod_count = lod_count;
+        render_state->tile_texture_layers_per_lod = (u32 *)vast_memory_allocate(&state->memory_region_permanent, render_state->tile_texture_layers_per_lod_count * sizeof(u32));
+        VAST_ASSERT(render_state->tile_texture_layers_per_lod);
+
+        render_state->tile_texture_layers_next_free_count = lod_count;
+        render_state->tile_texture_layers_next_free = (i32 *)vast_memory_allocate(&state->memory_region_permanent, render_state->tile_texture_layers_next_free_count * sizeof(i32));
+        VAST_ASSERT(render_state->tile_texture_layers_next_free);
+
+        render_state->tile_texture_layers_used_count = lod_count * VAST_TILES_TOTAL;
+        render_state->tile_texture_layers_used = (u8 *)vast_memory_allocate(&state->memory_region_permanent, render_state->tile_texture_layers_used_count * sizeof(u8));
+        VAST_ASSERT(render_state->tile_texture_layers_used);
+
+        for (lod = 0; lod < lod_count; ++lod)
+        {
+            i32 texture_layers_per_lod = (i32)vast_tile_calc_pool_size(&state->tiles, lod);
+
+            render_state->tile_texture_layers_per_lod[lod] = (u32)texture_layers_per_lod;
+        }
+    }
+}
+
+VAST_API void vast_tile_render_state_reset(
+    vast_platform_state *platform_state,
+    vast_state *state,
+    vast_tile_render_state *render_state)
+{
+    /* A reinitialization has been triggered */
+    u32 tile_index = 0;
+    u32 lod = 0;
+    u32 used_index = 0;
+    u32 lod_count = (u32)state->tiles.tile_lod_max + 1;
+
+    for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
+    {
+        render_state->tile_lod_transition_factors[tile_index] = 1.0f; /* Set transition to default 1.0f (unchanged) */
+        render_state->tile_texture_layers[tile_index] = -1;           /* -1 = Uninitialized/Unknown */
+    }
+
+    VAST_ASSERT(render_state->tile_texture_layers_per_lod);
+    VAST_ASSERT(render_state->tile_texture_layers_per_lod_count > 0);
+    VAST_ASSERT(render_state->tile_texture_layers_next_free);
+    VAST_ASSERT(render_state->tile_texture_layers_next_free_count > 0);
+    VAST_ASSERT(render_state->tile_texture_layers_used);
+    VAST_ASSERT(render_state->tile_texture_layers_used_count > 0);
+
+    for (lod = 0; lod < lod_count; ++lod)
+    {
+        u32 tile_index = 0;
+
+        render_state->tile_texture_layers_next_free[lod] = 0; /* Set next free to first entry */
+
+        for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
+        {
+            render_state->tile_texture_layers_used[used_index++] = 0; /* Set to unused */
+        }
+    }
+
+    VAST_ASSERT(used_index == render_state->tile_texture_layers_used_count);
+
+    platform_state->api.io_print("[tile] reinitialization of grid!\n");
+}
+
+/* Calculates the next free texture layer for this lod */
+VAST_API i32 vast_tile_texture_layer_next_free(
+    vast_tile_render_state *render_state,
+    u32 lod)
+{
+    u32 lod_num_texture_layers = render_state->tile_texture_layers_per_lod[lod];
+    i32 next_free = render_state->tile_texture_layers_next_free[lod];
+    u32 used_index_base = lod * VAST_TILES_TOTAL + (u32)next_free;
+
+    /* Fast Path: if next_free + 1 is not used set it as next */
+    if (next_free + 1 < (i32)lod_num_texture_layers &&
+        render_state->tile_texture_layers_used[used_index_base + 1] == 0)
+    {
+        return next_free + 1;
+    }
+
+    /* Slow Path: Go through all entries of used until we find a new free one */
+    {
+        u32 i = 0;
+
+        for (i = 0; i < lod_num_texture_layers; ++i)
+        {
+            u32 used_index_base = lod * VAST_TILES_TOTAL + i;
+
+            if (render_state->tile_texture_layers_used[used_index_base] == 0)
+            {
+                return (i32)i;
+            }
+        }
+    }
+
+    return -1;
+}
+
+/* Get the lod texture array layer
+   1. if lod current = required = no change use existing assigned texture array layer
+   2. try to aquire texture layer first for (if no texture layer available return false)
+   3. if texture layer aquired release the currently used one for lod_current
+*/
+VAST_API u8 vast_tile_texture_layer_aquire_and_release(
+    vast_state *state,
+    vast_tile_render_state *render_state,
+    u32 tile_index)
+{
+    u32 lod_current = (u32)state->tiles.tile_lod_current[tile_index];
+    u32 lod_required = (u32)state->tiles.tile_lod_required[tile_index];
+    i32 next_free = render_state->tile_texture_layers_next_free[lod_required];
+    i32 current_used_texture_layer = render_state->tile_texture_layers[tile_index];
+
+    /* No change and texture layer already assigned */
+    if (lod_current == lod_required && current_used_texture_layer != -1)
+    {
+        return 1;
+    }
+
+    /* No free texture layer left for this requested lod */
+    if (next_free == -1)
+    {
+        return 0;
+    }
+
+    /* Assign texture layer */
+    {
+        u32 used_index_base = lod_required * VAST_TILES_TOTAL + (u32)next_free;
+
+        render_state->tile_texture_layers[tile_index] = next_free;
+        render_state->tile_texture_layers_used[used_index_base] = 1;
+        render_state->tile_texture_layers_next_free[lod_required] = vast_tile_texture_layer_next_free(render_state, lod_required);
+    }
+
+    /* Release texture layer */
+    if (state->tiles.tile_lod_current[tile_index] != -1)
+    {
+        u32 used_index_base = lod_current * VAST_TILES_TOTAL + (u32)current_used_texture_layer;
+
+        render_state->tile_texture_layers_used[used_index_base] = 0;
+        render_state->tile_texture_layers_next_free[lod_current] = vast_tile_texture_layer_next_free(render_state, lod_current);
+    }
+
+    return 1;
+}
 
 /* #############################################################################
  * # [SECTION] Stamp System prototype
@@ -481,86 +674,6 @@ VAST_API void vast_tile_shader_water_load(vast_platform_state *platform_state, v
 }
 
 /* #############################################################################
- * # [SECTION] Texture Pool Slot Allocations and Ownership Tracking
- * #############################################################################
- */
-/* TODO(nickscha): Not bulletproof yet */
-VAST_API i32 vast_tile_aquire_texture_array_layer(
-    vast_tiles *t, u32 tile_index,
-    u8 *texture_layer_used,
-    i32 *texture_layer_next_free,
-    i32 *lod_texture_pool_size,
-    i32 *texture_layer)
-{
-    u32 i;
-
-    i32 lod_current = t->tile_lod_current[tile_index];
-    i32 lod_required = t->tile_lod_required[tile_index];
-    i32 texture_layer_current;
-    i32 texture_layer_assigned;
-
-    if (!t || !texture_layer_used || !texture_layer_next_free || !lod_texture_pool_size)
-    {
-        return -1;
-    }
-
-    if (lod_required < 0 || lod_required > t->tile_lod_max)
-    {
-        return -1;
-    }
-
-    /* Nothing changes */
-    if (lod_current == lod_required && texture_layer[tile_index] >= 0)
-    {
-        return texture_layer[tile_index];
-    }
-
-    if (lod_current == -1)
-    {
-        lod_current = lod_required;
-    }
-
-    texture_layer_current = texture_layer[tile_index];
-
-    /* Current LOD has texture layer assigned. Free istate->tiles. */
-    if (texture_layer_current >= 0 && lod_current >= 0)
-    {
-        texture_layer_used[lod_current * VAST_TILES_TOTAL + texture_layer_current] = 0;
-        texture_layer_next_free[lod_current] = texture_layer_current;
-    }
-
-    texture_layer_assigned = texture_layer_next_free[lod_required];
-
-    if (texture_layer_assigned < 0 || texture_layer_assigned >= lod_texture_pool_size[lod_required])
-    {
-        return -1;
-    }
-
-    /* Mark as used */
-    texture_layer_used[lod_required * VAST_TILES_TOTAL + texture_layer_assigned] = 1;
-
-    /* Find the next free texture layer */
-    {
-        i32 texture_array_layer_capacity_required = lod_texture_pool_size[lod_required];
-        i32 next_free = -1;
-
-        for (i = 0; i < (u32)texture_array_layer_capacity_required; ++i)
-        {
-            if (!texture_layer_used[lod_required * VAST_TILES_TOTAL + (i32)i])
-            {
-                next_free = (i32)i;
-                break;
-            }
-        }
-
-        texture_layer_next_free[lod_required] = next_free;
-        texture_layer[tile_index] = texture_layer_assigned;
-    }
-
-    return texture_layer_assigned;
-}
-
-/* #############################################################################
  * # [SECTION] Tile Rendering
  * #############################################################################
  */
@@ -594,42 +707,11 @@ VAST_API VAST_INLINE f32 vast_tile_camera_backface_factor(
     return vast_smoothstepf(0.0f, morph_margin, dist_edge);
 }
 
-VAST_API void vast_tile_render_reset_state(
-    vast_platform_state *platform_state,
-    vast_state *state,
-    f32 *tile_lod_transition_factors, /* VAST_TILES_TOTAL             */
-    i32 *texture_layers,              /* VAST_TILES_TOTAL             */
-    u8 *texture_layers_used,          /* lod_count * VAST_TILES_TOTAL */
-    i32 *texture_layers_next_free     /* lod_count                    */
-)
-{
-    /* A reinitialization has been triggered */
-    u32 tile_index;
-    u32 i;
-    u32 lod_count = (u32)state->tiles.tile_lod_max + 1;
-
-    for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
-    {
-        tile_lod_transition_factors[tile_index] = 1.0f; /* Set transition to default 1.0f (unchanged) */
-        texture_layers[tile_index] = -1;                /* -1 = Uninitialized/Unknown */
-    }
-
-    for (i = 0; i < lod_count * VAST_TILES_TOTAL; ++i)
-    {
-        texture_layers_used[i] = 0;
-    }
-
-    for (i = 0; i < lod_count; ++i)
-    {
-        texture_layers_next_free[i] = 0;
-    }
-
-    platform_state->api.io_print("[tile] reinitialization of grid!\n");
-}
-
 VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *state)
 {
     static u8 tiles_initialized = 0;
+
+    static vast_tile_render_state render_state = {0};
 
     static u32 *grid_vaos;
     static u32 *grid_vbos;
@@ -640,15 +722,9 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     static u32 scratch_vao;
     static u32 scratch_fbo;
 
-    static f32 tile_lod_transition_factor[VAST_TILES_TOTAL];
-    static i32 texture_layer[VAST_TILES_TOTAL];
-
     /* Per-LOD Texture Array Handles */
     static u32 *lod_heightmap_arrays;
     static u32 *lod_normalmap_arrays;
-    static u8 *texture_layer_used;
-    static i32 *texture_layer_next_free;
-    static i32 *lod_texture_pool_size;
 
     static u32 lod_count = 0;
 
@@ -662,18 +738,12 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         vast_tiles_init(&state->tiles, state->camera.position.x, state->camera.position.z, state->tile_world_size);
         VAST_PROFILER_END(tile_init);
 
+        vast_tile_render_state_init(state, &render_state);
+
         lod_count = (u32)state->tiles.tile_lod_max + 1;
 
         /* Allocate permanent tile memory */
         {
-            u32 tile_index;
-
-            for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
-            {
-                tile_lod_transition_factor[tile_index] = 1.0f; /* Set transition to default 1.0f (unchanged) */
-                texture_layer[tile_index] = -1;                /* -1 = Uninitialized/Unknown */
-            }
-
             grid_vaos = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
             grid_vbos = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
             grid_ibos = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
@@ -681,9 +751,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             lod_instance_vbos = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
             lod_heightmap_arrays = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
             lod_normalmap_arrays = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
-            texture_layer_used = (u8 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * VAST_TILES_TOTAL * sizeof(u8));
-            texture_layer_next_free = (i32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(i32));
-            lod_texture_pool_size = (i32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(i32));
         }
 
         /* Setup tiles texture pools */
@@ -694,12 +761,9 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
             for (lod = 0; lod < lod_count; ++lod)
             {
-                i32 texture_pool_size = (i32)vast_tile_calc_pool_size(&state->tiles, lod);
+                i32 texture_pool_size = (i32)render_state.tile_texture_layers_per_lod[lod];
                 i32 resolution_heightmap = state->resolution_base_heightmap / (1 << lod) + 1; /* +1 because of skirts */
                 i32 resolution_normalmap = state->resolution_base_normalmap / (1 << lod);
-
-                /* Assign texture pool size */
-                lod_texture_pool_size[lod] = texture_pool_size;
 
                 /* Heightmap Texture Array (GL_R32F / 4 byte) */
                 gl->glGenTextures(1, &lod_heightmap_arrays[lod]);
@@ -721,8 +785,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
                 /* Calculate VRAM for height and normalmap textures */
                 {
-                    i32 resolution_heightmap = state->resolution_base_heightmap / (1 << lod) + 1; /* +1 because of skirts */
-                    i32 resolution_normalmap = state->resolution_base_normalmap / (1 << lod);
                     u32 lod_vram_usage = ((u32)(resolution_heightmap * resolution_heightmap * 4) * (u32)texture_pool_size) +
                                          ((u32)(resolution_normalmap * resolution_normalmap * 3) * (u32)texture_pool_size);
 
@@ -867,7 +929,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 if (asset_height.changed || asset_normal.changed)
                 {
                     vast_tiles_init(&state->tiles, state->camera.position.x, state->camera.position.z, state->tile_world_size);
-                    vast_tile_render_reset_state(platform_state, state, tile_lod_transition_factor, texture_layer, texture_layer_used, texture_layer_next_free);
+                    vast_tile_render_state_reset(platform_state, state, &render_state);
                 }
             }
             VAST_PROFILER_END(tile_shader_hot_reload);
@@ -899,7 +961,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     VAST_PROFILER_BEGIN(tile_update);
     if (vast_tiles_update(&state->tiles, &state->view_frustum, state->camera.position.x, state->camera.position.z))
     {
-        vast_tile_render_reset_state(platform_state, state, tile_lod_transition_factor, texture_layer, texture_layer_used, texture_layer_next_free);
+        vast_tile_render_state_reset(platform_state, state, &render_state);
     }
     VAST_PROFILER_END(tile_update);
 
@@ -946,6 +1008,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
         /* When no tiles calculated process everything in one frame otherwise introduce frame pacing */
         i32 updates_per_frame = state->tiles.dirty_indices_count == VAST_TILES_TOTAL ? VAST_TILES_TOTAL : 6;
+        u32 skipped = 0;
 
         if (!stamp_tex_initialized)
         {
@@ -1002,114 +1065,107 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
         while (updates_per_frame > 0 && state->tiles.dirty_indices_count > 0)
         {
-            u32 last_tile_index = state->tiles.dirty_indices_count - 1;
-            u32 tile_index = state->tiles.dirty_indices[last_tile_index];
+            u32 count = state->tiles.dirty_indices_count;
 
-            i8 tile_lod_required = state->tiles.tile_lod_required[tile_index];
-
-            i32 height_tex_size = state->resolution_base_heightmap / (1 << tile_lod_required) + 1; /* +1 because of skirts */
-            i32 normal_tex_size = state->resolution_base_normalmap / (1 << tile_lod_required);
-
-            i32 texture_array_layer = vast_tile_aquire_texture_array_layer(
-                &state->tiles, tile_index,
-                texture_layer_used, texture_layer_next_free, lod_texture_pool_size,
-                texture_layer);
-
-            u8 tile_has_stamp = 0;
-
-            if (texture_array_layer == -1)
+            /* No remaining dirty tile can acquire a layer this frame */
+            if (skipped >= count)
             {
-                s8 tmp[128];
-                vast_sb sb = {0};
-                sb.size = sizeof(tmp);
-                sb.buffer = tmp;
-
-                vast_sb_s8(&sb, "tile_index: ");
-                vast_sb_i32(&sb, (i32)tile_index);
-                vast_sb_s8(&sb, "\n");
-
-                vast_sb_s8(&sb, "tile_lod_required: ");
-                vast_sb_i32(&sb, (i32)tile_lod_required);
-                vast_sb_s8(&sb, "\n");
-
-                platform_state->api.io_print("[ERROR] no next free texutre_array_layer left!\n");
-                platform_state->api.io_print(sb.buffer);
-            }
-
-            gl->glBindVertexArray(scratch_vao);
-            gl->glBindFramebuffer(GL_FRAMEBUFFER, scratch_fbo);
-
-            VAST_PROFILER_BEGIN(tile_generate_stamps);
-            {
-                tile_has_stamp = vast_stamp_fill_for_tile(
-                    platform_state,
-                    state,
-                    tile_index,
-                    (u32)stamp_core_size,
-                    (u32)STAMP_GUTTER,
-                    stamp_buf);
-
-                if (tile_has_stamp)
-                {
-                    gl->glActiveTexture(GL_TEXTURE2);
-                    gl->glBindTexture(GL_TEXTURE_2D, stamp_texture_id);
-                    gl->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, stamp_texture_size, stamp_texture_size, GL_RGB, GL_FLOAT, stamp_buf);
-                }
-            }
-            VAST_PROFILER_END(tile_generate_stamps);
-
-            /* Render Height Map to Framebuffer */
-            VAST_PROFILER_BEGIN(tile_render_heightmap);
-            {
-                gl->glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, lod_heightmap_arrays[(u32)tile_lod_required], 0, texture_array_layer);
-                gl->glViewport(0, 0, height_tex_size, height_tex_size);
-
-                gl->glUseProgram(state->tiles_hm_shader.header.program);
-                gl->glUniform2f(state->tiles_hm_shader.loc_tile_offset, (f32)state->tiles.tile_x[tile_index], (f32)state->tiles.tile_z[tile_index]);
-                gl->glUniform1f(state->tiles_hm_shader.loc_texture_size, (f32)height_tex_size);
-                gl->glUniform1f(state->tiles_hm_shader.loc_tile_size, state->tiles.world_size);
-                gl->glUniform1i(state->tiles_hm_shader.loc_stamp_map, 2);
-                gl->glUniform1f(state->tiles_hm_shader.loc_stamp_core_size, (f32)stamp_core_size);
-                gl->glUniform1i(state->tiles_hm_shader.loc_stamp_available, tile_has_stamp);
-
-                gl->glDrawArrays(GL_TRIANGLES, 0, 3);
-            }
-            VAST_PROFILER_END(tile_render_heightmap);
-
-            /* Render Normal Map to Framebuffer */
-            VAST_PROFILER_BEGIN(tile_render_normalmap);
-            {
-                gl->glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, lod_normalmap_arrays[(u32)tile_lod_required], 0, texture_array_layer);
-                gl->glViewport(0, 0, normal_tex_size, normal_tex_size);
-
-                gl->glUseProgram(state->tiles_nm_shader.header.program);
-                gl->glUniform2f(state->tiles_nm_shader.loc_tile_offset, (f32)state->tiles.tile_x[tile_index], (f32)state->tiles.tile_z[tile_index]);
-                gl->glUniform1f(state->tiles_nm_shader.loc_texture_size, (f32)normal_tex_size);
-                gl->glUniform1f(state->tiles_nm_shader.loc_tile_size, state->tiles.world_size);
-                gl->glUniform1i(state->tiles_nm_shader.loc_stamp_map, 2);
-                gl->glUniform1f(state->tiles_nm_shader.loc_stamp_core_size, (f32)stamp_core_size);
-                gl->glUniform1i(state->tiles_nm_shader.loc_stamp_available, tile_has_stamp);
-
-                gl->glDrawArrays(GL_TRIANGLES, 0, 3);
-            }
-            VAST_PROFILER_END(tile_render_normalmap);
-
-            /* Restore Viewport state */
-            gl->glViewport(0, 0, (i32)platform_state->window.width, (i32)platform_state->window.height);
-            gl->glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-            /* CASE 1 coarse to fine */
-            if (tile_lod_required < state->tiles.tile_lod_current[tile_index])
-            {
-                tile_lod_transition_factor[tile_index] = 0.0f;
+                platform_state->api.io_print("[ERROR] could not process any dirty tile during this frame!\n");
+                break;
             }
             else
             {
-                tile_lod_transition_factor[tile_index] = 1.0f;
-            }
+                u32 idx = count - 1u - skipped;
+                u32 tile_index = state->tiles.dirty_indices[idx];
+                i8 tile_lod_required = state->tiles.tile_lod_required[tile_index];
+                i32 height_tex_size = state->resolution_base_heightmap / (1 << tile_lod_required) + 1;
+                i32 normal_tex_size = state->resolution_base_normalmap / (1 << tile_lod_required);
+                u8 tile_has_stamp = 0;
+                u8 texture_array_layer_assigned = vast_tile_texture_layer_aquire_and_release(state, &render_state, tile_index);
 
-            vast_tile_consume_dirty(&state->tiles, tile_index);
-            updates_per_frame--;
+                if (!texture_array_layer_assigned)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                gl->glBindVertexArray(scratch_vao);
+                gl->glBindFramebuffer(GL_FRAMEBUFFER, scratch_fbo);
+
+                VAST_PROFILER_BEGIN(tile_generate_stamps);
+                {
+                    tile_has_stamp = vast_stamp_fill_for_tile(
+                        platform_state,
+                        state,
+                        tile_index,
+                        (u32)stamp_core_size,
+                        (u32)STAMP_GUTTER,
+                        stamp_buf);
+
+                    if (tile_has_stamp)
+                    {
+                        gl->glActiveTexture(GL_TEXTURE2);
+                        gl->glBindTexture(GL_TEXTURE_2D, stamp_texture_id);
+                        gl->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, stamp_texture_size, stamp_texture_size, GL_RGB, GL_FLOAT, stamp_buf);
+                    }
+                }
+                VAST_PROFILER_END(tile_generate_stamps);
+
+                /* Render Height Map to Framebuffer */
+                VAST_PROFILER_BEGIN(tile_render_heightmap);
+                {
+                    gl->glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, lod_heightmap_arrays[(u32)tile_lod_required], 0, render_state.tile_texture_layers[tile_index]);
+                    gl->glViewport(0, 0, height_tex_size, height_tex_size);
+
+                    gl->glUseProgram(state->tiles_hm_shader.header.program);
+                    gl->glUniform2f(state->tiles_hm_shader.loc_tile_offset, (f32)state->tiles.tile_x[tile_index], (f32)state->tiles.tile_z[tile_index]);
+                    gl->glUniform1f(state->tiles_hm_shader.loc_texture_size, (f32)height_tex_size);
+                    gl->glUniform1f(state->tiles_hm_shader.loc_tile_size, state->tiles.world_size);
+                    gl->glUniform1i(state->tiles_hm_shader.loc_stamp_map, 2);
+                    gl->glUniform1f(state->tiles_hm_shader.loc_stamp_core_size, (f32)stamp_core_size);
+                    gl->glUniform1i(state->tiles_hm_shader.loc_stamp_available, tile_has_stamp);
+
+                    gl->glDrawArrays(GL_TRIANGLES, 0, 3);
+                }
+                VAST_PROFILER_END(tile_render_heightmap);
+
+                /* Render Normal Map to Framebuffer */
+                VAST_PROFILER_BEGIN(tile_render_normalmap);
+                {
+                    gl->glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, lod_normalmap_arrays[(u32)tile_lod_required], 0, render_state.tile_texture_layers[tile_index]);
+                    gl->glViewport(0, 0, normal_tex_size, normal_tex_size);
+
+                    gl->glUseProgram(state->tiles_nm_shader.header.program);
+                    gl->glUniform2f(state->tiles_nm_shader.loc_tile_offset, (f32)state->tiles.tile_x[tile_index], (f32)state->tiles.tile_z[tile_index]);
+                    gl->glUniform1f(state->tiles_nm_shader.loc_texture_size, (f32)normal_tex_size);
+                    gl->glUniform1f(state->tiles_nm_shader.loc_tile_size, state->tiles.world_size);
+                    gl->glUniform1i(state->tiles_nm_shader.loc_stamp_map, 2);
+                    gl->glUniform1f(state->tiles_nm_shader.loc_stamp_core_size, (f32)stamp_core_size);
+                    gl->glUniform1i(state->tiles_nm_shader.loc_stamp_available, tile_has_stamp);
+
+                    gl->glDrawArrays(GL_TRIANGLES, 0, 3);
+                }
+                VAST_PROFILER_END(tile_render_normalmap);
+
+                /* Restore Viewport state */
+                gl->glViewport(0, 0, (i32)platform_state->window.width, (i32)platform_state->window.height);
+                gl->glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+                /* CASE 1 coarse to fine */
+                if (tile_lod_required < state->tiles.tile_lod_current[tile_index])
+                {
+                    render_state.tile_lod_transition_factors[tile_index] = 0.0f;
+                }
+                else
+                {
+                    render_state.tile_lod_transition_factors[tile_index] = 1.0f;
+                }
+
+                state->tiles.tile_lod_current[tile_index] = state->tiles.tile_lod_required[tile_index];
+                state->tiles.dirty_indices[idx] = state->tiles.dirty_indices[state->tiles.dirty_indices_count - 1u];
+                state->tiles.dirty_indices_count--;
+                updates_per_frame--;
+            }
         }
 
         VAST_PROFILER_END(tile_process_dirty);
@@ -1183,7 +1239,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
             {
                 i32 tile_lod_current = state->tiles.tile_lod_current[tile_index];
-                i32 texture_array_layer = texture_layer[tile_index];
+                i32 texture_array_layer = render_state.tile_texture_layers[tile_index];
 
                 u8 tile_is_dirty;
 
@@ -1195,7 +1251,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 if (!state->tiles.tile_visible[tile_index])
                 {
                     /* Stop LOD geomorphing since the tile is not visible */
-                    tile_lod_transition_factor[tile_index] = 1.0f;
+                    render_state.tile_lod_transition_factors[tile_index] = 1.0f;
                     continue;
                 }
 
@@ -1225,10 +1281,10 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                     */
 
                     /* CASE 1 (LOD Coarse to Fine) - Time animation set by trigger */
-                    if (tile_lod_transition_factor[tile_index] < 1.0f && vast_tile_is_on_lod_outer_edge(&state->tiles, tile_index))
+                    if (render_state.tile_lod_transition_factors[tile_index] < 1.0f && vast_tile_is_on_lod_outer_edge(&state->tiles, tile_index))
                     {
-                        tile_lod_transition_factor[tile_index] += (f32)platform_state->timing.time_delta * 8.0f;
-                        tile_lod_transition_factor[tile_index] = vast_clampf(tile_lod_transition_factor[tile_index], 0.0f, 1.0f);
+                        render_state.tile_lod_transition_factors[tile_index] += (f32)platform_state->timing.time_delta * 8.0f;
+                        render_state.tile_lod_transition_factors[tile_index] = vast_clampf(render_state.tile_lod_transition_factors[tile_index], 0.0f, 1.0f);
                     }
                 }
 
@@ -1236,7 +1292,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 instance_buffer[instance_count].offset_z = (f32)state->tiles.tile_z[tile_index];
                 instance_buffer[instance_count].texture_array_layer = (f32)texture_array_layer;
                 instance_buffer[instance_count].is_dirty = (f32)tile_is_dirty;
-                instance_buffer[instance_count].transition_factor = tile_lod_transition_factor[tile_index];
+                instance_buffer[instance_count].transition_factor = render_state.tile_lod_transition_factors[tile_index];
                 instance_count++;
             }
 
@@ -1311,7 +1367,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
                 {
                     i32 tile_lod_current = state->tiles.tile_lod_current[tile_index];
-                    i32 texture_array_layer = texture_layer[tile_index];
+                    i32 texture_array_layer = render_state.tile_texture_layers[tile_index];
 
                     if (tile_lod_current != (i32)lod || texture_array_layer < 0)
                     {
