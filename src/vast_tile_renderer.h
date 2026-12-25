@@ -996,6 +996,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     /* Process dirty tiles */
     if (state->tiles.dirty_indices_count > 0)
     {
+        /* TODO(nickscha): Verify if needed later (test with no gutter and check normals)*/
 #define STAMP_GUTTER 2
         static u32 stamp_texture_id = 0;
         static u8 stamp_tex_initialized = 0;
