@@ -227,6 +227,15 @@ typedef struct vast_state
     i32 resolution_base_normalmap;
     f32 tile_world_size;
 
+    /* Stamp data*/
+    u32 stamp_texture_id;
+    i32 stamp_core_size;
+    i32 stamp_texture_size;
+    i32 stamp_gutter;
+    u32 stamp_buf_bytes;
+    f32 *stamp_buf;
+    f32 stamp_strength;
+
 } vast_state;
 
 /* #############################################################################
@@ -277,6 +286,13 @@ VAST_API VAST_INLINE void vast_state_initialize(vast_state *state)
     state->wind_speed = 30.0f;
     state->water_height = -0.5f;
     state->cloud_height = 1200.0f;
+
+    /* Stamp data */
+    state->stamp_gutter = 2;
+    state->stamp_core_size = state->resolution_base_stampmap;
+    state->stamp_texture_size = state->stamp_core_size + state->stamp_gutter * 2;
+    state->stamp_buf = VAST_NULL;
+    state->stamp_strength = 50.0f;
 }
 
 VAST_API VAST_INLINE void vast_state_reset(vast_state *state)
