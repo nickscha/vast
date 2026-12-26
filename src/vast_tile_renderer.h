@@ -1090,6 +1090,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 gl->glBindVertexArray(scratch_vao);
                 gl->glBindFramebuffer(GL_FRAMEBUFFER, scratch_fbo);
 
+                /* Generate stamp texture for this tile */
                 VAST_PROFILER_BEGIN(tile_generate_stamps);
                 {
                     tile_has_stamp = vast_stamp_fill_for_tile(
@@ -1150,14 +1151,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 gl->glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
                 /* CASE 1 coarse to fine */
-                if (tile_lod_required < state->tiles.tile_lod_current[tile_index])
-                {
-                    render_state.tile_lod_transition_factors[tile_index] = 0.0f;
-                }
-                else
-                {
-                    render_state.tile_lod_transition_factors[tile_index] = 1.0f;
-                }
+                render_state.tile_lod_transition_factors[tile_index] = tile_lod_required < state->tiles.tile_lod_current[tile_index] ? 0.0f : 1.0f;
 
                 state->tiles.tile_lod_current[tile_index] = state->tiles.tile_lod_required[tile_index];
                 state->tiles.dirty_indices[idx] = state->tiles.dirty_indices[state->tiles.dirty_indices_count - 1u];
