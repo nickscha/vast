@@ -631,9 +631,9 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     /* Culled Objects */
     vast_sb_s8_pad(&sb, "Culled", col_1_w, ' ', VAST_SB_PAD_RIGHT);
     vast_sb_s8(&sb, ": ");
-    vast_sb_i32_pad(&sb, (i32) VAST_TILES_TOTAL - (i32) state->tiles.tile_visible_count, 4, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_i32_pad(&sb, (i32)VAST_TILES_TOTAL - (i32)state->tiles.tile_visible_count, 4, ' ', VAST_SB_PAD_LEFT);
     vast_sb_s8(&sb, "/");
-    vast_sb_i32_pad(&sb, (i32) VAST_TILES_TOTAL, 4, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_i32_pad(&sb, (i32)VAST_TILES_TOTAL, 4, ' ', VAST_SB_PAD_LEFT);
     vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
     sb.length = 0;
 
@@ -856,7 +856,16 @@ VAST_API void vast_ui_window_toolbar(vast_platform_state *platform_state, vast_s
 
             vast_ui_push_rect(ui_ctx, btn, btn_color);
             vast_ui_push_text(ui_ctx, sb.buffer, btn.rect, VAST_UI_COLOR_TEXT);
+            sb.length = 0;
+        }
 
+        /* Info Text */
+        {
+            vast_ui_rect info_text_rect = vast_ui_rect_init(last_rect.x + last_rect.w, (f32)platform_state->window.height - ui_ctx->font_size, (f32)(sb.length + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor, ui_ctx->font_size);
+
+            last_rect = info_text_rect;
+
+            vast_ui_push_text(ui_ctx, " <- Click one of the buttons to show/hide info", info_text_rect, VAST_UI_COLOR_TEXT_LIGHT);
             sb.length = 0;
         }
     }
