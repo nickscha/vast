@@ -370,6 +370,25 @@ VAST_API VAST_INLINE void vast_tiles_init(vast_tiles *t, f32 camera_position_x, 
     vast_tiles_sort_dirty_by_distance_and_visibility(t);
 }
 
+VAST_API VAST_INLINE void vast_tiles_update_visibility(vast_tiles *t, vast_frustum *f)
+{
+    u32 tile_index;
+
+    t->tile_visible_count = 0;
+
+    for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
+    {
+        u8 visible = vast_tile_is_visible(t, f, tile_index, -33.0f, 500.0f);
+
+        t->tile_visible[tile_index] = visible;
+
+        if (visible)
+        {
+            t->tile_visible_count++;
+        }
+    }
+}
+
 /* Toroidal wrap around
 
    Returns 1 if there was a reinitialization
@@ -383,24 +402,10 @@ VAST_API VAST_INLINE u8 vast_tiles_update(vast_tiles *t, vast_frustum *f, f32 ca
     i32 new_origin_x = camera_tile_x - VAST_TILES_HALF;
     i32 new_origin_z = camera_tile_z - VAST_TILES_HALF;
 
-    /* Update visibility flags */
-    t->tile_visible_count = 0;
-
-    for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
-    {
-        u8 tile_visible = vast_tile_is_visible(t, f, tile_index, -33.0f, 500.0f); /* TODO(nickscha): hardcoded min/max height */
-
-        t->tile_visible[tile_index] = tile_visible;
-
-        if (tile_visible)
-        {
-            t->tile_visible_count++;
-        }
-    }
-
     /* If camera position hasn't changed there is nothing to calculate */
     if (t->camera_x == camera_tile_x && t->camera_z == camera_tile_z)
     {
+        vast_tiles_update_visibility(t, f);
         vast_tiles_sort_dirty_by_distance_and_visibility(t);
         return 0;
     }
@@ -413,6 +418,9 @@ VAST_API VAST_INLINE u8 vast_tiles_update(vast_tiles *t, vast_frustum *f, f32 ca
         vast_absi(new_origin_z - t->origin_z) >= VAST_TILES_PER_SIDE)
     {
         vast_tiles_init(t, camera_position_x, camera_position_z, t->world_size);
+        vast_tiles_update_visibility(t, f);
+        vast_tiles_sort_dirty_by_distance_and_visibility(t);
+
         return 1;
     }
 
@@ -504,6 +512,7 @@ VAST_API VAST_INLINE u8 vast_tiles_update(vast_tiles *t, vast_frustum *f, f32 ca
         }
     }
 
+    vast_tiles_update_visibility(t, f);
     vast_tiles_sort_dirty_by_distance_and_visibility(t);
 
     return 0;
