@@ -111,8 +111,8 @@ VAST_API VAST_INLINE void vast_test_tile_transition_factor_calculation(void)
 
   vast_tiles_init(&t, camera_x, camera_z, tile_world_size);
 
-  camera_tile_x = vast_tile_calculate_camera_tile(&t, camera_x);
-  camera_tile_z = vast_tile_calculate_camera_tile(&t, camera_z);
+  camera_tile_x = vast_tile_calculate_camera_tile(camera_x, tile_world_size);
+  camera_tile_z = vast_tile_calculate_camera_tile(camera_z, tile_world_size);
 
   printf("\n");
   printf("tile_world_size: %10.4f |\n", (f64)tile_world_size);
