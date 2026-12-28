@@ -84,6 +84,7 @@
 #define GL_DEPTH_TEST               0x0B71
 #define GL_LEQUAL                   0x0203
 #define GL_LESS                     0x0201
+#define GL_POINT                    0x1B00
 #define GL_LINE                     0x1B01
 #define GL_FILL                     0x1B02
 #define GL_BACK                     0x0405
