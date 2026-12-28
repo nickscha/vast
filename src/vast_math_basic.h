@@ -348,6 +348,7 @@ VAST_API VAST_INLINE f32 vast_wrap_pi_f32(f32 angle)
 VAST_API VAST_INLINE void vast_sincosf(f32 angle, f32 *out_s, f32 *out_c)
 {
     f32 x = vast_wrap_pi_f32(angle);
+
     f32 sin_sign = 1.0f;
     f32 cos_sign = 1.0f;
     f32 x2, s, c;
