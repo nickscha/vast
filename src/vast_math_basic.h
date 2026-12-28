@@ -379,4 +379,30 @@ VAST_API VAST_INLINE void vast_sincosf(f32 angle, f32 *out_s, f32 *out_c)
     }
 }
 
+VAST_API VAST_INLINE f32 vast_atan2f(f32 y, f32 x)
+{
+    f32 abs_y = vast_absf(y) + 1e-10f;
+    f32 angle;
+
+    if (x >= 0.0f)
+    {
+        f32 r = (x - abs_y) / (x + abs_y);
+        angle = VAST_PI * 0.25f - VAST_PI * 0.25f * r;
+    }
+    else
+    {
+        f32 r = (x + abs_y) / (abs_y - x);
+        angle = VAST_PI * 0.75f - VAST_PI * 0.25f * r;
+    }
+
+    return (y < 0.0f) ? -angle : angle;
+}
+
+VAST_API VAST_INLINE f32 vast_asinf(f32 x)
+{
+    x = vast_clampf(x, -1.0f, 1.0f);
+
+    return vast_atan2f(x, vast_sqrtf(1.0f - x * x));
+}
+
 #endif /* VAST_MATH_BASIC_H */

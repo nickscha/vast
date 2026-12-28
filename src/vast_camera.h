@@ -83,4 +83,14 @@ VAST_API VAST_INLINE vast_camera vast_camera_init(void)
   return cam;
 }
 
+VAST_API void vast_camera_look_at(vast_camera *cam, vast_vec3 position)
+{
+  vast_vec3 direction = vast_vec3_normalize(vast_vec3_sub(position, cam->position));
+
+  cam->yaw = VAST_RAD_TO_DEG(vast_atan2f(direction.z, direction.x));
+  cam->pitch = VAST_RAD_TO_DEG(vast_asinf(direction.y));
+
+  vast_camera_update(cam);
+}
+
 #endif /* VAST_CAMERA_H */
