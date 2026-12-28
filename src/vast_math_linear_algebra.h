@@ -44,6 +44,15 @@ typedef struct vast_vec4
 
 } vast_vec4;
 
+typedef struct vast_quat
+{
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 w;
+
+} vast_quat;
+
 typedef struct vast_mat4x4
 {
     f32 e[VAST_MAT4X4_ELEMENT_COUNT];
@@ -321,6 +330,131 @@ VAST_API VAST_INLINE vast_vec4 vast_vec4_init(f32 x, f32 y, f32 z, f32 w)
     result.w = w;
 
     return result;
+}
+
+/* #############################################################################
+ * # [SECTION] Linear Algebra Math (Quaternion)
+ * #############################################################################
+ */
+VAST_API VAST_INLINE vast_quat vast_quat_init(f32 x, f32 y, f32 z, f32 w)
+{
+    vast_quat q;
+
+    q.x = x;
+    q.y = y;
+    q.z = z;
+    q.w = w;
+    
+    return q;
+}
+
+VAST_API VAST_INLINE vast_quat vast_quat_identity(void)
+{
+    return vast_quat_init(0.0f, 0.0f, 0.0f, 1.0f);
+}
+
+VAST_API VAST_INLINE vast_quat vast_quat_normalize(vast_quat q)
+{
+    f32 ax, ay, az, aw, m, inv_m, len_sq;
+
+    if (!vast_is_finite_f32(q.x) || !vast_is_finite_f32(q.y) ||
+        !vast_is_finite_f32(q.z) || !vast_is_finite_f32(q.w))
+    {
+        return vast_quat_identity();
+    }
+
+    ax = vast_absf(q.x);
+    ay = vast_absf(q.y);
+    az = vast_absf(q.z);
+    aw = vast_absf(q.w);
+    m = ax;
+
+    if (ay > m)
+    {
+        m = ay;
+    }
+
+    if (az > m)
+    {
+        m = az;
+    }
+
+    if (aw > m)
+    {
+        m = aw;
+    }
+
+    if (m <= 0.0f)
+    {
+        return vast_quat_identity();
+    }
+
+    inv_m = 1.0f / m;
+
+    q.x *= inv_m;
+    q.y *= inv_m;
+    q.z *= inv_m;
+    q.w *= inv_m;
+
+    len_sq = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
+
+    if (len_sq <= 1e-16f)
+    {
+        return vast_quat_identity();
+    }
+
+    inv_m = vast_invsqrtf(len_sq);
+
+    q.x *= inv_m;
+    q.y *= inv_m;
+    q.z *= inv_m;
+    q.w *= inv_m;
+
+    return q;
+}
+
+VAST_API VAST_INLINE vast_quat vast_quat_mul(vast_quat a, vast_quat b)
+{
+    vast_quat r;
+
+    r.w = a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z;
+    r.x = a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y;
+    r.y = a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x;
+    r.z = a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w;
+
+    return r;
+}
+
+VAST_API VAST_INLINE vast_vec3 vast_quat_rotate(vast_quat q, vast_vec3 v)
+{
+    vast_vec3 u, uv, uuv;
+
+    u = vast_vec3_init(q.x, q.y, q.z);
+    uv = vast_vec3_cross(u, v);
+    uuv = vast_vec3_cross(u, uv);
+    uv = vast_vec3_mulf(uv, 2.0f * q.w);
+    uuv = vast_vec3_mulf(uuv, 2.0f);
+
+    return vast_vec3_add(v, vast_vec3_add(uv, uuv));
+}
+
+VAST_API VAST_INLINE void vast_quat_to_mat3(vast_quat q, f32 m[9])
+{
+    f32 xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
+    f32 xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
+    f32 wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
+
+    m[0] = 1.0f - 2.0f * (yy + zz);
+    m[1] = 2.0f * (xy + wz);
+    m[2] = 2.0f * (xz - wy);
+
+    m[3] = 2.0f * (xy - wz);
+    m[4] = 1.0f - 2.0f * (xx + zz);
+    m[5] = 2.0f * (yz + wx);
+
+    m[6] = 2.0f * (xz + wy);
+    m[7] = 2.0f * (yz - wx);
+    m[8] = 1.0f - 2.0f * (xx + yy);
 }
 
 /* #############################################################################

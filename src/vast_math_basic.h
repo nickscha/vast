@@ -127,7 +127,7 @@ VAST_API VAST_INLINE f32 vast_invsqrtf(f32 number)
     } conv;
 
     f32 x2, y;
-    const f32 threehalfs = 1.5F;
+    f32 threehalfs = 1.5F;
 
     x2 = number * 0.5F;
     conv.f = number;
@@ -276,6 +276,106 @@ VAST_API VAST_INLINE f32 vast_smoothstepf(f32 edge0, f32 edge1, f32 x)
 VAST_API VAST_INLINE u8 vast_approx_eqf(f32 a, f32 b, f32 eps)
 {
     return vast_absf(a - b) <= eps ? 1u : 0u;
+}
+
+VAST_API VAST_INLINE u32 vast_float_to_bits_u32(f32 x)
+{
+    u32 bits = 0u;
+    u32 i;
+    u8 *src = (u8 *)&x;
+    u8 *dst = (u8 *)&bits;
+
+    for (i = 0u; i < sizeof(f32); ++i)
+    {
+        dst[i] = src[i];
+    }
+
+    return bits;
+}
+
+VAST_API VAST_INLINE f32 vast_bits_to_float_u32(u32 bits)
+{
+    f32 x = 0.0f;
+    u32 i;
+    u8 *src = (u8 *)&bits;
+    u8 *dst = (u8 *)&x;
+
+    for (i = 0u; i < sizeof(f32); ++i)
+    {
+        dst[i] = src[i];
+    }
+
+    return x;
+}
+
+VAST_API VAST_INLINE u8 vast_is_finite_f32(f32 x)
+{
+    u32 bits = vast_float_to_bits_u32(x);
+    return ((bits & 0x7F800000u) != 0x7F800000u) ? 1u : 0u;
+}
+
+VAST_API VAST_INLINE f32 vast_wrap_pi_f32(f32 angle)
+{
+    f32 k;
+
+    if (!vast_is_finite_f32(angle))
+    {
+        return 0.0f;
+    }
+
+    if (vast_absf(angle) > 1e6f)
+    {
+        return 0.0f;
+    }
+
+    k = (f32)(i32)(angle * (1.0f / VAST_PI2));
+
+    angle -= k * VAST_PI2;
+
+    if (angle > VAST_PI)
+    {
+        angle -= VAST_PI2;
+    }
+
+    if (angle < -VAST_PI)
+    {
+        angle += VAST_PI2;
+    }
+
+    return angle;
+}
+
+VAST_API VAST_INLINE void vast_sincosf(f32 angle, f32 *out_s, f32 *out_c)
+{
+    f32 x = vast_wrap_pi_f32(angle);
+    f32 sin_sign = 1.0f;
+    f32 cos_sign = 1.0f;
+    f32 x2, s, c;
+
+    if (x > VAST_PI_HALF)
+    {
+        x = VAST_PI - x;
+        cos_sign = -1.0f;
+    }
+    else if (x < -VAST_PI_HALF)
+    {
+        x = -VAST_PI - x;
+        cos_sign = -1.0f;
+    }
+
+    x2 = x * x;
+    s = x * (1.0f - x2 * (0.16666667f - x2 * (0.0083333333f - x2 * 0.0001984127f)));
+    c = 1.0f - x2 * (0.5f - x2 * (0.0416666667f - x2 * 0.0013888889f));
+
+    if (out_s)
+    {
+        *out_s = s * sin_sign;
+    }
+
+    if (out_c)
+    {
+        *out_c = c * cos_sign;
+    }
 }
 
 #endif /* VAST_MATH_BASIC_H */
