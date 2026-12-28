@@ -108,6 +108,8 @@ WIN32_TYPES_STATIC_ASSERT(sizeof(i64) == 8, i64_size_must_be_8);
 #define WM_MBUTTONUP              0x0208
 #define WM_RBUTTONDOWN            0x0204
 #define WM_RBUTTONUP              0x0205
+#define WM_SYSCOMMAND             0x0112
+#define SC_KEYMENU                0xF100
 #define DBT_DEVICEARRIVAL         0x8000
 #define DBT_DEVICEREMOVECOMPLETE  0x8004
 #define DBT_DEVNODES_CHANGED      0x0007
@@ -1570,6 +1572,15 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
   case WM_RBUTTONUP:
     state->platform_state.input.mouse.keys_is_down[VAST_MOUSE_KEY_RIGHT] = 0;
     break;
+  case WM_SYSCOMMAND:
+  {
+    /* Avoid that F10 key pauses application window */
+    if ((wParam & 0xFFF0) == SC_KEYMENU)
+    {
+      return 0;
+    }
+  }
+  break;
   default:
   {
     result = DefWindowProcA(window, message, wParam, lParam);
