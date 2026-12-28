@@ -1335,7 +1335,7 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
 
     state->platform_state.window.active = is_active;
 
-    if (state->platform_state.window.active)
+    if (state->platform_state.window.active && state->platform_state.window.window_mode != VAST_PLATFORM_WINDOW_MODE_WINDOWED)
     {
       win32_clip_cursor_to_window(window);
     }
@@ -1374,7 +1374,7 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
       break;
     }
 
-    if (state->platform_state.window.active && !state->platform_state.window.minimized)
+    if (state->platform_state.window.active && !state->platform_state.window.minimized && state->platform_state.window.window_mode != VAST_PLATFORM_WINDOW_MODE_WINDOWED)
     {
       win32_clip_cursor_to_window(window);
     }
@@ -1444,7 +1444,10 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
       state->window_width_pending = (u16)(((u64)(lParam)) & 0xffff);          /* Low Word  */
       state->window_height_pending = (u16)((((u64)(lParam)) >> 16) & 0xffff); /* High Word */
 
-      win32_clip_cursor_to_window(window);
+      if (state->platform_state.window.window_mode != VAST_PLATFORM_WINDOW_MODE_WINDOWED)
+      {
+        win32_clip_cursor_to_window(window);
+      }
     }
   }
   break;
@@ -1579,6 +1582,8 @@ VAST_API VAST_INLINE i64 win32_window_callback(void *window, u32 message, u64 wP
     {
       return 0;
     }
+
+    return DefWindowProcA(window, message, wParam, lParam);
   }
   break;
   default:
@@ -2614,7 +2619,7 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
         state.platform_state.graphics.opengl.glViewport(0, 0, (i32)state.platform_state.window.width, (i32)state.platform_state.window.height);
         state.platform_state.window.size_changed = 0;
 
-        if (state.platform_state.window.active)
+        if (state.platform_state.window.active && state.platform_state.window.window_mode != VAST_PLATFORM_WINDOW_MODE_WINDOWED)
         {
           win32_clip_cursor_to_window(state.window_handle);
         }
