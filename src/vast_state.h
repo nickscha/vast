@@ -265,7 +265,7 @@ VAST_API VAST_INLINE void vast_state_initialize(vast_state *state)
     state->mouse_sensitivity = 0.1f;
 
     /* Projection/View */
-    state->projection_plane_near = 0.1f;
+    state->projection_plane_near = 1.0f;
     state->projection_plane_far = 8192.0f;
 
     /* UI */
