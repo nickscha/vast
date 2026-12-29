@@ -134,6 +134,9 @@ VAST_API VAST_INLINE void vast_update_movement_sun(vast_platform_state *platform
     static f32 move_val = 0.0f;
 
     vast_vec3 sun_dir;
+    f32 tilt_angle = -0.35f;
+    f32 cos_tilt = vast_cosf(tilt_angle);
+    f32 sin_tilt = vast_sinf(tilt_angle);
 
     vast_platform_input_keyboard *kb = &platform_state->input.keyboard;
 
@@ -152,6 +155,7 @@ VAST_API VAST_INLINE void vast_update_movement_sun(vast_platform_state *platform
 
     if (move_sun)
     {
+        f32 angle = move_val;
         f32 time = (f32)platform_state->timing.time_elapsed * 0.5f;
         f32 delta = (f32)platform_state->timing.time_delta;
 
@@ -175,15 +179,34 @@ VAST_API VAST_INLINE void vast_update_movement_sun(vast_platform_state *platform
             }
         }
 
-        sun_dir = vast_vec3_init(0.0f, vast_sinf(move_val), -vast_cosf(move_val));
+        angle = move_sun_loop ? (time * 0.025f) : move_val;
 
-        if (move_sun_loop)
         {
-            sun_dir = vast_vec3_init(0.0f, vast_sinf(time * 0.025f), -vast_cosf(time * 0.025f));
+            f32 base_x = 0.0f;
+            f32 base_y = vast_sinf(angle);
+            f32 base_z = -vast_cosf(angle);
+
+            sun_dir = vast_vec3_init(
+                base_x * cos_tilt - base_y * sin_tilt,
+                base_x * sin_tilt + base_y * cos_tilt,
+                base_z);
         }
     }
 
     state->sun_direction = sun_dir;
+
+    /* Calculate Sun Screen position */
+    {
+        vast_vec3 sun_world_pos = vast_vec3_add(state->camera.position, vast_vec3_mulf(state->sun_direction, 5000.0f));
+        vast_vec4 sun_clip = vast_mat4x4_mul_vec4(state->view_projection, vast_vec4_init(sun_world_pos.x, sun_world_pos.y, sun_world_pos.z, 1.0f));
+
+        state->sun_screen_position =
+            sun_clip.w > 0.0f
+                ? vast_vec2_init(
+                      (sun_clip.x / sun_clip.w) * 0.5f + 0.5f,
+                      (sun_clip.y / sun_clip.w) * 0.5f + 0.5f)
+                : vast_vec2_init(-10.0f, -10.0f);
+    }
 }
 
 /* #############################################################################
@@ -269,19 +292,6 @@ VAST_API VAST_INLINE void vast_scene(vast_platform_state *platform_state, vast_s
 
     /* Sun/Moon movement logic */
     vast_update_movement_sun(platform_state, state);
-
-    /* Calculate Sun Screen position */
-    {
-        vast_vec3 sun_world_pos = vast_vec3_add(state->camera.position, vast_vec3_mulf(state->sun_direction, 5000.0f));
-        vast_vec4 sun_clip = vast_mat4x4_mul_vec4(state->view_projection, vast_vec4_init(sun_world_pos.x, sun_world_pos.y, sun_world_pos.z, 1.0f));
-
-        state->sun_screen_position =
-            sun_clip.w > 0.0f
-                ? vast_vec2_init(
-                      (sun_clip.x / sun_clip.w) * 0.5f + 0.5f,
-                      (sun_clip.y / sun_clip.w) * 0.5f + 0.5f)
-                : vast_vec2_init(-10.0f, -10.0f);
-    }
 
     /* Updated matrices*/
     state->projection = vast_mat4x4_perspective(VAST_DEG_TO_RAD(state->camera.fov), (f32)platform_state->window.width / (f32)platform_state->window.height, state->projection_plane_near, state->projection_plane_far);
