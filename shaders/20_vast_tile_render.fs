@@ -267,16 +267,16 @@ void main()
     vec3 sDir = sunDir;
     vec3 mDir = -sunDir;
 
-    float wrap = 0.2; 
+    float sunVisibility = smoothstep(-0.08, 0.05, sDir.y);
+
+    float wrap = 0.2;
     float sunDif = max(dot(normal, sDir) + wrap, 0.0) / (1.0 + wrap);
+    sunDif = pow(sunDif, 1.5) * sunVisibility;
 
-    sunDif = pow(sunDif, 1.5); 
-    
-    float moonDif = max(dot(normal, mDir), 0.0);
+    float moonVisibility = smoothstep(-0.08, 0.05, mDir.y);
+    float moonDif = max(dot(normal, mDir), 0.0) * moonVisibility;
 
-    // make sun facing material sligthly warmer
     float sunFacing = sunDif * sunDif;
-
     mate *= 1.0 + sunFacing * 0.08;
 
     vec3 sunLightCol  = mix(vec3(1.30, 1.15, 0.90), vec3(1.0, 0.45, 0.20), sunsetAmount);
@@ -318,7 +318,7 @@ void main()
     // Specular highlighting
     vec3  viewDir    = -rayDir;
     vec3  halfVector = normalize(sDir + viewDir);
-    float specAmount = pow(max(dot(normal, halfVector), 0.0), 16.0); // 16.0 = shininess
+    float specAmount = pow(max(dot(normal, halfVector), 0.0), 16.0) * sunVisibility; // 16.0 = shininess
     float rockSpec   = matRock.r * 0.5;
     float snowSpec   = snowBlend * 0.8;
     float totalSpec  = mix(rockSpec, snowSpec, snowBlend);
