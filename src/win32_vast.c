@@ -2147,13 +2147,13 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
   /* Disable VSync */
   if (wglSwapIntervalEXT)
   {
-    state->platform_state.graphics.vsync_available = 1;
-    state->platform_state.graphics.vsync_enabled = wglGetSwapIntervalEXT ? (u8)wglGetSwapIntervalEXT() : 0;
-
     if (!wglSwapIntervalEXT(0))
     {
       win32_print("[opengl] wglSwapIntervalEXT(0) failed!\n");
     }
+
+    state->platform_state.graphics.vsync_available = 1;
+    state->platform_state.graphics.vsync_enabled = wglGetSwapIntervalEXT ? (u8)wglGetSwapIntervalEXT() == 1 : 0;
   }
   else
   {
