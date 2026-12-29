@@ -2148,7 +2148,7 @@ VAST_API VAST_INLINE i32 win32_opengl_create_context(win32_vast_state *state)
   if (wglSwapIntervalEXT)
   {
     state->platform_state.graphics.vsync_available = 1;
-    state->platform_state.graphics.vsync_enabled = 0;
+    state->platform_state.graphics.vsync_enabled = wglGetSwapIntervalEXT ? (u8)wglGetSwapIntervalEXT() : 0;
 
     if (!wglSwapIntervalEXT(0))
     {
@@ -2652,7 +2652,7 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
         {
           state.platform_state.timing.frame_rate_target = 0;
 
-          if (wglGetSwapIntervalEXT() == 0)
+          if (wglGetSwapIntervalEXT && wglGetSwapIntervalEXT() == 0)
           {
             MessageBoxA(
                 state.window_handle,
