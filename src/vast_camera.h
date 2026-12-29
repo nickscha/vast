@@ -83,7 +83,7 @@ VAST_API VAST_INLINE vast_camera vast_camera_init(void)
   return cam;
 }
 
-VAST_API void vast_camera_look_at(vast_camera *cam, vast_vec3 position)
+VAST_API VAST_INLINE void vast_camera_look_at(vast_camera *cam, vast_vec3 position)
 {
   vast_vec3 direction = vast_vec3_normalize(vast_vec3_sub(position, cam->position));
 

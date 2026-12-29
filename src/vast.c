@@ -284,7 +284,7 @@ VAST_API VAST_INLINE void vast_scene(vast_platform_state *platform_state, vast_s
     }
 
     /* Updated matrices*/
-    state->projection = vast_mat4x4_perspective(VAST_DEG_TO_RAD(state->camera.fov), (f32)platform_state->window.width / (f32)platform_state->window.height, 0.1f, 8192.0f);
+    state->projection = vast_mat4x4_perspective(VAST_DEG_TO_RAD(state->camera.fov), (f32)platform_state->window.width / (f32)platform_state->window.height, state->projection_plane_near, state->projection_plane_far);
     state->view = vast_mat4x4_look_at(state->camera.position, vast_vec3_add(state->camera.position, state->camera.forward), state->camera.up);
     state->view_projection = vast_mat4x4_mul(state->projection, state->view);
     state->view_frustum = vast_frustum_extract(state->view_projection);

@@ -525,7 +525,7 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     f32 panel_x = 0.0f;
     f32 panel_y = 0.0f;
     f32 panel_w = 250.0f;
-    f32 panel_h = 415.0f;
+    f32 panel_h = 480.0f;
 
     u32 col_1_w = 16;
     i32 fdec = 4;
@@ -636,6 +636,60 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     vast_sb_i32_pad(&sb, (i32)VAST_TILES_TOTAL, 4, ' ', VAST_SB_PAD_LEFT);
     vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
     sb.length = 0;
+
+    /* Near Plane */
+    vast_sb_s8_pad(&sb, "Near Plane", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->projection_plane_near, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* Near Plane Slider */
+    {
+        vast_ui_slider(
+            ui_ctx,
+            6565,
+            vast_ui_rect_init(
+                (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                0.0f,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                ui_ctx->font_size * 0.5f),
+            &state->projection_plane_near,
+            0.1f,                      /* min */
+            10.0f,                     /* max */
+            0.1f,                      /* step (0.0f for continuous) */
+            VAST_UI_COLOR_PANEL_LIGHT, /* track */
+            VAST_UI_COLOR_TEXT_WARN,   /* fill */
+            VAST_UI_COLOR_TEXT         /* thumb */
+        );
+    }
+
+    /* Far Plane */
+    vast_sb_s8_pad(&sb, "Far Plane", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->projection_plane_far, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* Far Plane Slider */
+    {
+        vast_ui_slider(
+            ui_ctx,
+            6566,
+            vast_ui_rect_init(
+                (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                0.0f,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                ui_ctx->font_size * 0.5f),
+            &state->projection_plane_far,
+            256.0f,                    /* min */
+            8192.0f,                   /* max */
+            256.0f,                    /* step (0.0f for continuous) */
+            VAST_UI_COLOR_PANEL_LIGHT, /* track */
+            VAST_UI_COLOR_TEXT_WARN,   /* fill */
+            VAST_UI_COLOR_TEXT         /* thumb */
+        );
+    }
 
     /* Spacer */
     ui_ctx->cursor_y += (ui_ctx->font_size * 0.5f);

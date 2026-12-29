@@ -187,6 +187,8 @@ typedef struct vast_state
     f32 mouse_sensitivity;
 
     /* View and Frustum data */
+    f32 projection_plane_near;
+    f32 projection_plane_far;
     vast_mat4x4 projection;
     vast_mat4x4 view;
     vast_mat4x4 view_projection;
@@ -261,6 +263,10 @@ VAST_API VAST_INLINE void vast_state_initialize(vast_state *state)
 
     /* Mouse */
     state->mouse_sensitivity = 0.1f;
+
+    /* Projection/View */
+    state->projection_plane_near = 0.1f;
+    state->projection_plane_far = 8192.0f;
 
     /* UI */
     state->ui_scale = 1.0f;
