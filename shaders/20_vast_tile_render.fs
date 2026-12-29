@@ -330,21 +330,21 @@ void main()
     
     light += specAmount * totalSpec * sunLightCol * cloudShadow;
     
-    // Fog calculation
-    vec3  fogCol    = getFogColor(rayDir);
-    float distFog   = 1.0 - exp(-dist * 0.00015);
-    float heightFog = exp(-v_worldPos.y * 0.015);
-    float totalFog  = clamp(distFog * heightFog, 0.0, 1.0);
-
     vec3 col = mate * light;
-
-    col = mix(col, fogCol, totalFog);
 
     // Far terrain less saturated
     float distant   = smoothstep(100.0, 500.0, dist);
     float luminance = dot(col, vec3(0.299, 0.587, 0.114));
     
     col = mix(col, vec3(luminance), distant * 0.15);
+
+    // Fog calculation
+    vec3  fogCol    = getFogColor(rayDir);
+    float distFog   = 1.0 - exp(-dist * 0.00015);
+    float heightFog = exp(-v_worldPos.y * 0.015);
+    float totalFog  = clamp(distFog * heightFog, 0.0, 1.0);
+
+    col = mix(col, fogCol, totalFog);
 
     // Tone mapping & Gamma collection
     col = max(col, vec3(0.0));  
