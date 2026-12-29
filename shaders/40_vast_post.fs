@@ -53,6 +53,24 @@ vec4 fxaa(sampler2D tex, vec2 uv, vec2 texelSz)
     return ((lumaB < lumaMin) || (lumaB > lumaMax)) ? A : B;
 }
 
+vec3 chromaticAberration(sampler2D tex, vec2 uv, vec3 baseCol, float strength)
+{
+    vec2 centered = uv - vec2(0.5);
+    float dist = length(centered);
+    vec2 dir = (dist > 1e-5) ? (centered / dist) : vec2(0.0);
+
+    float amount = strength * dist * dist;
+
+    vec2 uvR = clamp(uv + dir * amount, 0.0, 1.0);
+    vec2 uvB = clamp(uv - dir * amount, 0.0, 1.0);
+
+    float r = texture(tex, uvR).r;
+    float g = baseCol.g;
+    float b = texture(tex, uvB).b;
+
+    return vec3(r, g, b);
+}
+
 float grain(vec2 uv, float time) 
 {
     vec2 seed = uv * iResolution.xy + fract(time) * 1000.0;
@@ -64,6 +82,9 @@ void main()
     // FXAA
     vec2 texelSize = 1.0 / iResolution.xy;
     vec3 col = fxaa(u_scene_tex, v_uv, texelSize).rgb;
+
+    // Chromatic aberration
+    // col = chromaticAberration(u_scene_tex, v_uv, col, 0.01);
 
     // Vignette
     vec2 vigUV = v_uv * (1.0 - v_uv.yx);
