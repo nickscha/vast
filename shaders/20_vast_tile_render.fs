@@ -41,9 +41,15 @@ vec3 getFogColor(vec3 rd)
 {
     float h = max(rd.y, 0.0);
 
-    float dayAmount = clamp(sunDir.y * 0.5 + 0.5, 0.0, 1.0);
-    float nightAmount = 1.0 - dayAmount;
-    float sunsetAmount = exp(-abs(sunDir.y) * 7.0);
+    vec3 sDir = sunDir;
+    vec3 mDir = -sDir;
+
+    float dayAmount    = clamp(sDir.y * 0.5 + 0.5, 0.0, 1.0);
+    float nightAmount  = 1.0 - dayAmount;
+    float sunsetAmount = exp(-abs(sDir.y) * 7.0);
+
+    float sunHorizon  = smoothstep(-0.08, 0.04, sDir.y);
+    float moonHorizon = smoothstep(-0.08, 0.04, mDir.y);
 
     vec3 dayZenith     = vec3(0.08, 0.30, 0.80);
     vec3 dayHorizon    = vec3(0.70, 0.85, 1.00);
@@ -59,9 +65,9 @@ vec3 getFogColor(vec3 rd)
     horizon = mix(horizon, sunsetHorizon, sunsetAmount);
 
     vec3 sky = mix(horizon, zenith, pow(h, 0.35));
-    
-    float sunAmount = max(dot(rd, sunDir), 0.0);
-    float sunGlow   = pow(sunAmount, 32.0);
+
+    float sunAmount = max(dot(rd, sDir), 0.0);
+    float sunGlow   = pow(sunAmount, 32.0) * sunHorizon;
 
     vec3 sunColor = mix(
         vec3(1.0, 0.95, 0.85),
@@ -70,16 +76,15 @@ vec3 getFogColor(vec3 rd)
     );
 
     sky += sunColor * sunGlow * 0.6;
-    
-    vec3 moonDir = -sunDir;
-    float moonAmount = max(dot(rd, moonDir), 0.0);
-    float moonGlow = pow(moonAmount, 20.0);
-    vec3 moonColor = vec3(0.8, 0.85, 1.0);
+
+    float moonAmount = max(dot(rd, mDir), 0.0);
+    float moonGlow   = pow(moonAmount, 20.0) * moonHorizon;
+    vec3 moonColor   = vec3(0.8, 0.85, 1.0);
 
     sky += moonColor * moonGlow * 0.08 * nightAmount;
 
     float horizonGlow = pow(1.0 - h, 8.0);
-    sky += sunsetHorizon * horizonGlow * sunsetAmount * 0.5;
+    sky += sunsetHorizon * horizonGlow * sunsetAmount * 0.5 * sunHorizon;
 
     return sky;
 }
