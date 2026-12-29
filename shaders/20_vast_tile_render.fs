@@ -39,9 +39,13 @@ vec3 hsv2rgb(vec3 c)
 
 vec3 getFogColor(vec3 rd)
 {
-    float h = max(rd.y, 0.0);
+    /* Match sky shader's direction & altitude handling */
+    float skyDomeRadius = 5000.0;
+    vec3 skyPos = iCamera + rd * skyDomeRadius;
+    vec3 skyDir = normalize(skyPos);
+    float h = max(skyDir.y, 0.0);
 
-    vec3 sDir = sunDir;
+    vec3 sDir = normalize(sunDir);
     vec3 mDir = -sDir;
 
     float dayAmount    = clamp(sDir.y * 0.5 + 0.5, 0.0, 1.0);
@@ -68,6 +72,7 @@ vec3 getFogColor(vec3 rd)
 
     float sunAmount = max(dot(rd, sDir), 0.0);
     float sunGlow   = pow(sunAmount, 32.0) * sunHorizon;
+    float mie       = pow(sunAmount, 8.0) * sunHorizon;
 
     vec3 sunColor = mix(
         vec3(1.0, 0.95, 0.85),
@@ -76,6 +81,7 @@ vec3 getFogColor(vec3 rd)
     );
 
     sky += sunColor * sunGlow * 0.6;
+    sky += sunColor * mie * 0.25;
 
     float moonAmount = max(dot(rd, mDir), 0.0);
     float moonGlow   = pow(moonAmount, 20.0) * moonHorizon;
@@ -338,17 +344,27 @@ void main()
     
     col = mix(col, vec3(luminance), distant * 0.15);
 
+    // Tone mapping
+    col = col / (col + vec3(1.0));
+
     // Fog calculation
-    vec3  fogCol    = getFogColor(rayDir);
-    float distFog   = 1.0 - exp(-dist * 0.00015);
-    float heightFog = exp(-v_worldPos.y * 0.015);
-    float totalFog  = clamp(distFog * heightFog, 0.0, 1.0);
+    vec3 fogCol = getFogColor(rayDir);
+
+    // Height Fog
+    float heightFog = exp(-max(v_worldPos.y, 0.0) * 0.015);
+    float mistFog   = (1.0 - exp(-dist * 0.00015)) * heightFog;
+
+    // Distance fog
+    float fogStart = 12 * 256.0;
+    float fogEnd   = 16 * 256.0;
+    float distFog  = smoothstep(fogStart, fogEnd, dist);
+
+    float totalFog = clamp(max(mistFog, distFog), 0.0, 1.0);
 
     col = mix(col, fogCol, totalFog);
 
-    // Tone mapping & Gamma collection
-    col = max(col, vec3(0.0));  
-    col = col / (col + vec3(1.0));
+    // Gamma correction
+    col = max(col, vec3(0.0));
     col = pow(col, vec3(0.4545));
 
     if (u_visualization_mode == 0) 

@@ -193,12 +193,11 @@ void main()
     uv.x *= iResolution.x / iResolution.y;
 
     vec3 rd = normalize(cameraBasis * vec3(uv, 1.0));
-    vec3 sky = getSky(rd);
+    vec3 col = getSky(rd);
 
-    sky = pow(sky, vec3(1.0 / 2.2));
+    // Gamma correction
+    col = max(col, vec3(0.0));
+    col = pow(col, vec3(0.4545));
 
-    float noise = hash(gl_FragCoord.xy);
-    sky += (noise - 0.5) / 255.0;
-
-    FragColor = vec4(sky, 1.0);
+    FragColor = vec4(col, 1.0);
 }
