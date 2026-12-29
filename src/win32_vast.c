@@ -445,6 +445,7 @@ WIN32_API(void *) SetCapture(void *hWnd);
 WIN32_API(i32)    ReleaseCapture(void);
 WIN32_API(i32)    ScreenToClient(void *hWnd, POINT *lpPoint);
 WIN32_API(i32)    ClientToScreen(void *hWnd, POINT *lpPoint);
+WIN32_API(i32)    MessageBoxA(void* hWnd, s8* lpText, s8* lpCaption, u32 uType);
 
 WIN32_API(i32)    GetWindowLongA(void *hWnd, i32 nIndex);
 WIN32_API(i32)    GetWindowPlacement(void *hWnd, WINDOWPLACEMENT *lpwndpl);
@@ -2650,6 +2651,17 @@ VAST_API i32 win32_start(i32 argc, u8 **argv)
         if (vsync_enabled)
         {
           state.platform_state.timing.frame_rate_target = 0;
+
+          if (wglGetSwapIntervalEXT() == 0)
+          {
+            MessageBoxA(
+                state.window_handle,
+                "VSync could not be enabled, even though the required WGL extension is available.\n\n"
+                "Your graphics driver may be overriding the application's VSync settings. "
+                "Please check your graphics card control panel and ensure that VSync is not disabled or forced off.",
+                "Unable to Enable VSync!",
+                0x00004000L);
+          }
         }
         else
         {
