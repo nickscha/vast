@@ -355,7 +355,7 @@ void main()
     float mistFog   = (1.0 - exp(-dist * 0.00015)) * heightFog;
 
     // Distance fog
-    float fogStart = 12 * 256.0;
+    float fogStart = 14 * 256.0;
     float fogEnd   = 16 * 256.0;
     float distFog  = smoothstep(fogStart, fogEnd, dist);
 
