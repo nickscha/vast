@@ -272,6 +272,9 @@ VAST_API u32 vast_noisemap_generate(vast_platform_state *platform_state, vast_st
 
     state->memory_vram_usage += (u32)(state->resolution_base_noisemap * state->resolution_base_noisemap * 4);
 
+    /* + ~33% memory for mipmaps */
+    state->memory_vram_usage += (u32)((f32)state->resolution_base_noisemap * (f32)state->resolution_base_noisemap * 4.0f * 0.33f);
+
     return noisemap_texture_id;
 }
 
