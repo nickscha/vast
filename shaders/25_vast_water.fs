@@ -39,17 +39,14 @@ float sampleSmoothHeight(sampler2DArray tex, vec2 uv, float layer, float texSize
 
 vec3 getFogColor(vec3 rd)
 {
-    float h = max(rd.y, 0.0);
+    float skyDomeRadius = 5000.0;
+    vec3 skyDir = normalize(iCamera + rd * skyDomeRadius);
 
-    vec3 sDir = sunDir;
-    vec3 mDir = -sDir;
+    float h = max(skyDir.y, 0.0);
 
-    float dayAmount    = clamp(sDir.y * 0.5 + 0.5, 0.0, 1.0);
+    float dayAmount    = clamp(sunDir.y * 0.5 + 0.5, 0.0, 1.0);
     float nightAmount  = 1.0 - dayAmount;
-    float sunsetAmount = exp(-abs(sDir.y) * 7.0);
-
-    float sunHorizon  = smoothstep(-0.08, 0.04, sDir.y);
-    float moonHorizon = smoothstep(-0.08, 0.04, mDir.y);
+    float sunsetAmount = exp(-abs(sunDir.y) * 7.0);
 
     vec3 dayZenith     = vec3(0.08, 0.30, 0.80);
     vec3 dayHorizon    = vec3(0.70, 0.85, 1.00);
@@ -66,8 +63,9 @@ vec3 getFogColor(vec3 rd)
 
     vec3 sky = mix(horizon, zenith, pow(h, 0.35));
 
-    float sunAmount = max(dot(rd, sDir), 0.0);
-    float sunGlow   = pow(sunAmount, 32.0) * sunHorizon;
+    float sunAmount = max(dot(rd, sunDir), 0.0);
+    float sunGlow   = (sunDir.y >= -0.4) ? pow(sunAmount, 32.0) : 0.0;
+    float sunDisk   = (sunDir.y >= 0.0)  ? pow(sunAmount, 2000.0) : 0.0;
 
     vec3 sunColor = mix(
         vec3(1.0, 0.95, 0.85),
@@ -76,15 +74,24 @@ vec3 getFogColor(vec3 rd)
     );
 
     sky += sunColor * sunGlow * 0.6;
+    sky += sunColor * sunDisk * 8.0;
 
-    float moonAmount = max(dot(rd, mDir), 0.0);
-    float moonGlow   = pow(moonAmount, 20.0) * moonHorizon;
+    // Moon
+    vec3 moonDir     = -sunDir;
+    float moonAmount = max(dot(rd, moonDir), 0.0);
+    float moonGlow   = (moonDir.y >= -0.4) ? pow(moonAmount, 20.0) : 0.0;
+    float moonDisk   = (moonDir.y >= 0.0)  ? pow(moonAmount, 1500.0) : 0.0;
     vec3 moonColor   = vec3(0.8, 0.85, 1.0);
 
     sky += moonColor * moonGlow * 0.08 * nightAmount;
+    sky += moonColor * moonDisk * 2.5 * nightAmount;
+
+    // Atmospheric scattering & horizon glow
+    float mie = pow(sunAmount, 8.0);
+    sky += sunColor * mie * 0.25;
 
     float horizonGlow = pow(1.0 - h, 8.0);
-    sky += sunsetHorizon * horizonGlow * sunsetAmount * 0.5 * sunHorizon;
+    sky += sunsetHorizon * horizonGlow * sunsetAmount * 0.5;
 
     return sky;
 }
@@ -247,22 +254,31 @@ void main()
 
     vec3 col = mix(waterLit, skyRefl, fresnel) + specLight;
 
-    // Fog calculation
-    vec3 fogCol     = getFogColor(rayDir);
-    float distFog   = 1.0 - exp(-dist * 0.00015);
-    float heightFog = exp(-max(v_worldPos.y, 0.0) * 0.015);
-    float totalFog  = clamp(distFog * heightFog, 0.0, 1.0);
-
-    col = mix(col, fogCol, totalFog);
-
-    // Far water less saturated
+    // Far terrain less saturated
     float distant   = smoothstep(100.0, 500.0, dist);
     float luminance = dot(col, vec3(0.299, 0.587, 0.114));
     col = mix(col, vec3(luminance), distant * 0.15);
 
-    // Tone mapping & Gamma collection
-    col = max(col, vec3(0.0));
+    // Tone mapping
     col = col / (col + vec3(1.0));
+
+    // Fog calculation
+    vec3 fogCol = getFogColor(rayDir);
+
+    // Height Fog
+    float heightFog = exp(-max(v_worldPos.y, 0.0) * 0.015);
+    float mistFog   = (1.0 - exp(-dist * 0.00015)) * heightFog;
+
+    // Distance fog
+    float fogStart = 14 * 256.0;
+    float fogEnd   = 16 * 256.0;
+    float distFog  = smoothstep(fogStart, fogEnd, dist);
+
+    float totalFog = clamp(max(mistFog, distFog), 0.0, 1.0);
+    col = mix(col, fogCol, totalFog);
+
+    // Gamma correction
+    col = max(col, vec3(0.0));
     col = pow(col, vec3(0.4545));
 
     float alpha = smoothstep(0.0, 1.1, perturbedDep) * 0.78 + foamMask * 0.22;
