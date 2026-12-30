@@ -262,20 +262,19 @@ void main()
     // Tone mapping
     col = col / (col + vec3(1.0));
 
-    // Fog calculation
-    vec3 fogCol = getFogColor(rayDir);
-
-    // Height Fog
+    // Fog evalulation
     float heightFog = exp(-max(v_worldPos.y, 0.0) * 0.015);
     float mistFog   = (1.0 - exp(-dist * 0.00015)) * heightFog;
+    float fogStart  = 14.0 * 256.0;
+    float fogEnd    = 16.0 * 256.0;
+    float distFog   = smoothstep(fogStart, fogEnd, dist);
+    float totalFog  = clamp(max(mistFog, distFog), 0.0, 1.0);
 
-    // Distance fog
-    float fogStart = 14 * 256.0;
-    float fogEnd   = 16 * 256.0;
-    float distFog  = smoothstep(fogStart, fogEnd, dist);
-
-    float totalFog = clamp(max(mistFog, distFog), 0.0, 1.0);
-    col = mix(col, fogCol, totalFog);
+    // Evalulate only if fog is visible
+    if (totalFog > 0.001)
+    {
+        col = mix(col, getFogColor(rayDir), totalFog);
+    }
 
     // Gamma correction
     col = max(col, vec3(0.0));
