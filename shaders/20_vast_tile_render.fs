@@ -261,6 +261,76 @@ vec3 getMaterial(float height, float slope, out vec3 outRock, out float outSnowB
     return mate;
 }
 
+vec3 getLight(
+    vec3  worldPos,
+    vec3  normal,
+    vec3  viewDir,
+    vec3  sDir,
+    vec3  matRock,
+    float snowBlend,
+    float cloudShadow,
+    out float outSunFacing
+)
+{
+    float slope        = normal.y;
+    float dayAmount    = clamp(sDir.y * 0.5 + 0.5, 0.0, 1.0);
+    float sunsetAmount = exp(-abs(sDir.y) * 7.0);
+
+    vec3 mDir = -sDir;
+
+    float sunVisibility = smoothstep(-0.08, 0.05, sDir.y);
+
+    float wrap   = 0.2;
+    float sunDif = max(dot(normal, sDir) + wrap, 0.0) / (1.0 + wrap);
+          sunDif = pow(sunDif, 1.5) * sunVisibility;
+
+    float moonVisibility = smoothstep(-0.08, 0.05, mDir.y);
+    float moonDif        = max(dot(normal, mDir), 0.0) * moonVisibility;
+
+    outSunFacing = sunDif * sunDif;
+
+    vec3 sunLightCol  = mix(vec3(1.30, 1.15, 0.90), vec3(1.0, 0.45, 0.20), sunsetAmount);
+    vec3 moonLightCol = vec3(0.08, 0.12, 0.18);
+
+    vec3 zenith = mix(vec3(0.005, 0.010, 0.020), vec3(0.08, 0.30, 0.80), dayAmount);
+         zenith = mix(zenith, vec3(0.70, 0.25, 0.35), sunsetAmount);
+
+    float skyDome  = smoothstep(-0.2, 0.2, normal.y);
+    float bounce   = max(dot(normal, vec3(-sDir.x, 0.0, -sDir.z)), 0.0);
+    float cavityAO = smoothstep(-0.2, 0.8, normal.y);
+
+    float steepness  = clamp(1.0 - slope, 0.0, 1.0);
+    float ndotl      = max(dot(normal, sDir), 0.0);
+    float fakeShadow = pow(ndotl, mix(0.5, 1.0, steepness));
+
+    vec3 light = vec3(0.0);
+
+    light += sunDif  * fakeShadow * sunLightCol * cloudShadow;
+    light += moonDif * moonLightCol;
+    light += skyDome * zenith * 0.6 * cavityAO;
+    light += bounce  * zenith * 0.2;
+
+    // Ground bounce coloring
+    float up           = max(normal.y, 0.0);
+    float down         = max(-normal.y, 0.0);
+    vec3  skyLight     = mix(vec3(0.03, 0.035, 0.04), zenith, up);
+    vec3  groundBounce = vec3(0.025, 0.018, 0.012) * down;
+
+    light += skyLight * 0.6;
+    light += groundBounce;
+
+    // Specular highlighting
+    vec3  halfVector = normalize(sDir + viewDir);
+    float specAmount = pow(max(dot(normal, halfVector), 0.0), 16.0) * sunVisibility;
+    float rockSpec   = matRock.r * 0.5;
+    float snowSpec   = snowBlend * 0.8;
+    float totalSpec  = mix(rockSpec, snowSpec, snowBlend);
+
+    light += specAmount * totalSpec * sunLightCol * cloudShadow;
+
+    return light;
+}
+
 void main()
 {
     /* Base data */
@@ -273,70 +343,18 @@ void main()
     float snowBlend  = 0.0;
     vec3 mate        = getMaterial(height, slope, matRock, snowBlend);
 
-    float dayAmount    = clamp(sunDir.y * 0.5 + 0.5, 0.0, 1.0);
-    float sunsetAmount = exp(-abs(sunDir.y) * 7.0);
+    /* Distance Info */
+    vec3  cameraToFragment = v_worldPos - iCamera;
+    vec3  rayDir           = normalize(cameraToFragment);
+    float dist             = length(cameraToFragment);
+    vec3  viewDir          = -rayDir;
 
-    vec3 sDir = sunDir;
-    vec3 mDir = -sunDir;
+    float cloudShadow = getCloudShadow(v_worldPos, sunDir, iTime);
+    float sunFacing   = 0.0;
+    vec3  light       = getLight(v_worldPos, normal, viewDir, sunDir, matRock, snowBlend, cloudShadow, sunFacing);
 
-    float sunVisibility = smoothstep(-0.08, 0.05, sDir.y);
-
-    float wrap = 0.2;
-    float sunDif = max(dot(normal, sDir) + wrap, 0.0) / (1.0 + wrap);
-    sunDif = pow(sunDif, 1.5) * sunVisibility;
-
-    float moonVisibility = smoothstep(-0.08, 0.05, mDir.y);
-    float moonDif = max(dot(normal, mDir), 0.0) * moonVisibility;
-
-    float sunFacing = sunDif * sunDif;
     mate *= 1.0 + sunFacing * 0.08;
 
-    vec3 sunLightCol  = mix(vec3(1.30, 1.15, 0.90), vec3(1.0, 0.45, 0.20), sunsetAmount);
-    vec3 moonLightCol = vec3(0.08, 0.12, 0.18); 
-
-    vec3 zenith = mix(vec3(0.005, 0.010, 0.020), vec3(0.08, 0.30, 0.80), dayAmount);
-    zenith = mix(zenith, vec3(0.70, 0.25, 0.35), sunsetAmount);
-
-    float skyDome  = smoothstep(-0.2, 0.2, normal.y);
-    float bounce   = max(dot(normal, vec3(-sDir.x, 0.0, -sDir.z)), 0.0);
-    float cavityAO = smoothstep(-0.2, 0.8, normal.y);
-
-    float cloudShadow = getCloudShadow(v_worldPos, sDir, iTime);
-
-    float steepness  = clamp(1.0 - slope, 0.0, 1.0);
-    float ndotl      = max(dot(normal, sDir), 0.0);
-    float fakeShadow = pow(ndotl, mix(0.5, 1.0, steepness));
-
-    vec3 light = vec3(0.0);
-
-    light += sunDif  * fakeShadow * sunLightCol * cloudShadow; 
-    light += moonDif * moonLightCol;
-    light += skyDome * zenith * 0.6 * cavityAO;
-    light += bounce  * zenith * 0.2;
-
-    /* Ground bounce coloring */
-    float up           = max(normal.y, 0.0);
-    float down         = max(-normal.y, 0.0);
-    vec3  skyLight     = mix(vec3(0.03, 0.035, 0.04), zenith, up);
-    vec3  groundBounce = vec3(0.025, 0.018, 0.012) * down;
-
-    light += skyLight * 0.6;
-    light += groundBounce;
-
-    vec3 cameraToFragment = v_worldPos - iCamera;
-    vec3 rayDir = normalize(cameraToFragment);
-    float dist = length(cameraToFragment);
-
-    // Specular highlighting
-    vec3  viewDir    = -rayDir;
-    vec3  halfVector = normalize(sDir + viewDir);
-    float specAmount = pow(max(dot(normal, halfVector), 0.0), 16.0) * sunVisibility; // 16.0 = shininess
-    float rockSpec   = matRock.r * 0.5;
-    float snowSpec   = snowBlend * 0.8;
-    float totalSpec  = mix(rockSpec, snowSpec, snowBlend);
-    
-    light += specAmount * totalSpec * sunLightCol * cloudShadow;
-    
     vec3 col = mate * light;
 
     // Far terrain less saturated
