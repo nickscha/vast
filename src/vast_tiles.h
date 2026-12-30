@@ -30,6 +30,7 @@
 #define VAST_TILES_STATIC_ASSERT(c, m) typedef s8 vast_tiles_assert_##m[(c) ? 1 : -1]
 VAST_TILES_STATIC_ASSERT(VAST_TILES_PER_SIDE % 2, vast_tiles_per_size_must_be_odd);
 VAST_TILES_STATIC_ASSERT(VAST_TILES_MAX_LOD_LEVELS > 0, vast_tiles_max_lod_must_be_greater_zero);
+VAST_TILES_STATIC_ASSERT(VAST_TILES_TOTAL <= 65536, vast_tiles_indices_must_fit_u16);
 #undef VAST_TILES_STATIC_ASSERT
 
 /* #############################################################################
@@ -332,6 +333,7 @@ VAST_API VAST_INLINE void vast_tiles_init(vast_tiles *t, f32 camera_position_x, 
 
     t->world_size = world_size;
     t->dirty_indices_count = 0;
+    t->tile_visible_count = 0;
     t->origin_x = camera_tile_x - VAST_TILES_HALF;
     t->origin_z = camera_tile_z - VAST_TILES_HALF;
     t->camera_x = camera_tile_x;
@@ -357,6 +359,7 @@ VAST_API VAST_INLINE void vast_tiles_init(vast_tiles *t, f32 camera_position_x, 
             t->tile_z[tile_index] = z;
             t->tile_lod_required[tile_index] = tile_lod;
             t->tile_lod_current[tile_index] = -1; /* -1 = Uninitialized/Unknown */
+            t->tile_visible[tile_index] = 0;
             t->dirty_indices[t->dirty_indices_count++] = (u16)tile_index;
             t->tile_per_lod_count[(i32)tile_lod]++;
 
