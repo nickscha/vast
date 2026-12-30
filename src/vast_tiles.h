@@ -370,9 +370,11 @@ VAST_API VAST_INLINE void vast_tiles_init(vast_tiles *t, f32 camera_position_x, 
     vast_tiles_sort_dirty_by_distance_and_visibility(t);
 }
 
-VAST_API VAST_INLINE void vast_tiles_update_visibility(vast_tiles *t, vast_frustum *f)
+VAST_API VAST_INLINE u8 vast_tiles_update_visibility(vast_tiles *t, vast_frustum *f)
 {
     u32 tile_index;
+
+    u8 visibility_changed = 0;
 
     t->tile_visible_count = 0;
 
@@ -380,13 +382,20 @@ VAST_API VAST_INLINE void vast_tiles_update_visibility(vast_tiles *t, vast_frust
     {
         u8 visible = vast_tile_is_visible(t, f, tile_index, -33.0f, 500.0f);
 
-        t->tile_visible[tile_index] = visible;
+        if (t->tile_visible[tile_index] != visible)
+        {
+            t->tile_visible[tile_index] = visible;
+
+            visibility_changed = 1;
+        }
 
         if (visible)
         {
             t->tile_visible_count++;
         }
     }
+
+    return visibility_changed;
 }
 
 /* Toroidal wrap around
@@ -405,8 +414,11 @@ VAST_API VAST_INLINE u8 vast_tiles_update(vast_tiles *t, vast_frustum *f, f32 ca
     /* If camera position hasn't changed there is nothing to calculate */
     if (t->camera_x == camera_tile_x && t->camera_z == camera_tile_z)
     {
-        vast_tiles_update_visibility(t, f);
-        vast_tiles_sort_dirty_by_distance_and_visibility(t);
+        if (vast_tiles_update_visibility(t, f))
+        {
+            vast_tiles_sort_dirty_by_distance_and_visibility(t);
+        }
+
         return 0;
     }
 
