@@ -366,7 +366,7 @@ VAST_API void vast_ui_window_world(vast_platform_state *platform_state, vast_sta
                 ui_ctx->font_size * 0.5f),
             &state->sun_speed,
             0.0f,                      /* min */
-            1.0f,                      /* max */
+            0.4f,                      /* max */
             0.0f,                      /* step (0.0f for continuous) */
             VAST_UI_COLOR_PANEL_LIGHT, /* track */
             VAST_UI_COLOR_TEXT_WARN,   /* fill */
