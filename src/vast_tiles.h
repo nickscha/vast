@@ -74,6 +74,7 @@ VAST_API VAST_INLINE u32 vast_tile_index(i32 x, i32 z)
 {
     i32 slot_x = vast_modi(x, VAST_TILES_PER_SIDE);
     i32 slot_z = vast_modi(z, VAST_TILES_PER_SIDE);
+
     return (u32)(slot_z * VAST_TILES_PER_SIDE + slot_x);
 }
 
@@ -188,16 +189,16 @@ VAST_API VAST_INLINE u8 vast_tile_is_dirty(vast_tiles *t, u32 tile_index)
 
 VAST_API VAST_INLINE void vast_tile_mark_dirty(vast_tiles *t, u32 tile_index)
 {
-    u32 i;
+    u16 dirty_index;
 
     if (tile_index >= VAST_TILES_TOTAL)
     {
         return;
     }
 
-    for (i = 0; i < (u32)t->dirty_indices_count; ++i)
+    for (dirty_index = 0; dirty_index < t->dirty_indices_count; ++dirty_index)
     {
-        if (t->dirty_indices[i] == tile_index)
+        if (t->dirty_indices[dirty_index] == tile_index)
         {
             return;
         }

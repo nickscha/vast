@@ -644,10 +644,12 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
     /* Update toroidal tile grid */
     VAST_PROFILER_BEGIN(tile_update);
+
     if (vast_tiles_update(&state->tiles, &state->view_frustum, state->camera.position.x, state->camera.position.z))
     {
         vast_tile_render_state_reset(platform_state, state, &render_state);
     }
+
     VAST_PROFILER_END(tile_update);
 
     /* Simple prototype to dynamically change terrain */
