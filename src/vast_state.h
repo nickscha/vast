@@ -199,6 +199,8 @@ typedef struct vast_state
     vast_frustum view_frustum;
 
     /* Ligthing and Environmental data */
+    f32 sun_speed;
+    f32 sun_cycle;
     vast_vec3 sun_direction;
     vast_vec2 sun_screen_position;
     vast_vec3 wind_direction;
@@ -294,6 +296,8 @@ VAST_API VAST_INLINE void vast_state_initialize(vast_state *state)
     state->resolution_base_normalmap = 512;
 
     /* Environmental */
+    state->sun_cycle = 0.0f;
+    state->sun_speed = 0.01f;
     state->wind_direction = vast_vec3_init(1.0f, 0.0f, 1.0f);
     state->wind_speed = 30.0f;
     state->water_height = -0.5f;

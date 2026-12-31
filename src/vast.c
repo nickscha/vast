@@ -127,73 +127,40 @@ VAST_API VAST_INLINE void vast_update_movement_camera(vast_platform_state *platf
     vast_camera_update(camera);
 }
 
-VAST_API VAST_INLINE void vast_update_movement_sun(vast_platform_state *platform_state, vast_state *state)
+VAST_API VAST_INLINE void vast_update_movement_sun(
+    vast_platform_state *platform_state,
+    vast_state *state)
 {
-    static u8 move_sun = 0;
-    static u8 move_sun_loop = 0;
-    static f32 move_val = 0.0f;
-
-    vast_vec3 sun_dir;
     f32 tilt_angle = -0.35f;
     f32 cos_tilt = vast_cosf(tilt_angle);
     f32 sin_tilt = vast_sinf(tilt_angle);
 
-    vast_platform_input_keyboard *kb = &platform_state->input.keyboard;
+    f32 delta = (f32)platform_state->timing.time_delta;
 
-    if (kb->keys_is_down[VAST_KEYBOARD_KEY_M] && !kb->keys_was_down[VAST_KEYBOARD_KEY_M])
+    state->sun_cycle += state->sun_speed * delta;
+
+    while (state->sun_cycle > 1.0f)
     {
-        move_sun = !move_sun;
-
-        if (move_sun)
-        {
-            move_val = 0.0f;
-            move_sun_loop = 0;
-        }
+        state->sun_cycle -= 2.0f;
     }
 
-    sun_dir = vast_vec3_init(0.0f, 0.0f, -1.0f);
-
-    if (move_sun)
+    while (state->sun_cycle < -1.0f)
     {
-        f32 angle = move_val;
-        f32 time = (f32)platform_state->timing.time_elapsed * 0.5f;
-        f32 delta = (f32)platform_state->timing.time_delta;
-
-        if (kb->keys_is_down[VAST_KEYBOARD_KEY_L] && !kb->keys_was_down[VAST_KEYBOARD_KEY_L])
-        {
-            move_sun_loop = !move_sun_loop;
-        }
-
-        if (kb->keys_is_down[VAST_KEYBOARD_KEY_UP])
-        {
-            move_val += delta;
-        }
-
-        if (kb->keys_is_down[VAST_KEYBOARD_KEY_DOWN])
-        {
-            move_val -= delta;
-
-            if (move_val < 0.0f)
-            {
-                move_val = 0.0f;
-            }
-        }
-
-        angle = move_sun_loop ? (time * 0.025f) : move_val;
-
-        {
-            f32 base_x = 0.0f;
-            f32 base_y = vast_sinf(angle);
-            f32 base_z = -vast_cosf(angle);
-
-            sun_dir = vast_vec3_init(
-                base_x * cos_tilt - base_y * sin_tilt,
-                base_x * sin_tilt + base_y * cos_tilt,
-                base_z);
-        }
+        state->sun_cycle += 2.0f;
     }
 
-    state->sun_direction = sun_dir;
+    {
+        f32 angle = state->sun_cycle * VAST_PI;
+
+        f32 base_x = 0.0f;
+        f32 base_y = vast_sinf(angle);
+        f32 base_z = -vast_cosf(angle);
+
+        state->sun_direction = vast_vec3_init(
+            base_x * cos_tilt - base_y * sin_tilt,
+            base_x * sin_tilt + base_y * cos_tilt,
+            base_z);
+    }
 
     /* Calculate Sun Screen position */
     {
