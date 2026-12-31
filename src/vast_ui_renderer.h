@@ -262,7 +262,7 @@ VAST_API void vast_ui_window_world(vast_platform_state *platform_state, vast_sta
     f32 panel_y = 290.0f;
     f32 panel_w = 548.0f;
     f32 panel_x = (f32)platform_state->window.width - panel_w;
-    f32 panel_h = 200.0f;
+    f32 panel_h = 250.0f;
 
     u32 col_1_w = 12;
     i32 fdec = 2;
@@ -449,6 +449,76 @@ VAST_API void vast_ui_window_world(vast_platform_state *platform_state, vast_sta
             hover_text.y -= ui_ctx->font_size * 0.5f * 0.5f;
             hover_text.x += slider.rect.w + ui_ctx->font_size;
             vast_ui_push_text(ui_ctx, "<- change cloud height", hover_text, VAST_UI_COLOR_TEXT);
+        }
+    }
+
+    /* Fog Start */
+    vast_sb_s8_pad(&sb, "Fog Start", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->fog_start, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* Fog Start Slider */
+    {
+        vast_ui_result slider = vast_ui_slider(
+            ui_ctx,
+            991,
+            vast_ui_rect_init(
+                (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                0.0f,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                ui_ctx->font_size * 0.5f),
+            &state->fog_start,
+            64.0f,                     /* min */
+            8192.0f,                   /* max */
+            64.0f,                     /* step (0.0f for continuous) */
+            VAST_UI_COLOR_PANEL_LIGHT, /* track */
+            VAST_UI_COLOR_TEXT_WARN,   /* fill */
+            VAST_UI_COLOR_TEXT         /* thumb */
+        );
+
+        if (slider.state & VAST_UI_STATE_HOVER)
+        {
+            vast_ui_rect hover_text = slider.rect;
+            hover_text.y -= ui_ctx->font_size * 0.5f * 0.5f;
+            hover_text.x += slider.rect.w + ui_ctx->font_size;
+            vast_ui_push_text(ui_ctx, "<- change fog start", hover_text, VAST_UI_COLOR_TEXT);
+        }
+    }
+
+    /* Fog End */
+    vast_sb_s8_pad(&sb, "Fog Start", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->fog_end, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* Fog End Slider */
+    {
+        vast_ui_result slider = vast_ui_slider(
+            ui_ctx,
+            992,
+            vast_ui_rect_init(
+                (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                0.0f,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                ui_ctx->font_size * 0.5f),
+            &state->fog_end,
+            128.0f,                    /* min */
+            8192.0f,                   /* max */
+            64.0f,                     /* step (0.0f for continuous) */
+            VAST_UI_COLOR_PANEL_LIGHT, /* track */
+            VAST_UI_COLOR_TEXT_WARN,   /* fill */
+            VAST_UI_COLOR_TEXT         /* thumb */
+        );
+
+        if (slider.state & VAST_UI_STATE_HOVER)
+        {
+            vast_ui_rect hover_text = slider.rect;
+            hover_text.y -= ui_ctx->font_size * 0.5f * 0.5f;
+            hover_text.x += slider.rect.w + ui_ctx->font_size;
+            vast_ui_push_text(ui_ctx, "<- change fog end", hover_text, VAST_UI_COLOR_TEXT);
         }
     }
 
