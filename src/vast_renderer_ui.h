@@ -259,10 +259,10 @@ VAST_API void vast_ui_window_world(vast_platform_state *platform_state, vast_sta
     static s8 buffer[128];
     vast_sb sb = {0};
 
-    f32 panel_y = 290.0f;
+    f32 panel_y = 285.0f;
     f32 panel_w = 548.0f;
     f32 panel_x = (f32)platform_state->window.width - panel_w;
-    f32 panel_h = 250.0f;
+    f32 panel_h = 300.0f;
 
     u32 col_1_w = 12;
     i32 fdec = 2;
@@ -327,7 +327,7 @@ VAST_API void vast_ui_window_world(vast_platform_state *platform_state, vast_sta
             vast_ui_rect_init(
                 (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
                 0.0f,
-                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor * 3,
                 ui_ctx->font_size * 0.5f),
             &state->camera_speed,
             10.0f,                     /* min */
@@ -347,6 +347,76 @@ VAST_API void vast_ui_window_world(vast_platform_state *platform_state, vast_sta
         }
     }
 
+    /* Sun Speed */
+    vast_sb_s8_pad(&sb, "Sun. Speed", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->sun_speed, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* Sun Speed Slider */
+    {
+        vast_ui_result slider = vast_ui_slider(
+            ui_ctx,
+            881,
+            vast_ui_rect_init(
+                (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                0.0f,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor * 3,
+                ui_ctx->font_size * 0.5f),
+            &state->sun_speed,
+            0.0f,                      /* min */
+            1.0f,                      /* max */
+            0.0f,                      /* step (0.0f for continuous) */
+            VAST_UI_COLOR_PANEL_LIGHT, /* track */
+            VAST_UI_COLOR_TEXT_WARN,   /* fill */
+            VAST_UI_COLOR_TEXT         /* thumb */
+        );
+
+        if (slider.state & VAST_UI_STATE_HOVER)
+        {
+            vast_ui_rect hover_text = slider.rect;
+            hover_text.y -= ui_ctx->font_size * 0.5f * 0.5f;
+            hover_text.x += slider.rect.w + ui_ctx->font_size;
+            vast_ui_push_text(ui_ctx, "<- change sun speed", hover_text, VAST_UI_COLOR_TEXT);
+        }
+    }
+
+    /* Sun Cycle */
+    vast_sb_s8_pad(&sb, "Sun. Cycle", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_f64_pad(&sb, (f64)state->sun_cycle, fdec, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* Sun Cycle Slider */
+    {
+        vast_ui_result slider = vast_ui_slider(
+            ui_ctx,
+            882,
+            vast_ui_rect_init(
+                (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                0.0f,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor * 3,
+                ui_ctx->font_size * 0.5f),
+            &state->sun_cycle,
+            -1.0f,                     /* min */
+            1.0f,                      /* max */
+            0.0f,                      /* step (0.0f for continuous) */
+            VAST_UI_COLOR_PANEL_LIGHT, /* track */
+            VAST_UI_COLOR_TEXT_WARN,   /* fill */
+            VAST_UI_COLOR_TEXT         /* thumb */
+        );
+
+        if (slider.state & VAST_UI_STATE_HOVER)
+        {
+            vast_ui_rect hover_text = slider.rect;
+            hover_text.y -= ui_ctx->font_size * 0.5f * 0.5f;
+            hover_text.x += slider.rect.w + ui_ctx->font_size;
+            vast_ui_push_text(ui_ctx, "<- change sun cycle", hover_text, VAST_UI_COLOR_TEXT);
+        }
+    }
+
     /* Wind Speed */
     vast_sb_s8_pad(&sb, "Wind Speed", col_1_w, ' ', VAST_SB_PAD_RIGHT);
     vast_sb_s8(&sb, ": ");
@@ -362,7 +432,7 @@ VAST_API void vast_ui_window_world(vast_platform_state *platform_state, vast_sta
             vast_ui_rect_init(
                 (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
                 0.0f,
-                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor * 3,
                 ui_ctx->font_size * 0.5f),
             &state->wind_speed,
             0.0f,                      /* min */
@@ -397,7 +467,7 @@ VAST_API void vast_ui_window_world(vast_platform_state *platform_state, vast_sta
             vast_ui_rect_init(
                 (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
                 0.0f,
-                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor * 3,
                 ui_ctx->font_size * 0.5f),
             &state->water_height,
             -10.0f,                    /* min */
@@ -432,7 +502,7 @@ VAST_API void vast_ui_window_world(vast_platform_state *platform_state, vast_sta
             vast_ui_rect_init(
                 (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
                 0.0f,
-                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor * 3,
                 ui_ctx->font_size * 0.5f),
             &state->cloud_height,
             10.0f,                     /* min */
@@ -467,7 +537,7 @@ VAST_API void vast_ui_window_world(vast_platform_state *platform_state, vast_sta
             vast_ui_rect_init(
                 (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
                 0.0f,
-                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor * 3,
                 ui_ctx->font_size * 0.5f),
             &state->fog_start,
             64.0f,                     /* min */
@@ -502,7 +572,7 @@ VAST_API void vast_ui_window_world(vast_platform_state *platform_state, vast_sta
             vast_ui_rect_init(
                 (f32)(col_1_w + 2) * ui_ctx->font_size * ui_ctx->font_advance_factor,
                 0.0f,
-                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor,
+                (f32)(fw + 1) * ui_ctx->font_size * ui_ctx->font_advance_factor * 3,
                 ui_ctx->font_size * 0.5f),
             &state->fog_end,
             128.0f,                    /* min */
@@ -1039,7 +1109,7 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
     {
         vast_asset asset_font = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_FONT);
 
-#define INSTANCE_DATA_COUNT 2048
+#define INSTANCE_DATA_COUNT 3072
         static vast_ui_instance_data instance_data[INSTANCE_DATA_COUNT];
 
         /* Load Shader */

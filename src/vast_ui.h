@@ -480,9 +480,18 @@ VAST_API VAST_INLINE vast_ui_result vast_ui_slider(
         raw = min_val + t * (max_val - min_val);
         *value = vast_ui_snap_and_clamp(raw, min_val, max_val, step);
     }
-    else
+    else if (res.state & VAST_UI_STATE_PRESSED)
     {
         *value = vast_ui_snap_and_clamp(*value, min_val, max_val, step);
+    }
+    else
+    {
+        f32 clamped = vast_ui_snap_and_clamp(*value, min_val, max_val, step);
+
+        if (clamped != *value)
+        {
+            *value = clamped;
+        }
     }
 
     if (was_active && ctx->mouse_released)
