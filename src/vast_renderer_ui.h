@@ -558,7 +558,7 @@ VAST_API void vast_ui_window_world(vast_platform_state *platform_state, vast_sta
     }
 
     /* Fog End */
-    vast_sb_s8_pad(&sb, "Fog Start", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8_pad(&sb, "Fog End", col_1_w, ' ', VAST_SB_PAD_RIGHT);
     vast_sb_s8(&sb, ": ");
     vast_sb_f64_pad(&sb, (f64)state->fog_end, fdec, fw, ' ', VAST_SB_PAD_LEFT);
     vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
@@ -1109,7 +1109,7 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
     {
         vast_asset asset_font = vast_asset_get(platform_state, &state->memory_region_transient, VAST_ASSET_ID_FONT);
 
-#define INSTANCE_DATA_COUNT 3072
+#define INSTANCE_DATA_COUNT 2048
         static vast_ui_instance_data instance_data[INSTANCE_DATA_COUNT];
 
         /* Load Shader */

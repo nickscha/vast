@@ -147,7 +147,7 @@ VAST_API VAST_INLINE void vast_update_movement_sun(
 
     f32 delta = (f32)platform_state->timing.time_delta;
 
-    state->sun_cycle += (state->sun_speed) * delta;
+    state->sun_cycle += (state->sun_speed * 0.5f) * delta;
 
     while (state->sun_cycle > 1.0f)
     {
