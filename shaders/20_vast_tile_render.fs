@@ -14,6 +14,8 @@ uniform float          u_tile_size;
 uniform vec4           u_wind_data; // x,y,z = wind direction, w = wind_speed
 uniform float          u_cloud_height;
 uniform float          u_water_heigth;
+uniform float          u_fog_start;
+uniform float          u_fog_end;
 
 uniform vec3  iResolution;
 uniform vec3  iMouse;
@@ -368,9 +370,7 @@ void main()
     // Fog evalulation
     float heightFog = exp(-max(v_worldPos.y, 0.0) * 0.015);
     float mistFog   = (1.0 - exp(-dist * 0.00015)) * heightFog;
-    float fogStart  = 14.0 * 256.0;
-    float fogEnd    = 16.0 * 256.0;
-    float distFog   = smoothstep(fogStart, fogEnd, dist);
+    float distFog   = smoothstep(u_fog_start, u_fog_end, dist);
     float totalFog  = clamp(max(mistFog, distFog), 0.0, 1.0);
 
     // Evalulate only if fog is visible

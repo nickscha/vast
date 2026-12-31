@@ -78,6 +78,8 @@ typedef struct vast_shader_tile_final
     i32 loc_wind_data;
     i32 loc_cloud_height;
     i32 loc_water_height;
+    i32 loc_fog_start;
+    i32 loc_fog_end;
 
 } vast_shader_tile_final;
 
@@ -101,6 +103,8 @@ typedef struct vast_shader_water
     i32 loc_lod;
     i32 loc_wind_data;
     i32 loc_cloud_height;
+    i32 loc_fog_start;
+    i32 loc_fog_end;
 
 } vast_shader_water;
 
@@ -201,6 +205,8 @@ typedef struct vast_state
     f32 wind_speed;
     f32 water_height;
     f32 cloud_height;
+    f32 fog_start;
+    f32 fog_end;
 
     /* Post processing fields */
     u32 post_framebuffer_object_id;
@@ -292,6 +298,8 @@ VAST_API VAST_INLINE void vast_state_initialize(vast_state *state)
     state->wind_speed = 30.0f;
     state->water_height = -0.5f;
     state->cloud_height = 1200.0f;
+    state->fog_start = (f32)(((VAST_TILES_PER_SIDE - 1) / 2) - 2) * state->tile_world_size;
+    state->fog_end = (f32)((VAST_TILES_PER_SIDE - 1) / 2) * state->tile_world_size;
 
     /* Stamp data */
     state->stamp_gutter = 2;
