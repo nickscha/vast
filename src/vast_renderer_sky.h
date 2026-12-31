@@ -1,5 +1,5 @@
-#ifndef VAST_SKY_RENDERER_H
-#define VAST_SKY_RENDERER_H
+#ifndef VAST_RENDERER_SKY_H
+#define VAST_RENDERER_SKY_H
 
 /* #############################################################################
  * # [SECTION] Dependencies
@@ -115,4 +115,4 @@ VAST_API void vast_sky_render(vast_platform_state *platform_state, vast_state *s
     VAST_PROFILER_END(sky_render);
 }
 
-#endif /* VAST_SKY_RENDERER_H */
+#endif /* VAST_RENDERER_SKY_H */

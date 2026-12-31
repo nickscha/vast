@@ -1,5 +1,5 @@
-#ifndef VAST_POST_RENDERER_H
-#define VAST_POST_RENDERER_H
+#ifndef VAST_RENDERER_POST_H
+#define VAST_RENDERER_POST_H
 
 /* #############################################################################
  * # [SECTION] Dependencies
@@ -121,4 +121,4 @@ VAST_API void vast_post_render_end(vast_platform_state *platform_state, vast_sta
     state->rendering_draw_calls_post++;
 }
 
-#endif /* VAST_POST_RENDERER_H */
+#endif /* VAST_RENDERER_POST_H */

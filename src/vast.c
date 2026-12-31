@@ -3,10 +3,10 @@
 #include "vast_state.h"
 #include "vast_sound.h"
 
-#include "vast_tile_renderer.h"
-#include "vast_sky_renderer.h"
-#include "vast_ui_renderer.h"
-#include "vast_post_renderer.h"
+#include "vast_renderer_terrain.h"
+#include "vast_renderer_sky.h"
+#include "vast_renderer_ui.h"
+#include "vast_renderer_post.h"
 
 /* TODO(nickscha): Unclean !!! */
 static vast_platform_api *api;

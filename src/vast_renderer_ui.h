@@ -1,5 +1,5 @@
-#ifndef VAST_UI_RENDERER_H
-#define VAST_UI_RENDERER_H
+#ifndef VAST_RENDERER_UI_H
+#define VAST_RENDERER_UI_H
 
 /* #############################################################################
  * # [SECTION] Dependencies
@@ -1182,4 +1182,4 @@ VAST_API void vast_ui_render(vast_platform_state *platform_state, vast_state *st
     VAST_PROFILER_END(font_render);
 }
 
-#endif /* VAST_UI_RENDERER_H */
+#endif /* VAST_RENDERER_UI_H */

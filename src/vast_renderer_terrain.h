@@ -1,5 +1,5 @@
-#ifndef VAST_TILE_RENDERER_H
-#define VAST_TILE_RENDERER_H
+#ifndef VAST_RENDERER_TERRAIN_H
+#define VAST_RENDERER_TERRAIN_H
 
 /* #############################################################################
  * # [SECTION] Dependencies
@@ -1058,4 +1058,4 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     VAST_PROFILER_END(tile_render);
 }
 
-#endif /* VAST_TILE_RENDERER_H */
+#endif /* VAST_RENDERER_TERRAIN_H */
