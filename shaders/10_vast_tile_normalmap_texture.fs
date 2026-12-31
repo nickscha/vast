@@ -36,30 +36,6 @@ float Noise(vec2 x)
     );
 }
 
-float DetailFBM(vec2 p, float texel_world_size)
-{
-    /* Nyquist guard: skip octaves smaller than ~2 texels so baked normals stay clean */
-    float freq = 0.12;
-    float amp  = 1.25;
-    float sum  = 0.0;
-    vec2 pos   = p * freq;
-
-    for (int i = 0; i < 6; ++i)
-    {
-        float wavelength = 1.0 / max(freq, 0.0001);
-        float weight = smoothstep(texel_world_size * 1.5, texel_world_size * 4.0, wavelength);
-        float n = Noise(pos) * 2.0 - 1.0;
-
-        sum += n * amp * weight;
-
-        amp  *= 0.5;
-        freq *= 2.0;
-        pos   = rotate2D * pos;
-    }
-
-    return sum;
-}
-
 float Terrain(vec2 p)
 {
     vec2 pos = p * 0.01;
