@@ -98,12 +98,22 @@ VAST_API VAST_INLINE void vast_update_movement_camera(vast_platform_state *platf
 
     if (kb->keys_is_down[VAST_KEYBOARD_KEY_LEFT])
     {
-        camera->yaw -= vast_minf(cam_speed * 0.1f, 89.0f);
+        camera->yaw -= vast_minf(cam_speed * 0.25f, 89.0f);
     }
 
     if (kb->keys_is_down[VAST_KEYBOARD_KEY_RIGHT])
     {
-        camera->yaw += vast_minf(cam_speed * 0.1f, 89.0f);
+        camera->yaw += vast_minf(cam_speed * 0.25f, 89.0f);
+    }
+
+    if (kb->keys_is_down[VAST_KEYBOARD_KEY_UP])
+    {
+        camera->pitch += vast_minf(cam_speed * 0.25f, 89.0f);
+    }
+
+    if (kb->keys_is_down[VAST_KEYBOARD_KEY_DOWN])
+    {
+        camera->pitch -= vast_minf(cam_speed * 0.25f, 89.0f);
     }
 
     /* Mouse handling */
