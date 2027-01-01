@@ -174,7 +174,9 @@ typedef struct vast_state
 
     /* Rendering Culling/Occlusion */
     u32 rendering_objects_culled;
+    u32 rendering_objects_culled_count;
     u32 rendering_objects_occluded;
+    u32 rendering_objects_occluded_count;
 
     /* Shaders */
     vast_shader_noisemap noisemap_shader;
