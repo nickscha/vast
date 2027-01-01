@@ -684,6 +684,8 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         }
     }
 
+    state->rendering_objects_culled = state->tiles.tile_visible_count;
+
     /* Process dirty tiles */
     if (state->tiles.dirty_indices_count > 0)
     {

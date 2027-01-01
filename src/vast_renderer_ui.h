@@ -665,7 +665,7 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     f32 panel_x = 0.0f;
     f32 panel_y = 0.0f;
     f32 panel_w = 250.0f;
-    f32 panel_h = 480.0f;
+    f32 panel_h = 500.0f;
 
     u32 col_1_w = 16;
     i32 fdec = 4;
@@ -771,9 +771,18 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     /* Culled Objects */
     vast_sb_s8_pad(&sb, "Culled", col_1_w, ' ', VAST_SB_PAD_RIGHT);
     vast_sb_s8(&sb, ": ");
-    vast_sb_i32_pad(&sb, (i32)VAST_TILES_TOTAL - (i32)state->tiles.tile_visible_count, 4, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_i32_pad(&sb, (i32)VAST_TILES_TOTAL - (i32)state->rendering_objects_culled, 4, ' ', VAST_SB_PAD_LEFT);
     vast_sb_s8(&sb, "/");
     vast_sb_i32_pad(&sb, (i32)VAST_TILES_TOTAL, 4, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* Occluded Objects */
+    vast_sb_s8_pad(&sb, "Occluded", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_i32_pad(&sb, (i32)state->rendering_objects_occluded, 4, ' ', VAST_SB_PAD_LEFT);
+    vast_sb_s8(&sb, "/");
+    vast_sb_i32_pad(&sb, (i32) VAST_TILES_TOTAL - ((i32)VAST_TILES_TOTAL - (i32)state->rendering_objects_culled), 4, ' ', VAST_SB_PAD_LEFT);
     vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
     sb.length = 0;
 

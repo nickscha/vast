@@ -172,6 +172,10 @@ typedef struct vast_state
     u32 rendering_draw_calls_post;
     u32 rendering_draw_calls_ui;
 
+    /* Rendering Culling/Occlusion */
+    u32 rendering_objects_culled;
+    u32 rendering_objects_occluded;
+
     /* Shaders */
     vast_shader_noisemap noisemap_shader;
     vast_shader_tile_heightmap tiles_hm_shader;
