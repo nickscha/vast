@@ -92,6 +92,7 @@
 #define GL_CULL_FACE                0x0B44
 #define GL_FRAMEBUFFER              0x8D40
 #define GL_RENDERBUFFER             0x8D41
+#define GL_PIXEL_PACK_BUFFER        0x88EB
 #define GL_COLOR_ATTACHMENT0        0x8CE0
 #define GL_DEPTH_ATTACHMENT         0x8D00
 #define GL_DEPTH_COMPONENT24        0x81A6

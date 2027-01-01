@@ -42,6 +42,16 @@ typedef struct vast_shader_tile_heightmap
 
 } vast_shader_tile_heightmap;
 
+typedef struct vast_shader_tile_heightmap_minmax
+{
+    vast_shader_header header;
+
+    i32 loc_heightmap;
+    i32 loc_layer;
+    i32 loc_tex_size;
+
+} vast_shader_tile_heightmap_minmax;
+
 typedef struct vast_shader_tile_normalmap
 {
     vast_shader_header header;
@@ -181,6 +191,7 @@ typedef struct vast_state
     /* Shaders */
     vast_shader_noisemap noisemap_shader;
     vast_shader_tile_heightmap tiles_hm_shader;
+    vast_shader_tile_heightmap_minmax tile_hm_minmax_shader;
     vast_shader_tile_normalmap tiles_nm_shader;
     vast_shader_tile_final tiles_shader;
     vast_shader_water water_shader;
@@ -242,6 +253,7 @@ typedef struct vast_state
     i32 resolution_base_heightmap;
     i32 resolution_base_normalmap;
     f32 tile_world_size;
+    u32 texture_id_tile_heightmap_minmax;
 
     /* Stamp data*/
     u32 stamp_texture_id;

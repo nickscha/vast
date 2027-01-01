@@ -256,6 +256,31 @@ VAST_API void vast_tile_shader_heightmap_load(vast_platform_state *platform_stat
     }
 }
 
+VAST_API void vast_tile_shader_heightmap_minmax_load(vast_platform_state *platform_state, vast_state *state)
+{
+    vast_opengl_api *gl = &platform_state->graphics.opengl;
+
+    vast_asset asset_vertex = vast_asset_get(platform_state, &state->memory_region_permanent, VAST_ASSET_ID_SHADER_VERT_BASE);
+    vast_asset asset_fragment = vast_asset_get(platform_state, &state->memory_region_permanent, VAST_ASSET_ID_SHADER_FRAG_HEIGHTMAP_MIN_MAX);
+
+    if (!asset_vertex.data || !asset_fragment.data)
+    {
+        return;
+    }
+
+    if (opengl_shader_load(platform_state, &state->tile_hm_minmax_shader.header, (s8 *)asset_vertex.data, asset_vertex.size, (s8 *)asset_fragment.data, asset_fragment.size))
+    {
+        u32 prog = state->tile_hm_minmax_shader.header.program;
+        state->tile_hm_minmax_shader.loc_heightmap = gl->glGetUniformLocation(prog, "u_heightmap");
+        state->tile_hm_minmax_shader.loc_layer = gl->glGetUniformLocation(prog, "u_layer");
+        state->tile_hm_minmax_shader.loc_tex_size = gl->glGetUniformLocation(prog, "u_tex_size");
+    }
+    else
+    {
+        platform_state->api.io_print("Cannot compile tile heightmap minmax shader!\n");
+    }
+}
+
 VAST_API void vast_tile_shader_normalmap_load(vast_platform_state *platform_state, vast_state *state)
 {
     vast_opengl_api *gl = &platform_state->graphics.opengl;
@@ -503,8 +528,22 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             }
         }
 
+        /* Setup tile heightmap minmax texture */
+        {
+            gl->glGenTextures(1, &state->texture_id_tile_heightmap_minmax);
+            gl->glBindTexture(GL_TEXTURE_2D, state->texture_id_tile_heightmap_minmax);
+            gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RG32F, 1, 1, 0, GL_RG, GL_FLOAT, VAST_NULL);
+            gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+            state->memory_vram_usage += 8;
+        }
+
         /* Setup tiles shaders */
         vast_tile_shader_heightmap_load(platform_state, state);
+        vast_tile_shader_heightmap_minmax_load(platform_state, state);
         vast_tile_shader_normalmap_load(platform_state, state);
         vast_tile_shader_final_load(platform_state, state);
         vast_tile_shader_water_load(platform_state, state);
@@ -765,6 +804,44 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                     gl->glDrawArrays(GL_TRIANGLES, 0, 3);
                 }
                 VAST_PROFILER_END(tile_render_heightmap);
+
+                /* Render Heightmap Min/Max in 1x1 texture for closer lods */
+                VAST_PROFILER_BEGIN(tile_render_hm_minmax);
+                if (tile_lod_required < 4)
+                {
+                    f32 height_min_max[2];
+
+                    gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, state->texture_id_tile_heightmap_minmax, 0);
+                    gl->glViewport(0, 0, 1, 1);
+
+                    gl->glUseProgram(state->tile_hm_minmax_shader.header.program);
+
+                    gl->glActiveTexture(GL_TEXTURE0);
+                    gl->glBindTexture(GL_TEXTURE_2D_ARRAY, lod_heightmap_arrays[(u32)tile_lod_required]);
+
+                    gl->glUniform1i(state->tile_hm_minmax_shader.loc_heightmap, 0);
+                    gl->glUniform1i(state->tile_hm_minmax_shader.loc_layer, render_state.tile_texture_layers[tile_index]);
+                    gl->glUniform2i(state->tile_hm_minmax_shader.loc_tex_size, height_tex_size, height_tex_size);
+
+                    gl->glDrawArrays(GL_TRIANGLES, 0, 3);
+
+                    /* Readback data to CPU */
+                    height_min_max[0] = -33.0f;
+                    height_min_max[1] = 500.0f;
+
+                    /*gl->glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);*/
+                    gl->glReadPixels(0, 0, 1, 1, GL_RG, GL_FLOAT, height_min_max);
+
+                    state->tiles.tile_height_min[tile_index] = height_min_max[0];
+                    state->tiles.tile_height_max[tile_index] = height_min_max[1];
+                }
+                else
+                {
+                    /* Some defaults for far lods */
+                    state->tiles.tile_height_min[tile_index] = -33.0f;
+                    state->tiles.tile_height_max[tile_index] = 500.0f;
+                }
+                VAST_PROFILER_END(tile_render_hm_minmax);
 
                 /* Render Normal Map to Framebuffer */
                 VAST_PROFILER_BEGIN(tile_render_normalmap);

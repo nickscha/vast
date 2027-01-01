@@ -59,6 +59,8 @@ typedef struct vast_tiles
     u8 tile_visible[VAST_TILES_TOTAL];      /* Is the tile index visible by world space camera ?*/
     i8 tile_lod_required[VAST_TILES_TOTAL]; /* The LOD required after update */
     i8 tile_lod_current[VAST_TILES_TOTAL];  /* The current LOD used (has to be updated by application) */
+    f32 tile_height_min[VAST_TILES_TOTAL];  /* Minimum height of tile */
+    f32 tile_height_max[VAST_TILES_TOTAL];  /* Maximum height of tile */
 
     /* Sparse Dirty flag tracking */
     u16 dirty_indices[VAST_TILES_TOTAL]; /* Which index ot the tile_x/z is marked dirty */
@@ -288,8 +290,8 @@ VAST_API VAST_INLINE u8 vast_tile_is_visible(
     vast_tiles *t,
     vast_frustum *f,
     u32 tile_index,
-    f32 minHeight,
-    f32 maxHeight)
+    f32 tile_height_min,
+    f32 tile_height_max)
 {
     f32 tile_x = (f32)t->tile_x[tile_index];
     f32 tile_z = (f32)t->tile_z[tile_index];
@@ -309,7 +311,7 @@ VAST_API VAST_INLINE u8 vast_tile_is_visible(
         vast_vec4 *plane = &f->planes[plane_index];
 
         f32 px = (plane->x >= 0.0f) ? maxX : minX;
-        f32 py = (plane->y >= 0.0f) ? maxHeight : minHeight;
+        f32 py = (plane->y >= 0.0f) ? tile_height_max : tile_height_min;
         f32 pz = (plane->z >= 0.0f) ? maxZ : minZ;
 
         if (plane->x * px + plane->y * py + plane->z * pz + plane->w < 0.0f)
@@ -363,6 +365,8 @@ VAST_API VAST_INLINE void vast_tiles_init(vast_tiles *t, f32 camera_position_x, 
             t->tile_visible[tile_index] = 0;
             t->dirty_indices[t->dirty_indices_count++] = (u16)tile_index;
             t->tile_per_lod_count[(i32)tile_lod]++;
+            t->tile_height_min[tile_index] = -33.0f;
+            t->tile_height_max[tile_index] = 500.0f;
 
             if (tile_lod > t->tile_lod_max)
             {
@@ -384,7 +388,10 @@ VAST_API VAST_INLINE u8 vast_tiles_update_visibility(vast_tiles *t, vast_frustum
 
     for (tile_index = 0; tile_index < VAST_TILES_TOTAL; ++tile_index)
     {
-        u8 visible = vast_tile_is_visible(t, f, tile_index, -33.0f, 500.0f);
+        u8 visible = vast_tile_is_visible(
+            t, f, tile_index,
+            t->tile_height_min[tile_index],
+            t->tile_height_max[tile_index]);
 
         if (t->tile_visible[tile_index] != visible)
         {
