@@ -330,6 +330,12 @@ VAST_API VAST_INLINE void vast_state_reset(vast_state *state)
     state->rendering_draw_calls_sky = 0;
     state->rendering_draw_calls_post = 0;
     state->rendering_draw_calls_ui = 0;
+
+    /* Rendering Culling/Occlusion */
+    state->rendering_objects_culled = 0;
+    state->rendering_objects_culled_count = 0;
+    state->rendering_objects_occluded = 0;
+    state->rendering_objects_occluded_count = 0;
 }
 
 /* #############################################################################
