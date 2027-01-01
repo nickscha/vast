@@ -267,6 +267,8 @@ VAST_API VAST_INLINE void vast_scene(vast_platform_state *platform_state, vast_s
         scene_initialized = 1;
     }
 
+    VAST_PROFILER_BEGIN(vast_scene);
+
     /* Update camera */
     vast_update_movement_camera(platform_state, state);
 
@@ -303,6 +305,9 @@ VAST_API VAST_INLINE void vast_scene(vast_platform_state *platform_state, vast_s
         {
             vast_post_render_end(platform_state, state);
         }
+        
+        /* End Scene before UI because it accesses the profiler entries */
+        VAST_PROFILER_END(vast_scene);
 
         /* UI Rendering should be untouched by post processing for now */
         if (state->rendering_enabled_ui)
