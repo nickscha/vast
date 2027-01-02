@@ -296,10 +296,6 @@ VAST_API VAST_INLINE void vast_state_initialize(vast_state *state)
     /* Mouse */
     state->mouse_sensitivity = 0.1f;
 
-    /* Projection/View */
-    state->projection_plane_near = 1.0f;
-    state->projection_plane_far = 8192.0f;
-
     /* UI */
     state->ui_scale = 1.0f;
     state->ui_padding = 1.0f;
@@ -318,6 +314,10 @@ VAST_API VAST_INLINE void vast_state_initialize(vast_state *state)
     state->resolution_base_stampmap = 64;
     state->resolution_base_heightmap = 64;
     state->resolution_base_normalmap = 512;
+
+    /* Projection/View */
+    state->projection_plane_near = 1.0f;
+    state->projection_plane_far = ((VAST_TILES_PER_SIDE - 1) / 2 + 1) * state->tile_world_size;
 
     /* Environmental */
     state->sun_cycle = 0.0f;
