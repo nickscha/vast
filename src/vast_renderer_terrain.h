@@ -643,7 +643,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         {
             u32 lod;
 
-            state->memory_vram_usage = 0;
+            state->memory_vram_texture_usage = 0;
 
             for (lod = 0; lod < lod_count; ++lod)
             {
@@ -679,7 +679,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                     sb.size = sizeof(tmp);
                     sb.buffer = tmp;
 
-                    state->memory_vram_usage += lod_vram_usage;
+                    state->memory_vram_texture_usage += lod_vram_usage;
 
                     vast_sb_s8(&sb, "[tile] lod: ");
                     vast_sb_i32(&sb, (i32)lod);
@@ -710,7 +710,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-            state->memory_vram_usage += 8;
+            state->memory_vram_texture_usage += 8;
         }
 
         /* Setup tiles shaders */

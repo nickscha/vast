@@ -165,7 +165,7 @@ typedef struct vast_state
     vast_platform_memory memory_region_transient;
 
     /* VRam Usage */
-    u32 memory_vram_usage;
+    u32 memory_vram_texture_usage;
 
     /* Rendering Toggle Flags */
     u8 rendering_enabled_terrain;

@@ -348,7 +348,7 @@ VAST_API VAST_INLINE void vast_stamp_initialize(vast_platform_state *platform_st
         gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-        state->memory_vram_usage += (u32)(state->stamp_texture_size * state->stamp_texture_size * 12);
+        state->memory_vram_texture_usage += (u32)(state->stamp_texture_size * state->stamp_texture_size * 12);
 
         state->stamp_buf_bytes = (u32)(state->stamp_texture_size * state->stamp_texture_size * 3 * (i32)sizeof(f32));
         state->stamp_buf = (f32 *)vast_memory_allocate(&state->memory_region_permanent, state->stamp_buf_bytes);
