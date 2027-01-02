@@ -424,6 +424,12 @@ void vast_update(vast_platform_state *platform_state)
         state->rendering_enabled_ui = !state->rendering_enabled_ui;
     }
 
+    /* Enable Disable Debug Camera rendering */
+    if (keyboard->keys_is_down[VAST_KEYBOARD_KEY_POINT] && !keyboard->keys_was_down[VAST_KEYBOARD_KEY_POINT])
+    {
+        state->rendering_enabled_debug_camera = !state->rendering_enabled_debug_camera;
+    }
+
     /* Enable Disable Wireframe rendering */
     if (platform_state->input.keyboard.keys_is_down[VAST_KEYBOARD_KEY_TAB] && !platform_state->input.keyboard.keys_was_down[VAST_KEYBOARD_KEY_TAB])
     {
