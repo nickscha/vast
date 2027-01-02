@@ -174,6 +174,7 @@ typedef struct vast_state
     u8 rendering_enabled_post;
     u8 rendering_enabled_ui;
     u8 rendering_enabled_wireframe;
+    u8 rendering_enabled_debug_camera;
 
     /* Rendering Draw Calls */
     u32 rendering_draw_calls_terrain;
@@ -201,6 +202,7 @@ typedef struct vast_state
 
     /* Camera */
     vast_camera camera;
+    vast_camera camera_debug;
     f32 camera_speed;
     f32 camera_tile_backface_factor;
 
@@ -213,6 +215,7 @@ typedef struct vast_state
     vast_mat4x4 projection;
     vast_mat4x4 view;
     vast_mat4x4 view_projection;
+    vast_mat4x4 view_projection_debug;
     vast_frustum view_frustum;
 
     /* Ligthing and Environmental data */
@@ -286,6 +289,7 @@ VAST_API VAST_INLINE void vast_state_initialize(vast_state *state)
     state->camera.position.y = 250.0f;
     state->camera.position.z = 0.0f;
     state->camera_speed = 100.0f;
+    state->camera_debug = state->camera;
 
     /* Mouse */
     state->mouse_sensitivity = 0.1f;

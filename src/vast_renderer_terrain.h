@@ -918,7 +918,16 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         gl->glDepthFunc(GL_LESS);
 
         gl->glUseProgram(state->tiles_shader.header.program);
-        gl->glUniformMatrix4fv(state->tiles_shader.loc_view_projection, 1, GL_FALSE, state->view_projection.e);
+
+        if (state->rendering_enabled_debug_camera)
+        {
+            gl->glUniformMatrix4fv(state->tiles_shader.loc_view_projection, 1, GL_FALSE, state->view_projection_debug.e);
+        }
+        else
+        {
+            gl->glUniformMatrix4fv(state->tiles_shader.loc_view_projection, 1, GL_FALSE, state->view_projection.e);
+        }
+
         gl->glUniform3f(state->tiles_shader.loc_iResolution, (f32)platform_state->window.width, (f32)platform_state->window.height, 1.0f);
         gl->glUniform1f(state->tiles_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);
         gl->glUniform3f(state->tiles_shader.loc_iMouse, (f32)platform_state->input.mouse.x, (f32)platform_state->input.mouse.y, 0.0f);
@@ -1042,7 +1051,16 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         VAST_PROFILER_BEGIN(water_render);
         {
             gl->glUseProgram(state->water_shader.header.program);
-            gl->glUniformMatrix4fv(state->water_shader.loc_view_projection, 1, GL_FALSE, state->view_projection.e);
+
+            if (state->rendering_enabled_debug_camera)
+            {
+                gl->glUniformMatrix4fv(state->water_shader.loc_view_projection, 1, GL_FALSE, state->view_projection_debug.e);
+            }
+            else
+            {
+                gl->glUniformMatrix4fv(state->water_shader.loc_view_projection, 1, GL_FALSE, state->view_projection.e);
+            }
+
             gl->glUniform1f(state->water_shader.loc_water_level, state->water_height);
             gl->glUniform1f(state->water_shader.loc_tile_size, state->tiles.world_size);
             gl->glUniform1f(state->water_shader.loc_iTime, (f32)platform_state->timing.time_elapsed);

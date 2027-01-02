@@ -281,6 +281,37 @@ VAST_API VAST_INLINE void vast_scene(vast_platform_state *platform_state, vast_s
     state->view_projection = vast_mat4x4_mul(state->projection, state->view);
     state->view_frustum = vast_frustum_extract(state->view_projection);
 
+    if (state->rendering_enabled_debug_camera)
+    {
+        vast_vec3 cam_fwd = vast_vec3_normalize(state->camera.forward);
+        vast_vec3 cam_up = vast_vec3_normalize(state->camera.up);
+        vast_vec3 cam_right = vast_vec3_normalize(state->camera.right);
+
+        f32 back_dist = 400.0f;
+        f32 up_dist = 500.0f;
+        f32 side_dist = 0.0f;
+
+        vast_vec3 offset_back = vast_vec3_mulf(cam_fwd, -back_dist);
+        vast_vec3 offset_up = vast_vec3_mulf(cam_up, up_dist);
+        vast_vec3 offset_side = vast_vec3_mulf(cam_right, side_dist);
+
+        vast_mat4x4 view_debug;
+
+        state->camera_debug.position = state->camera.position;
+        state->camera_debug.position = vast_vec3_add(state->camera_debug.position, offset_back);
+        state->camera_debug.position = vast_vec3_add(state->camera_debug.position, offset_up);
+        state->camera_debug.position = vast_vec3_add(state->camera_debug.position, offset_side);
+
+        vast_camera_look_at(&state->camera_debug, state->camera.position);
+
+        view_debug = vast_mat4x4_look_at(
+            state->camera_debug.position,
+            vast_vec3_add(state->camera_debug.position, state->camera_debug.forward),
+            state->camera_debug.up);
+
+        state->view_projection_debug = vast_mat4x4_mul(state->projection, view_debug);
+    }
+
     /******************************/
     /* Application Rendering      */
     /******************************/
@@ -305,7 +336,7 @@ VAST_API VAST_INLINE void vast_scene(vast_platform_state *platform_state, vast_s
         {
             vast_post_render_end(platform_state, state);
         }
-        
+
         /* End Scene before UI because it accesses the profiler entries */
         VAST_PROFILER_END(vast_scene);
 

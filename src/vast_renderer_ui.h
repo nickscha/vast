@@ -665,7 +665,7 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     f32 panel_x = 0.0f;
     f32 panel_y = 0.0f;
     f32 panel_w = 250.0f;
-    f32 panel_h = 460.0f;
+    f32 panel_h = 480.0f;
 
     u32 col_1_w = 16;
     i32 fdec = 4;
@@ -854,6 +854,7 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     vast_ui_button_render_toogle(platform_state, state, ui_ctx, 3, "Water", &state->rendering_enabled_water, state->rendering_draw_calls_water, (f32)col_1_w, fw);
     vast_ui_button_render_toogle(platform_state, state, ui_ctx, 4, "Sky", &state->rendering_enabled_sky, state->rendering_draw_calls_sky, (f32)col_1_w, fw);
     vast_ui_button_render_toogle(platform_state, state, ui_ctx, 5, "Post", &state->rendering_enabled_post, state->rendering_draw_calls_post, (f32)col_1_w, fw);
+    vast_ui_button_render_toogle(platform_state, state, ui_ctx, 14, "Debug Cam.", &state->rendering_enabled_debug_camera, 0, (f32)col_1_w, fw);
     vast_ui_button_render_toogle(platform_state, state, ui_ctx, 6, "Wireframe", &state->rendering_enabled_wireframe, 0, (f32)col_1_w, fw);
 
     if (platform_state->graphics.vsync_available)
