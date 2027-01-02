@@ -833,26 +833,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     }
 #endif
 
-    /* Test camera movement tile change */
-    if (platform_state->input.keyboard.keys_is_down[VAST_KEYBOARD_KEY_I] && !platform_state->input.keyboard.keys_was_down[VAST_KEYBOARD_KEY_I])
-    {
-        static u8 camera_sim_enabled = 0;
-
-        if (!camera_sim_enabled)
-        {
-            state->camera.position = vast_vec3_init(-128.0f, 146.0f, 51.0f);
-            state->camera.forward = vast_vec3_init(1.0f, 0.0f, 0.0f);
-            state->camera.right = vast_vec3_init(0.0f, 0.0f, 1.0f);
-            state->camera.yaw = 2.8f;
-            state->camera.fov = 29.0f;
-            camera_sim_enabled = 1;
-        }
-        else
-        {
-            state->camera.position.x = state->camera.position.x < -128.0f ? -128.0f : -129.0f;
-        }
-    }
-
     /* Update toroidal tile grid */
     VAST_PROFILER_BEGIN(tile_update);
 
