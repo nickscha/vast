@@ -423,6 +423,181 @@ VAST_API VAST_INLINE f32 vast_tile_camera_backface_factor(
     return vast_smoothstepf(0.0f, morph_margin, dist_edge);
 }
 
+VAST_API void vast_tile_render_process_dirty(
+    vast_platform_state *platform_state, vast_state *state, vast_tile_render_state *render_state,
+    u32 *lod_heightmap_arrays, u32 *lod_normalmap_arrays)
+{
+    static u8 process_dirty_initialized = 0;
+    static u32 scratch_vao;
+    static u32 scratch_fbo;
+
+    vast_opengl_api *gl = &platform_state->graphics.opengl;
+
+    /* When no tiles calculated process everything in one frame otherwise introduce frame pacing */
+    i32 updates_per_frame = state->tiles.dirty_indices_count == VAST_TILES_TOTAL ? VAST_TILES_TOTAL : 6;
+    u32 skipped = 0;
+
+    if (!process_dirty_initialized)
+    {
+        /* Dummy vertex and framebuffer object */
+        gl->glGenVertexArrays(1, &scratch_vao);
+        gl->glGenFramebuffers(1, &scratch_fbo);
+
+        /* Initialize stamp */
+        vast_stamp_initialize(platform_state, state);
+
+        process_dirty_initialized = 1;
+    }
+
+    if (state->tiles.dirty_indices_count == 0)
+    {
+        return;
+    }
+
+    VAST_PROFILER_BEGIN(tile_process_dirty);
+
+    while (updates_per_frame > 0 && state->tiles.dirty_indices_count > 0)
+    {
+        u32 count = state->tiles.dirty_indices_count;
+
+        /* No remaining dirty tile can acquire a layer this frame */
+        if (skipped >= count)
+        {
+            platform_state->api.io_print("[ERROR] could not process any dirty tile during this frame!\n");
+            break;
+        }
+        else
+        {
+            u32 idx = count - 1u - skipped;
+            u32 tile_index = state->tiles.dirty_indices[idx];
+            i8 tile_lod_required = state->tiles.tile_lod_required[tile_index];
+            i32 height_tex_size = state->resolution_base_heightmap / (1 << tile_lod_required) + 1;
+            i32 normal_tex_size = state->resolution_base_normalmap / (1 << tile_lod_required);
+            u8 tile_has_stamp = 0;
+            u8 texture_array_layer_assigned = vast_tile_texture_layer_aquire_and_release(state, render_state, tile_index);
+
+            if (!texture_array_layer_assigned)
+            {
+                skipped++;
+                continue;
+            }
+
+            gl->glBindVertexArray(scratch_vao);
+            gl->glBindFramebuffer(GL_FRAMEBUFFER, scratch_fbo);
+
+            /* Generate stamp texture for this tile */
+            VAST_PROFILER_BEGIN(tile_generate_stamps);
+            {
+                tile_has_stamp = vast_stamp_fill_for_tile(
+                    platform_state,
+                    state,
+                    tile_index,
+                    (u32)state->stamp_core_size,
+                    (u32)state->stamp_gutter,
+                    state->stamp_buf);
+
+                if (tile_has_stamp)
+                {
+                    gl->glActiveTexture(GL_TEXTURE2);
+                    gl->glBindTexture(GL_TEXTURE_2D, state->stamp_texture_id);
+                    gl->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, state->stamp_texture_size, state->stamp_texture_size, GL_RGB, GL_FLOAT, state->stamp_buf);
+                }
+            }
+            VAST_PROFILER_END(tile_generate_stamps);
+
+            /* Render Height Map to Framebuffer */
+            VAST_PROFILER_BEGIN(tile_render_heightmap);
+            {
+                gl->glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, lod_heightmap_arrays[(u32)tile_lod_required], 0, render_state->tile_texture_layers[tile_index]);
+                gl->glViewport(0, 0, height_tex_size, height_tex_size);
+
+                gl->glUseProgram(state->tiles_hm_shader.header.program);
+                gl->glUniform2f(state->tiles_hm_shader.loc_tile_offset, (f32)state->tiles.tile_x[tile_index], (f32)state->tiles.tile_z[tile_index]);
+                gl->glUniform1f(state->tiles_hm_shader.loc_texture_size, (f32)height_tex_size);
+                gl->glUniform1f(state->tiles_hm_shader.loc_tile_size, state->tiles.world_size);
+                gl->glUniform1i(state->tiles_hm_shader.loc_stamp_map, 2);
+                gl->glUniform1f(state->tiles_hm_shader.loc_stamp_core_size, (f32)state->stamp_core_size);
+                gl->glUniform1i(state->tiles_hm_shader.loc_stamp_available, tile_has_stamp);
+
+                gl->glDrawArrays(GL_TRIANGLES, 0, 3);
+            }
+            VAST_PROFILER_END(tile_render_heightmap);
+
+            /* Render Heightmap Min/Max in 1x1 texture for closer lods */
+            VAST_PROFILER_BEGIN(tile_render_hm_minmax);
+
+            if (tile_lod_required < 4)
+            {
+                f32 height_min_max[2];
+
+                gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, state->texture_id_tile_heightmap_minmax, 0);
+                gl->glViewport(0, 0, 1, 1);
+
+                gl->glUseProgram(state->tile_hm_minmax_shader.header.program);
+
+                gl->glActiveTexture(GL_TEXTURE0);
+                gl->glBindTexture(GL_TEXTURE_2D_ARRAY, lod_heightmap_arrays[(u32)tile_lod_required]);
+
+                gl->glUniform1i(state->tile_hm_minmax_shader.loc_heightmap, 0);
+                gl->glUniform1i(state->tile_hm_minmax_shader.loc_layer, render_state->tile_texture_layers[tile_index]);
+                gl->glUniform2i(state->tile_hm_minmax_shader.loc_tex_size, height_tex_size, height_tex_size);
+
+                gl->glDrawArrays(GL_TRIANGLES, 0, 3);
+
+                /* Readback data to CPU */
+                height_min_max[0] = -33.0f;
+                height_min_max[1] = 500.0f;
+
+                /*gl->glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);*/
+                gl->glReadPixels(0, 0, 1, 1, GL_RG, GL_FLOAT, height_min_max);
+
+                state->tiles.tile_height_min[tile_index] = height_min_max[0];
+                state->tiles.tile_height_max[tile_index] = height_min_max[1];
+            }
+            else
+            {
+                /* Some defaults for far lods */
+                state->tiles.tile_height_min[tile_index] = -33.0f;
+                state->tiles.tile_height_max[tile_index] = 500.0f;
+            }
+
+            VAST_PROFILER_END(tile_render_hm_minmax);
+
+            /* Render Normal Map to Framebuffer */
+            VAST_PROFILER_BEGIN(tile_render_normalmap);
+            {
+                gl->glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, lod_normalmap_arrays[(u32)tile_lod_required], 0, render_state->tile_texture_layers[tile_index]);
+                gl->glViewport(0, 0, normal_tex_size, normal_tex_size);
+
+                gl->glUseProgram(state->tiles_nm_shader.header.program);
+                gl->glUniform2f(state->tiles_nm_shader.loc_tile_offset, (f32)state->tiles.tile_x[tile_index], (f32)state->tiles.tile_z[tile_index]);
+                gl->glUniform1f(state->tiles_nm_shader.loc_texture_size, (f32)normal_tex_size);
+                gl->glUniform1f(state->tiles_nm_shader.loc_tile_size, state->tiles.world_size);
+                gl->glUniform1i(state->tiles_nm_shader.loc_stamp_map, 2);
+                gl->glUniform1f(state->tiles_nm_shader.loc_stamp_core_size, (f32)state->stamp_core_size);
+                gl->glUniform1i(state->tiles_nm_shader.loc_stamp_available, tile_has_stamp);
+
+                gl->glDrawArrays(GL_TRIANGLES, 0, 3);
+            }
+            VAST_PROFILER_END(tile_render_normalmap);
+
+            /* Restore Viewport state */
+            gl->glViewport(0, 0, (i32)platform_state->window.width, (i32)platform_state->window.height);
+            gl->glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+            /* CASE 1 coarse to fine */
+            render_state->tile_lod_transition_factors[tile_index] = tile_lod_required < state->tiles.tile_lod_current[tile_index] ? 0.0f : 1.0f;
+
+            state->tiles.tile_lod_current[tile_index] = state->tiles.tile_lod_required[tile_index];
+            state->tiles.dirty_indices[idx] = state->tiles.dirty_indices[state->tiles.dirty_indices_count - 1u];
+            state->tiles.dirty_indices_count--;
+            updates_per_frame--;
+        }
+    }
+
+    VAST_PROFILER_END(tile_process_dirty);
+}
+
 VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *state)
 {
     static u8 tiles_initialized = 0;
@@ -434,9 +609,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     static u32 *grid_ibos;
     static i32 *gridIndexCounts;
     static u32 *lod_instance_vbos;
-
-    static u32 scratch_vao;
-    static u32 scratch_fbo;
 
     /* Per-LOD Texture Array Handles */
     static u32 *lod_heightmap_arrays;
@@ -547,10 +719,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         vast_tile_shader_normalmap_load(platform_state, state);
         vast_tile_shader_final_load(platform_state, state);
         vast_tile_shader_water_load(platform_state, state);
-
-        /* Dummy vertex and framebuffer object */
-        gl->glGenVertexArrays(1, &scratch_vao);
-        gl->glGenFramebuffers(1, &scratch_fbo);
 
         /* Generate Grid with Skirts for all LOD */
         {
@@ -728,155 +896,9 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     state->rendering_objects_occluded_count += state->rendering_objects_culled_count - state->rendering_objects_culled;
 
     /* Process dirty tiles */
-    if (state->tiles.dirty_indices_count > 0)
-    {
-        /* When no tiles calculated process everything in one frame otherwise introduce frame pacing */
-        i32 updates_per_frame = state->tiles.dirty_indices_count == VAST_TILES_TOTAL ? VAST_TILES_TOTAL : 6;
-        u32 skipped = 0;
-
-        vast_stamp_initialize(platform_state, state);
-
-        VAST_PROFILER_BEGIN(tile_process_dirty);
-
-        while (updates_per_frame > 0 && state->tiles.dirty_indices_count > 0)
-        {
-            u32 count = state->tiles.dirty_indices_count;
-
-            /* No remaining dirty tile can acquire a layer this frame */
-            if (skipped >= count)
-            {
-                platform_state->api.io_print("[ERROR] could not process any dirty tile during this frame!\n");
-                break;
-            }
-            else
-            {
-                u32 idx = count - 1u - skipped;
-                u32 tile_index = state->tiles.dirty_indices[idx];
-                i8 tile_lod_required = state->tiles.tile_lod_required[tile_index];
-                i32 height_tex_size = state->resolution_base_heightmap / (1 << tile_lod_required) + 1;
-                i32 normal_tex_size = state->resolution_base_normalmap / (1 << tile_lod_required);
-                u8 tile_has_stamp = 0;
-                u8 texture_array_layer_assigned = vast_tile_texture_layer_aquire_and_release(state, &render_state, tile_index);
-
-                if (!texture_array_layer_assigned)
-                {
-                    skipped++;
-                    continue;
-                }
-
-                gl->glBindVertexArray(scratch_vao);
-                gl->glBindFramebuffer(GL_FRAMEBUFFER, scratch_fbo);
-
-                /* Generate stamp texture for this tile */
-                VAST_PROFILER_BEGIN(tile_generate_stamps);
-                {
-                    tile_has_stamp = vast_stamp_fill_for_tile(
-                        platform_state,
-                        state,
-                        tile_index,
-                        (u32)state->stamp_core_size,
-                        (u32)state->stamp_gutter,
-                        state->stamp_buf);
-
-                    if (tile_has_stamp)
-                    {
-                        gl->glActiveTexture(GL_TEXTURE2);
-                        gl->glBindTexture(GL_TEXTURE_2D, state->stamp_texture_id);
-                        gl->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, state->stamp_texture_size, state->stamp_texture_size, GL_RGB, GL_FLOAT, state->stamp_buf);
-                    }
-                }
-                VAST_PROFILER_END(tile_generate_stamps);
-
-                /* Render Height Map to Framebuffer */
-                VAST_PROFILER_BEGIN(tile_render_heightmap);
-                {
-                    gl->glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, lod_heightmap_arrays[(u32)tile_lod_required], 0, render_state.tile_texture_layers[tile_index]);
-                    gl->glViewport(0, 0, height_tex_size, height_tex_size);
-
-                    gl->glUseProgram(state->tiles_hm_shader.header.program);
-                    gl->glUniform2f(state->tiles_hm_shader.loc_tile_offset, (f32)state->tiles.tile_x[tile_index], (f32)state->tiles.tile_z[tile_index]);
-                    gl->glUniform1f(state->tiles_hm_shader.loc_texture_size, (f32)height_tex_size);
-                    gl->glUniform1f(state->tiles_hm_shader.loc_tile_size, state->tiles.world_size);
-                    gl->glUniform1i(state->tiles_hm_shader.loc_stamp_map, 2);
-                    gl->glUniform1f(state->tiles_hm_shader.loc_stamp_core_size, (f32)state->stamp_core_size);
-                    gl->glUniform1i(state->tiles_hm_shader.loc_stamp_available, tile_has_stamp);
-
-                    gl->glDrawArrays(GL_TRIANGLES, 0, 3);
-                }
-                VAST_PROFILER_END(tile_render_heightmap);
-
-                /* Render Heightmap Min/Max in 1x1 texture for closer lods */
-                VAST_PROFILER_BEGIN(tile_render_hm_minmax);
-                if (tile_lod_required < 4)
-                {
-                    f32 height_min_max[2];
-
-                    gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, state->texture_id_tile_heightmap_minmax, 0);
-                    gl->glViewport(0, 0, 1, 1);
-
-                    gl->glUseProgram(state->tile_hm_minmax_shader.header.program);
-
-                    gl->glActiveTexture(GL_TEXTURE0);
-                    gl->glBindTexture(GL_TEXTURE_2D_ARRAY, lod_heightmap_arrays[(u32)tile_lod_required]);
-
-                    gl->glUniform1i(state->tile_hm_minmax_shader.loc_heightmap, 0);
-                    gl->glUniform1i(state->tile_hm_minmax_shader.loc_layer, render_state.tile_texture_layers[tile_index]);
-                    gl->glUniform2i(state->tile_hm_minmax_shader.loc_tex_size, height_tex_size, height_tex_size);
-
-                    gl->glDrawArrays(GL_TRIANGLES, 0, 3);
-
-                    /* Readback data to CPU */
-                    height_min_max[0] = -33.0f;
-                    height_min_max[1] = 500.0f;
-
-                    /*gl->glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);*/
-                    gl->glReadPixels(0, 0, 1, 1, GL_RG, GL_FLOAT, height_min_max);
-
-                    state->tiles.tile_height_min[tile_index] = height_min_max[0];
-                    state->tiles.tile_height_max[tile_index] = height_min_max[1];
-                }
-                else
-                {
-                    /* Some defaults for far lods */
-                    state->tiles.tile_height_min[tile_index] = -33.0f;
-                    state->tiles.tile_height_max[tile_index] = 500.0f;
-                }
-                VAST_PROFILER_END(tile_render_hm_minmax);
-
-                /* Render Normal Map to Framebuffer */
-                VAST_PROFILER_BEGIN(tile_render_normalmap);
-                {
-                    gl->glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, lod_normalmap_arrays[(u32)tile_lod_required], 0, render_state.tile_texture_layers[tile_index]);
-                    gl->glViewport(0, 0, normal_tex_size, normal_tex_size);
-
-                    gl->glUseProgram(state->tiles_nm_shader.header.program);
-                    gl->glUniform2f(state->tiles_nm_shader.loc_tile_offset, (f32)state->tiles.tile_x[tile_index], (f32)state->tiles.tile_z[tile_index]);
-                    gl->glUniform1f(state->tiles_nm_shader.loc_texture_size, (f32)normal_tex_size);
-                    gl->glUniform1f(state->tiles_nm_shader.loc_tile_size, state->tiles.world_size);
-                    gl->glUniform1i(state->tiles_nm_shader.loc_stamp_map, 2);
-                    gl->glUniform1f(state->tiles_nm_shader.loc_stamp_core_size, (f32)state->stamp_core_size);
-                    gl->glUniform1i(state->tiles_nm_shader.loc_stamp_available, tile_has_stamp);
-
-                    gl->glDrawArrays(GL_TRIANGLES, 0, 3);
-                }
-                VAST_PROFILER_END(tile_render_normalmap);
-
-                /* Restore Viewport state */
-                gl->glViewport(0, 0, (i32)platform_state->window.width, (i32)platform_state->window.height);
-                gl->glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-                /* CASE 1 coarse to fine */
-                render_state.tile_lod_transition_factors[tile_index] = tile_lod_required < state->tiles.tile_lod_current[tile_index] ? 0.0f : 1.0f;
-
-                state->tiles.tile_lod_current[tile_index] = state->tiles.tile_lod_required[tile_index];
-                state->tiles.dirty_indices[idx] = state->tiles.dirty_indices[state->tiles.dirty_indices_count - 1u];
-                state->tiles.dirty_indices_count--;
-                updates_per_frame--;
-            }
-        }
-
-        VAST_PROFILER_END(tile_process_dirty);
-    }
+    vast_tile_render_process_dirty(
+        platform_state, state, &render_state,
+        lod_heightmap_arrays, lod_normalmap_arrays);
 
     /* Render Tiles */
     VAST_PROFILER_BEGIN(tile_render);
