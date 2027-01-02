@@ -183,11 +183,13 @@ typedef struct vast_state
     u32 rendering_draw_calls_post;
     u32 rendering_draw_calls_ui;
 
-    /* Rendering Culling/Occlusion */
+    /* Rendering Culling/Occlusion/Vertices/Indices */
     u32 rendering_objects_culled;
     u32 rendering_objects_culled_count;
     u32 rendering_objects_occluded;
     u32 rendering_objects_occluded_count;
+    u32 rendering_vertices_count;
+    u32 rendering_indices_count;
 
     /* Shaders */
     vast_shader_noisemap noisemap_shader;
@@ -347,11 +349,13 @@ VAST_API VAST_INLINE void vast_state_reset(vast_state *state)
     state->rendering_draw_calls_post = 0;
     state->rendering_draw_calls_ui = 0;
 
-    /* Rendering Culling/Occlusion */
+    /* Rendering Culling/Occlusion/Vertices/Indices */
     state->rendering_objects_culled = 0;
     state->rendering_objects_culled_count = 0;
     state->rendering_objects_occluded = 0;
     state->rendering_objects_occluded_count = 0;
+    state->rendering_vertices_count = 0;
+    state->rendering_indices_count = 0;
 }
 
 /* #############################################################################

@@ -665,7 +665,7 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     f32 panel_x = 0.0f;
     f32 panel_y = 0.0f;
     f32 panel_w = 250.0f;
-    f32 panel_h = 480.0f;
+    f32 panel_h = 510.0f;
 
     u32 col_1_w = 16;
     i32 fdec = 4;
@@ -783,6 +783,20 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     vast_sb_i32_pad(&sb, (i32)state->rendering_objects_occluded, 4, ' ', VAST_SB_PAD_LEFT);
     vast_sb_s8(&sb, "/");
     vast_sb_i32_pad(&sb, (i32)state->rendering_objects_occluded_count, 4, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* Vertices */
+    vast_sb_s8_pad(&sb, "Vertices", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_i32_pad(&sb, (i32)state->rendering_vertices_count, fw, ' ', VAST_SB_PAD_LEFT);
+    vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
+    sb.length = 0;
+
+    /* Indices */
+    vast_sb_s8_pad(&sb, "Indices", col_1_w, ' ', VAST_SB_PAD_RIGHT);
+    vast_sb_s8(&sb, ": ");
+    vast_sb_i32_pad(&sb, (i32)state->rendering_indices_count, fw, ' ', VAST_SB_PAD_LEFT);
     vast_ui_label(ui_ctx, sb.buffer, VAST_UI_COLOR_TEXT);
     sb.length = 0;
 
