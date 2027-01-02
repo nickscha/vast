@@ -296,7 +296,7 @@ VAST_API VAST_INLINE void vast_state_initialize(vast_state *state)
 
     /* UI */
     state->ui_scale = 1.0f;
-    state->ui_padding = 2.0f;
+    state->ui_padding = 1.0f;
     state->ui_font_texture_width = 1024;
     state->ui_font_texture_height = 1024;
     state->ui_font_size = 16.0f;

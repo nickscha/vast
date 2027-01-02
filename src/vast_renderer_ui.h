@@ -262,7 +262,7 @@ VAST_API void vast_ui_window_world(vast_platform_state *platform_state, vast_sta
     f32 panel_y = 285.0f;
     f32 panel_w = 548.0f;
     f32 panel_x = (f32)platform_state->window.width - panel_w;
-    f32 panel_h = 300.0f;
+    f32 panel_h = 280.0f;
 
     u32 col_1_w = 12;
     i32 fdec = 2;
@@ -665,7 +665,7 @@ VAST_API void vast_ui_window_rendering(vast_platform_state *platform_state, vast
     f32 panel_x = 0.0f;
     f32 panel_y = 0.0f;
     f32 panel_w = 250.0f;
-    f32 panel_h = 500.0f;
+    f32 panel_h = 460.0f;
 
     u32 col_1_w = 16;
     i32 fdec = 4;
