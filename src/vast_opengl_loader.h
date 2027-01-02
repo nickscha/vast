@@ -5,8 +5,8 @@
  * # [SECTION] Dependencies
  * #############################################################################
  */
-#include "vast_types.h"      /* Basic types (u8, u32, ...)    */
-#include "vast_opengl_api.h" /* OpenGL function pointers      */
+#include "vast_types.h" /* Basic types (u8, u32, ...)    */
+#include "vast.h"       /* OpenGL function pointers      */
 
 /* #############################################################################
  * # [SECTION] OpenGL Function Loader

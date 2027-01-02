@@ -16,7 +16,6 @@
 #include "vast_camera.h"              /* Camera                               */
 #include "vast_geometry.h"            /* Calc. Grid with Skirts               */
 #include "vast_math_linear_algebra.h" /* Linear Algebra                       */
-#include "vast_opengl_api.h"          /* OpenGL Flags                         */
 
 /* #############################################################################
  * # [SECTION] Structs and Data
