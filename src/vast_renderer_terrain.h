@@ -607,7 +607,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
     static u32 *grid_vaos;
     static u32 *grid_vbos;
     static u32 *grid_ibos;
-    static i32 *gridIndexCounts;
     static u32 *lod_instance_vbos;
     static u32 *lod_grid_count_vertices;
     static u32 *lod_grid_count_indices;
@@ -637,7 +636,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             grid_ibos = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
             lod_grid_count_vertices = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
             lod_grid_count_indices = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
-            gridIndexCounts = (i32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(i32));
             lod_instance_vbos = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
             lod_heightmap_arrays = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
             lod_normalmap_arrays = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
@@ -751,8 +749,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 lod_grid_count_vertices[lod] = (u32)vertices_count_actual;
                 lod_grid_count_indices[lod] = (u32)indices_count_actual;
 
-                gridIndexCounts[lod] = indices_count_actual;
-
                 gl->glGenVertexArrays(1, &grid_vaos[lod]);
                 gl->glBindVertexArray(grid_vaos[lod]);
 
@@ -764,7 +760,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 /* 2. Index Buffer */
                 gl->glGenBuffers(1, &grid_ibos[lod]);
                 gl->glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, grid_ibos[lod]);
-                gl->glBufferData(GL_ELEMENT_ARRAY_BUFFER, gridIndexCounts[lod] * (i32)sizeof(u16), indices, GL_STATIC_DRAW);
+                gl->glBufferData(GL_ELEMENT_ARRAY_BUFFER, (i32)lod_grid_count_indices[lod] * (i32)sizeof(u16), indices, GL_STATIC_DRAW);
 
                 /* Attribute 0: UV (vec2) - Per-vertex */
                 gl->glEnableVertexAttribArray(0);
@@ -1048,7 +1044,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             gl->glBufferSubData(GL_ARRAY_BUFFER, 0, instance_count * (i32)sizeof(vast_tile_instance_data), instance_buffer);
 
             gl->glBindVertexArray(grid_vaos[lod]);
-            gl->glDrawElementsInstanced(GL_TRIANGLES, gridIndexCounts[lod], GL_UNSIGNED_SHORT, VAST_NULL, instance_count);
+            gl->glDrawElementsInstanced(GL_TRIANGLES, (i32)lod_grid_count_indices[lod], GL_UNSIGNED_SHORT, VAST_NULL, instance_count);
 
             state->rendering_vertices_count += lod_grid_count_vertices[lod] * (u32)instance_count;
             state->rendering_indices_count += lod_grid_count_indices[lod] * (u32)instance_count;
@@ -1148,7 +1144,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 gl->glBufferSubData(GL_ARRAY_BUFFER, 0, instance_count * (i32)sizeof(vast_tile_instance_data), instance_buffer);
 
                 gl->glBindVertexArray(grid_vaos[lod]);
-                gl->glDrawElementsInstanced(GL_TRIANGLES, gridIndexCounts[lod], GL_UNSIGNED_SHORT, VAST_NULL, instance_count);
+                gl->glDrawElementsInstanced(GL_TRIANGLES, (i32)lod_grid_count_indices[lod], GL_UNSIGNED_SHORT, VAST_NULL, instance_count);
 
                 state->rendering_vertices_count += lod_grid_count_vertices[lod] * (u32)instance_count;
                 state->rendering_indices_count += lod_grid_count_indices[lod] * (u32)instance_count;
