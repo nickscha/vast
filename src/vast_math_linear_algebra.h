@@ -344,7 +344,7 @@ VAST_API VAST_INLINE vast_quat vast_quat_init(f32 x, f32 y, f32 z, f32 w)
     q.y = y;
     q.z = z;
     q.w = w;
-    
+
     return q;
 }
 
@@ -440,9 +440,19 @@ VAST_API VAST_INLINE vast_vec3 vast_quat_rotate(vast_quat q, vast_vec3 v)
 
 VAST_API VAST_INLINE void vast_quat_to_mat3x3(vast_quat q, f32 m[9])
 {
-    f32 xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
-    f32 xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
-    f32 wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
+    f32 xx, yy, zz, xy, xz, yz, wx, wy, wz;
+
+    q = vast_quat_normalize(q);
+
+    xx = q.x * q.x;
+    yy = q.y * q.y;
+    zz = q.z * q.z;
+    xy = q.x * q.y;
+    xz = q.x * q.z;
+    yz = q.y * q.z;
+    wx = q.w * q.x;
+    wy = q.w * q.y;
+    wz = q.w * q.z;
 
     m[0] = 1.0f - 2.0f * (yy + zz);
     m[1] = 2.0f * (xy + wz);
