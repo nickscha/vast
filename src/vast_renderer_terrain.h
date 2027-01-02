@@ -604,17 +604,15 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
     static vast_tile_render_state render_state = {0};
 
-    static u32 *grid_vaos;
-    static u32 *grid_vbos;
-    static u32 *grid_ibos;
-    static u32 *lod_instance_vbos;
+    /* Per LOD allocations */
+    static u32 *lod_grid_vaos;
+    static u32 *lod_grid_vbos;
+    static u32 *lod_grid_ibos;
     static u32 *lod_grid_count_vertices;
     static u32 *lod_grid_count_indices;
-
-    /* Per-LOD Texture Array Handles */
+    static u32 *lod_instance_vbos;
     static u32 *lod_heightmap_arrays;
     static u32 *lod_normalmap_arrays;
-
     static u32 lod_count = 0;
 
     vast_opengl_api *gl = &platform_state->graphics.opengl;
@@ -631,9 +629,9 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
         /* Allocate permanent tile memory */
         {
-            grid_vaos = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
-            grid_vbos = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
-            grid_ibos = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
+            lod_grid_vaos = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
+            lod_grid_vbos = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
+            lod_grid_ibos = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
             lod_grid_count_vertices = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
             lod_grid_count_indices = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
             lod_instance_vbos = (u32 *)vast_memory_allocate(&state->memory_region_permanent, lod_count * sizeof(u32));
@@ -644,8 +642,6 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         /* Setup tiles texture pools */
         {
             u32 lod;
-
-            state->memory_vram_texture_usage = 0;
 
             for (lod = 0; lod < lod_count; ++lod)
             {
@@ -749,17 +745,17 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 lod_grid_count_vertices[lod] = (u32)vertices_count_actual;
                 lod_grid_count_indices[lod] = (u32)indices_count_actual;
 
-                gl->glGenVertexArrays(1, &grid_vaos[lod]);
-                gl->glBindVertexArray(grid_vaos[lod]);
+                gl->glGenVertexArrays(1, &lod_grid_vaos[lod]);
+                gl->glBindVertexArray(lod_grid_vaos[lod]);
 
                 /* 1. Vertex Buffer */
-                gl->glGenBuffers(1, &grid_vbos[lod]);
-                gl->glBindBuffer(GL_ARRAY_BUFFER, grid_vbos[lod]);
+                gl->glGenBuffers(1, &lod_grid_vbos[lod]);
+                gl->glBindBuffer(GL_ARRAY_BUFFER, lod_grid_vbos[lod]);
                 gl->glBufferData(GL_ARRAY_BUFFER, (i32)sizeof(vast_geometry_vertex_skirt) * (i32)vertices_count_actual, vertices, GL_STATIC_DRAW);
 
                 /* 2. Index Buffer */
-                gl->glGenBuffers(1, &grid_ibos[lod]);
-                gl->glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, grid_ibos[lod]);
+                gl->glGenBuffers(1, &lod_grid_ibos[lod]);
+                gl->glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, lod_grid_ibos[lod]);
                 gl->glBufferData(GL_ELEMENT_ARRAY_BUFFER, (i32)lod_grid_count_indices[lod] * (i32)sizeof(u16), indices, GL_STATIC_DRAW);
 
                 /* Attribute 0: UV (vec2) - Per-vertex */
@@ -838,12 +834,12 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
 
     /* Update toroidal tile grid */
     VAST_PROFILER_BEGIN(tile_update);
-
-    if (vast_tiles_update(&state->tiles, &state->view_frustum, state->camera.position.x, state->camera.position.z))
     {
-        vast_tile_render_state_reset(platform_state, state, &render_state);
+        if (vast_tiles_update(&state->tiles, &state->view_frustum, state->camera.position.x, state->camera.position.z))
+        {
+            vast_tile_render_state_reset(platform_state, state, &render_state);
+        }
     }
-
     VAST_PROFILER_END(tile_update);
 
     /* Simple prototype to dynamically change terrain */
@@ -874,6 +870,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
         }
     }
 
+    /* Set culling counts */
     state->rendering_objects_culled += VAST_TILES_TOTAL - state->tiles.tile_visible_count;
     state->rendering_objects_culled_count += VAST_TILES_TOTAL;
     state->rendering_objects_occluded_count += state->rendering_objects_culled_count - state->rendering_objects_culled;
@@ -1043,7 +1040,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
             gl->glBindBuffer(GL_ARRAY_BUFFER, lod_instance_vbos[lod]);
             gl->glBufferSubData(GL_ARRAY_BUFFER, 0, instance_count * (i32)sizeof(vast_tile_instance_data), instance_buffer);
 
-            gl->glBindVertexArray(grid_vaos[lod]);
+            gl->glBindVertexArray(lod_grid_vaos[lod]);
             gl->glDrawElementsInstanced(GL_TRIANGLES, (i32)lod_grid_count_indices[lod], GL_UNSIGNED_SHORT, VAST_NULL, instance_count);
 
             state->rendering_vertices_count += lod_grid_count_vertices[lod] * (u32)instance_count;
@@ -1143,7 +1140,7 @@ VAST_API void vast_tile_render(vast_platform_state *platform_state, vast_state *
                 gl->glBindBuffer(GL_ARRAY_BUFFER, lod_instance_vbos[lod]);
                 gl->glBufferSubData(GL_ARRAY_BUFFER, 0, instance_count * (i32)sizeof(vast_tile_instance_data), instance_buffer);
 
-                gl->glBindVertexArray(grid_vaos[lod]);
+                gl->glBindVertexArray(lod_grid_vaos[lod]);
                 gl->glDrawElementsInstanced(GL_TRIANGLES, (i32)lod_grid_count_indices[lod], GL_UNSIGNED_SHORT, VAST_NULL, instance_count);
 
                 state->rendering_vertices_count += lod_grid_count_vertices[lod] * (u32)instance_count;
